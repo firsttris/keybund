@@ -2088,7 +2088,7 @@ dependencies = [
 
 [[package]]
 name = "keybund-app"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "keybund-core",
  "serde",
@@ -2105,7 +2105,7 @@ dependencies = [
 
 [[package]]
 name = "keybund-cli"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "anyhow",
  "arboard",
@@ -2120,7 +2120,7 @@ dependencies = [
 
 [[package]]
 name = "keybund-core"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "base64 0.23.1",
  "insta",
