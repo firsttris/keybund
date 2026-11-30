@@ -12,6 +12,13 @@
   extends: ["github>firsttris/workflows//renovate/default.json5"],
   packageRules: [
     {
+      // The release build runs on the oldest supported Ubuntu LTS on purpose: an AppImage built
+      // on a newer system needs its newer glibc and does not start on older distributions.
+      matchFileNames: [".github/workflows/release.yml"],
+      matchDepTypes: ["github-runner"],
+      enabled: false,
+    },
+    {
       // Tauri and tauri-specta: the crates and the npm packages in one PR, since the CLI wants
       // them on matching versions. Tauri 3 alphas are left out (stable releases only).
       matchManagers: ["cargo", "npm"],
