@@ -845,7 +845,8 @@ pub fn uninstall(env: &Env, restore_backups: bool, purge: bool, yes: bool) -> Re
     if preview.backups_available && !restore_backups {
         ui::hint("Mit --restore-backups kommen ~/.ssh/config und ~/.gitconfig wieder so, wie sie vor Keybund waren.");
     }
-    if !(yes || !interactive())
+    if !yes
+        && interactive()
         && !Confirm::with_theme(&theme()).with_prompt("Keybund entfernen?").default(false).interact()?
     {
         return Ok(ExitCode::SUCCESS);
@@ -1013,7 +1014,8 @@ pub fn edit(env: &Env, args: EditArgs) -> Result<ExitCode> {
     }
 
     if changes.is_empty() {
-        show(env, &args.profile)?;
+        // Only the profile is shown here; its exit code is the edit's, success
+        let _ = show(env, &args.profile)?;
         println!();
         ui::hint("Nichts geändert – Optionen siehe `keybund edit --help`.");
         return Ok(ExitCode::SUCCESS);
