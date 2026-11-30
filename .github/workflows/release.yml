@@ -34,8 +34,9 @@ jobs:
     needs: [tested, checks]
     # The checks either passed or were not needed
     if: ${{ !cancelled() && needs.tested.result == 'success' && needs.checks.result != 'failure' }}
-    # Older glibc than the test runners, so the binaries also run on older distributions
-    runs-on: ubuntu-26.04
+    # The oldest Ubuntu LTS still in standard support (glibc 2.35), so the AppImage and the
+    # binaries run on older distributions too; Renovate leaves this runner alone (.github/renovate.json5).
+    runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7

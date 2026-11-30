@@ -308,7 +308,7 @@ fn check_values(p: &Profile) -> Result<()> {
         return Err(invalid("key", &p.key.path));
     }
     // ssh resolves a relative IdentityFile against the directory it runs in.
-    if !p.key.path.is_empty() && !(p.key.path.starts_with('/') || p.key.path.starts_with("~/")) {
+    if !(p.key.path.is_empty() || p.key.path.starts_with('/') || p.key.path.starts_with("~/")) {
         return Err(Error::InvalidPath(p.key.path.clone()));
     }
     if let Some(g) = &p.git {
