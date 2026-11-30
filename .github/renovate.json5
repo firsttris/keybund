@@ -21,6 +21,9 @@
     {
       // Tauri and tauri-specta: the crates and the npm packages in one PR, since the CLI wants
       // them on matching versions. Tauri 3 alphas are left out (stable releases only).
+      // @tauri-apps/api and @tauri-apps/cli use ~ ranges in app/package.json: `tauri build`
+      // refuses an @tauri-apps/api on another minor than the tauri crate, and lock file
+      // maintenance would otherwise move the npm packages ahead of the crate on its own.
       matchManagers: ["cargo", "npm"],
       matchPackageNames: [
         "tauri",
