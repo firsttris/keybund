@@ -50,9 +50,14 @@ macro_rules! keybund_commands {
 }
 
 /// The command registry, shared by the app and the bindings export.
+///
+/// Failed commands resolve to `{ status: "error", error }` (read by `src/lib/api.ts`) instead of
+/// rejecting the promise, which is the default since tauri-specta 2.0.0-rc.29.
 pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     use commands::*;
-    tauri_specta::Builder::<tauri::Wry>::new().commands(keybund_commands!(tauri::Wry))
+    tauri_specta::Builder::<tauri::Wry>::new()
+        .error_handling(tauri_specta::ErrorHandlingMode::Result)
+        .commands(keybund_commands!(tauri::Wry))
 }
 
 /// Writes `src/lib/bindings.ts` for the frontend.

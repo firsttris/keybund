@@ -50,18 +50,17 @@
     },
     {
       // specta and specta-typescript only as far as the pinned tauri-specta allows: tauri-specta
-      // 2.0.0-rc.26 requires specta =2.0.0-rc.26 and specta-typescript ^0.0.13, and
-      // specta-typescript 0.0.14 already requires specta =2.0.0-rc.27 (crates.io), so a newer pair
-      // cannot be resolved (#6). With a new tauri-specta in the Tauri PR, raise both bounds on
-      // that branch to what it asks for.
+      // 2.0.0-rc.29 requires specta =2.0.0-rc.28 and specta-typescript ^0.0.15 (crates.io), so a
+      // newer pair cannot be resolved (#6). With a new tauri-specta in the Tauri PR, raise both
+      // bounds on that branch to what it asks for.
       matchManagers: ["cargo"],
       matchPackageNames: ["specta"],
-      allowedVersions: "<=2.0.0-rc.26",
+      allowedVersions: "<=2.0.0-rc.28",
     },
     {
       matchManagers: ["cargo"],
       matchPackageNames: ["specta-typescript"],
-      allowedVersions: "<=0.0.13",
+      allowedVersions: "<=0.0.15",
     },
     {
       // Bun installs the packages and runs the scripts and the Playwright runner; its own PR,
