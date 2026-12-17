@@ -63,10 +63,10 @@ snapshots:
 screenshots:
     bash scripts/screenshots.sh
 
-# Serve the documentation (MkDocs Material) on http://127.0.0.1:8000 with live reload.
+# Serve the documentation (Zensical) on http://127.0.0.1:8000 with live reload.
 docs:
     python3 -m venv .venv-docs && .venv-docs/bin/pip install -q -r requirements-docs.txt
-    .venv-docs/bin/mkdocs serve
+    .venv-docs/bin/zensical serve
 
 # Release builds of the CLI and the AppImage.
 build:

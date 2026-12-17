@@ -37,7 +37,7 @@ Green before every push, then check CI:
 ```sh
 just lint            # cargo fmt --check, clippy -D warnings, Biome, tsc
 just test            # cargo test --workspace, Vitest with coverage, Playwright
-mkdocs build --strict    # when docs/ or mkdocs.yml changed
+zensical build --strict  # when docs/, overrides/ or mkdocs.yml changed
 ```
 
 `just format` formats Rust and TypeScript. In the cloud container Playwright needs
