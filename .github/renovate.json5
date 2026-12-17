@@ -19,11 +19,12 @@
       enabled: false,
     },
     {
-      // Tauri and tauri-specta: the crates and the npm packages in one PR, since the CLI wants
-      // them on matching versions. Tauri 3 alphas are left out (stable releases only).
-      // @tauri-apps/api and @tauri-apps/cli use ~ ranges in app/package.json: `tauri build`
-      // refuses an @tauri-apps/api on another minor than the tauri crate, and lock file
-      // maintenance would otherwise move the npm packages ahead of the crate on its own.
+      // Tauri and tauri-specta: the crates and the npm packages in one PR. `tauri build` refuses
+      // an npm package on another minor than its crate (tauri ↔ @tauri-apps/api and cli,
+      // tauri-plugin-dialog ↔ @tauri-apps/plugin-dialog). Both sides therefore use ~ ranges
+      // (app/src-tauri/Cargo.toml, app/package.json), so lock file maintenance stays within the
+      // minor, and a new minor only comes in this PR, crate and npm package together.
+      // Tauri 3 alphas are left out (stable releases only).
       matchManagers: ["cargo", "npm"],
       matchPackageNames: [
         "tauri",
@@ -53,17 +54,17 @@
     },
     {
       // specta and specta-typescript only as far as the pinned tauri-specta allows: tauri-specta
-      // 2.0.0-rc.29 requires specta =2.0.0-rc.28 and specta-typescript ^0.0.15 (crates.io), so a
+      // 2.0.0-rc.30 requires specta =2.0.0-rc.29 and specta-typescript ^0.0.16 (crates.io), so a
       // newer pair cannot be resolved (#6). With a new tauri-specta in the Tauri PR, raise both
       // bounds on that branch to what it asks for.
       matchManagers: ["cargo"],
       matchPackageNames: ["specta"],
-      allowedVersions: "<=2.0.0-rc.28",
+      allowedVersions: "<=2.0.0-rc.29",
     },
     {
       matchManagers: ["cargo"],
       matchPackageNames: ["specta-typescript"],
-      allowedVersions: "<=0.0.15",
+      allowedVersions: "<=0.0.16",
     },
     {
       // Bun installs the packages and runs the scripts and the Playwright runner; its own PR,
