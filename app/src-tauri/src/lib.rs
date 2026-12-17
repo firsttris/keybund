@@ -82,7 +82,7 @@ pub fn run() {
         .manage(commands::AppState::new(env))
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
-            builder.mount_events(app);
+            builder.mount_events(app)?;
             Ok(())
         })
         .run(tauri::generate_context!())

@@ -31,14 +31,12 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> CmdResult<T> + Send + '
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn load_profiles(state: State<'_, AppState>) -> CmdResult<ProfilesView> {
     let env = state.env.clone();
     blocking(move || api::load_profiles(&env)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn profile_defaults(state: State<'_, AppState>, name: String) -> CmdResult<ProfileDefaults> {
     let user = std::env::var("USER").unwrap_or_else(|_| "user".into());
     let host = std::fs::read_to_string("/etc/hostname").map(|h| h.trim().to_string()).unwrap_or_default();
@@ -46,13 +44,11 @@ pub fn profile_defaults(state: State<'_, AppState>, name: String) -> CmdResult<P
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn normalize_folder(state: State<'_, AppState>, folder: String) -> String {
     store::normalize_folder(&state.env, &folder)
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn preview_new_project(state: State<'_, AppState>, project: NewProject) -> CmdResult<Plan> {
     let env = state.env.clone();
     blocking(move || api::preview_new_project(&env, &project)).await
@@ -61,7 +57,6 @@ pub async fn preview_new_project(state: State<'_, AppState>, project: NewProject
 /// Creates the project, writes the configs, copies the public key and
 /// opens the provider's "add key" page.
 #[tauri::command]
-#[specta::specta]
 pub async fn create_project<R: Runtime>(
     app: AppHandle<R>,
     state: State<'_, AppState>,
@@ -81,14 +76,12 @@ pub async fn create_project<R: Runtime>(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn update_profile(state: State<'_, AppState>, profile: Profile) -> CmdResult<ProfileView> {
     let env = state.env.clone();
     blocking(move || api::update_profile(&env, profile)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn preview_add_host(
     state: State<'_, AppState>,
     id: String,
@@ -99,7 +92,6 @@ pub async fn preview_add_host(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn add_host(
     state: State<'_, AppState>,
     id: String,
@@ -110,14 +102,12 @@ pub async fn add_host(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_default_profile(state: State<'_, AppState>, id: Option<String>) -> CmdResult<()> {
     let env = state.env.clone();
     blocking(move || api::set_default_profile(&env, id)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn copy_public_key<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, id: String) -> CmdResult<String> {
     let key = api::public_key(&state.env, &id)?;
     app.clipboard().write_text(key.clone()).map_err(|e| CmdError::other(e.to_string()))?;
@@ -125,14 +115,12 @@ pub fn copy_public_key<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn settings(state: State<'_, AppState>) -> CmdResult<keybund_core::model::Settings> {
     let env = state.env.clone();
     blocking(move || api::settings(&env)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn update_settings(
     state: State<'_, AppState>,
     settings: keybund_core::model::Settings,
@@ -143,14 +131,12 @@ pub async fn update_settings(
 
 /// Opens an https link in the browser, also from a toolbox or an AppImage.
 #[tauri::command]
-#[specta::specta]
 pub async fn open_url(url: String) -> CmdResult<()> {
     blocking(move || Ok(keybund_core::desktop::open_url(&url)?)).await
 }
 
 /// Checks the host key before connecting (pinned keys are added).
 #[tauri::command]
-#[specta::specta]
 pub async fn host_key_check(
     state: State<'_, AppState>,
     id: String,
@@ -162,7 +148,6 @@ pub async fn host_key_check(
 
 /// Stores the host keys whose fingerprints the user confirmed.
 #[tauri::command]
-#[specta::specta]
 pub async fn trust_host_key(
     state: State<'_, AppState>,
     id: String,
@@ -175,7 +160,6 @@ pub async fn trust_host_key(
 
 /// Tests the connection to `host` (alias or hostname) or the profile's first host.
 #[tauri::command]
-#[specta::specta]
 pub async fn test_connection(state: State<'_, AppState>, id: String, host: Option<String>) -> CmdResult<ProbeResult> {
     let env = state.env.clone();
     blocking(move || {
@@ -206,7 +190,6 @@ pub async fn test_connection(state: State<'_, AppState>, id: String, host: Optio
 
 /// Puts the profile's key on a server (`host` = alias or hostname).
 #[tauri::command]
-#[specta::specta]
 pub async fn install_key(
     state: State<'_, AppState>,
     id: String,
@@ -227,28 +210,24 @@ pub async fn install_key(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn last_test(state: State<'_, AppState>, id: String) -> CmdResult<Option<LastTest>> {
     let config = store::load(&state.env)?;
     Ok(history::get(&state.env, config.profile(&id)?))
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn plan_changes(state: State<'_, AppState>) -> CmdResult<Plan> {
     let env = state.env.clone();
     blocking(move || api::plan_changes(&env)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn apply_changes(state: State<'_, AppState>, expected_diffs: Vec<String>) -> CmdResult<ApplyReport> {
     let env = state.env.clone();
     blocking(move || api::apply_changes(&env, &expected_diffs)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn which(state: State<'_, AppState>, query: String) -> CmdResult<WhichResult> {
     let env = state.env.clone();
     blocking(move || {
@@ -259,14 +238,12 @@ pub async fn which(state: State<'_, AppState>, query: String) -> CmdResult<Which
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn run_doctor(state: State<'_, AppState>) -> CmdResult<Report> {
     let env = state.env.clone();
     blocking(move || Ok(doctor::run(&env))).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn fix_doctor(state: State<'_, AppState>, fix: Fix) -> CmdResult<Report> {
     let env = state.env.clone();
     blocking(move || {
@@ -280,21 +257,18 @@ pub async fn fix_doctor(state: State<'_, AppState>, fix: Fix) -> CmdResult<Repor
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn scan_keys(state: State<'_, AppState>) -> CmdResult<Vec<ImportCandidate>> {
     let env = state.env.clone();
     blocking(move || api::scan_keys(&env)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn clone_preview(state: State<'_, AppState>, url: String) -> CmdResult<ClonePreview> {
     let env = state.env.clone();
     blocking(move || api::clone_preview(&env, &url)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn clone_repo(
     state: State<'_, AppState>,
     url: String,
@@ -306,21 +280,18 @@ pub async fn clone_repo(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn archive_profile(state: State<'_, AppState>, id: String) -> CmdResult<ArchiveResult> {
     let env = state.env.clone();
     blocking(move || api::archive_profile(&env, &id)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn import_proposals(state: State<'_, AppState>) -> CmdResult<Vec<keybund_core::import::ImportProposal>> {
     let env = state.env.clone();
     blocking(move || api::import_proposals(&env)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn import_profiles(
     state: State<'_, AppState>,
     chosen: Vec<keybund_core::import::ImportProposal>,
@@ -331,21 +302,18 @@ pub async fn import_profiles(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn cleanup_preview(state: State<'_, AppState>) -> CmdResult<Plan> {
     let env = state.env.clone();
     blocking(move || api::cleanup_preview(&env)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn cleanup_apply(state: State<'_, AppState>, expected_diffs: Vec<String>) -> CmdResult<ApplyReport> {
     let env = state.env.clone();
     blocking(move || api::cleanup_apply(&env, &expected_diffs)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn uninstall_preview(
     state: State<'_, AppState>,
     opts: keybund_core::uninstall::UninstallOptions,
@@ -355,7 +323,6 @@ pub async fn uninstall_preview(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn uninstall_apply(
     state: State<'_, AppState>,
     opts: keybund_core::uninstall::UninstallOptions,
@@ -366,14 +333,12 @@ pub async fn uninstall_apply(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn generated_config(state: State<'_, AppState>, id: String) -> CmdResult<Vec<GeneratedFile>> {
     let env = state.env.clone();
     blocking(move || api::generated_config(&env, &id)).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn paths(state: State<'_, AppState>) -> Paths {
     api::paths(&state.env)
 }

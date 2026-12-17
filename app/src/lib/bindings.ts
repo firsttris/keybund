@@ -4,6 +4,7 @@
 
 import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";
 import type { InvokeOptions } from "@tauri-apps/api/core";
+import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
@@ -12,8 +13,8 @@ export const commands = {
 	normalizeFolder: (folder: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("normalize_folder", { folder }, options),
 	previewNewProject: (project: NewProject_Deserialize, options?: InvokeOptions) => typedError<Plan, CmdError>(__TAURI_INVOKE("preview_new_project", { project }, options)),
 	/**
-	 *  Creates the project, writes the configs, copies the public key and
-	 *  opens the provider's "add key" page.
+	 * Creates the project, writes the configs, copies the public key and
+	 * opens the provider's "add key" page.
 	 */
 	createProject: (project: NewProject_Deserialize, openProviderPage: boolean, options?: InvokeOptions) => typedError<CreatedProject_Serialize, CmdError>(__TAURI_INVOKE("create_project", { project, openProviderPage }, options)),
 	updateProfile: (profile: Profile_Deserialize, options?: InvokeOptions) => typedError<ProfileView_Serialize, CmdError>(__TAURI_INVOKE("update_profile", { profile }, options)),
@@ -21,15 +22,15 @@ export const commands = {
 	previewAddHost: (id: string, host: HostEntry_Deserialize, options?: InvokeOptions) => typedError<Plan, CmdError>(__TAURI_INVOKE("preview_add_host", { id, host }, options)),
 	addHost: (id: string, host: HostEntry_Deserialize, options?: InvokeOptions) => typedError<ProfileView_Serialize, CmdError>(__TAURI_INVOKE("add_host", { id, host }, options)),
 	copyPublicKey: (id: string, options?: InvokeOptions) => typedError<string, CmdError>(__TAURI_INVOKE("copy_public_key", { id }, options)),
-	/**  Opens an https link in the browser, also from a toolbox or an AppImage. */
+	/** Opens an https link in the browser, also from a toolbox or an AppImage. */
 	openUrl: (url: string, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("open_url", { url }, options)),
-	/**  Checks the host key before connecting (pinned keys are added). */
+	/** Checks the host key before connecting (pinned keys are added). */
 	hostKeyCheck: (id: string, host: string | null, options?: InvokeOptions) => typedError<HostKeyCheck, CmdError>(__TAURI_INVOKE("host_key_check", { id, host }, options)),
-	/**  Stores the host keys whose fingerprints the user confirmed. */
+	/** Stores the host keys whose fingerprints the user confirmed. */
 	trustHostKey: (id: string, host: string | null, fingerprints: string[], options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("trust_host_key", { id, host, fingerprints }, options)),
-	/**  Tests the connection to `host` (alias or hostname) or the profile's first host. */
+	/** Tests the connection to `host` (alias or hostname) or the profile's first host. */
 	testConnection: (id: string, host: string | null, options?: InvokeOptions) => typedError<ProbeResult_Serialize, CmdError>(__TAURI_INVOKE("test_connection", { id, host }, options)),
-	/**  Puts the profile's key on a server (`host` = alias or hostname). */
+	/** Puts the profile's key on a server (`host` = alias or hostname). */
 	installKey: (id: string, host: string, options?: InvokeOptions) => typedError<InstallResult, CmdError>(__TAURI_INVOKE("install_key", { id, host }, options)),
 	lastTest: (id: string, options?: InvokeOptions) => typedError<LastTest_Serialize | null, CmdError>(__TAURI_INVOKE("last_test", { id }, options)),
 	planChanges: (options?: InvokeOptions) => typedError<Plan, CmdError>(__TAURI_INVOKE("plan_changes", undefined, options)),
@@ -51,6 +52,42 @@ export const commands = {
 	paths: (options?: InvokeOptions) => __TAURI_INVOKE<Paths>("paths", undefined, options),
 	settings: (options?: InvokeOptions) => typedError<Settings, CmdError>(__TAURI_INVOKE("settings", undefined, options)),
 	updateSettings: (settings: Settings, options?: InvokeOptions) => typedError<Settings, CmdError>(__TAURI_INVOKE("update_settings", { settings }, options)),
+};
+
+/** Built-in Tauri events */
+export const tauriEvents = {
+	/** A window was resized. Payload: the new inner size, in physical pixels. */
+	windowResized: makeEvent<{ width: number; height: number }>("tauri://resize"),
+	/** A window moved. Payload: the new outer position, in physical pixels. */
+	windowMoved: makeEvent<{ x: number; y: number }>("tauri://move"),
+	/** The user requested that a window close. */
+	windowCloseRequested: makeEvent<null>("tauri://close-requested"),
+	/** A window was destroyed. */
+	windowDestroyed: makeEvent<null>("tauri://destroyed"),
+	/** A window gained focus. */
+	windowFocus: makeEvent<null>("tauri://focus"),
+	/** A window lost focus. */
+	windowBlur: makeEvent<null>("tauri://blur"),
+	/** The scale factor of the monitor a window is on changed. Payload: the new scale factor and inner size, in physical pixels. */
+	windowScaleFactorChanged: makeEvent<{ scaleFactor: number; size: { width: number; height: number } }>("tauri://scale-change"),
+	/** The system or window theme changed. */
+	windowThemeChanged: makeEvent<"light" | "dark">("tauri://theme-changed"),
+	/** A window was created. */
+	windowCreated: makeEvent<{ label: string }>("tauri://window-created"),
+	/** A window's event loop was suspended. Mobile only. */
+	windowSuspended: makeEvent<null>("tauri://suspended"),
+	/** A window's event loop was resumed. Mobile only. */
+	windowResumed: makeEvent<null>("tauri://resumed"),
+	/** A webview was created. */
+	webviewCreated: makeEvent<{ label: string }>("tauri://webview-created"),
+	/** The user dragged files onto a window. Payload: the dragged paths and the pointer position. */
+	dragEnter: makeEvent<{ paths: string[]; position: { x: number; y: number } }>("tauri://drag-enter"),
+	/** The user is moving dragged files over a window. Payload: the pointer position. */
+	dragOver: makeEvent<{ position: { x: number; y: number } }>("tauri://drag-over"),
+	/** The user dropped files onto a window. Payload: the dropped paths and the pointer position. */
+	dragDrop: makeEvent<{ paths: string[]; position: { x: number; y: number } }>("tauri://drag-drop"),
+	/** The drag operation left a window or was cancelled. */
+	dragLeave: makeEvent<null>("tauri://drag-leave"),
 };
 
 /* Types */
@@ -745,4 +782,29 @@ async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; dat
         if (e instanceof Error) throw e;
         return { status: "error", error: e as any };
     }
+}
+
+type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;
+
+type EventEmitTo<T> = [T] extends [null] ? (target: __TAURI_EVENT.EventTarget | string) => Promise<void> : (target: __TAURI_EVENT.EventTarget | string, payload: T) => Promise<void>;
+
+function makeEvent<TListen, TEmit = TListen>(name: string, serialize?: (payload: TEmit) => unknown, deserialize?: (payload: any) => TListen) {
+    const mapEvent = (cb: __TAURI_EVENT.EventCallback<TListen>) => (event: __TAURI_EVENT.Event<any>) => cb({ ...event, payload: deserialize ? deserialize(event.payload) : event.payload });
+    const mapPayload = (payload: TEmit) => serialize ? serialize(payload) : payload;
+
+    const base = {
+        listen: (cb: __TAURI_EVENT.EventCallback<TListen>) => __TAURI_EVENT.listen(name, mapEvent(cb)),
+        once: (cb: __TAURI_EVENT.EventCallback<TListen>) => __TAURI_EVENT.once(name, mapEvent(cb)),
+        emit: ((payload: TEmit) => __TAURI_EVENT.emit(name, mapPayload(payload)) as unknown) as EventEmit<TEmit>,
+        emitTo: ((to: __TAURI_EVENT.EventTarget | string, payload: TEmit) => __TAURI_EVENT.emitTo(to, name, mapPayload(payload)) as unknown) as EventEmitTo<TEmit>
+    };
+
+    const fn = (target: import("@tauri-apps/api/webview").Webview | import("@tauri-apps/api/window").Window) => ({
+        listen: (cb: __TAURI_EVENT.EventCallback<TListen>) => target.listen(name, mapEvent(cb)),
+        once: (cb: __TAURI_EVENT.EventCallback<TListen>) => target.once(name, mapEvent(cb)),
+        emit: ((payload: TEmit) => target.emit(name, mapPayload(payload)) as unknown) as EventEmit<TEmit>,
+        emitTo: ((to: __TAURI_EVENT.EventTarget | string, payload: TEmit) => target.emitTo(to, name, mapPayload(payload)) as unknown) as EventEmitTo<TEmit>
+    });
+
+    return Object.assign(fn, base);
 }
