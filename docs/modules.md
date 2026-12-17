@@ -10,7 +10,7 @@ app/src-tauri/      keybund-app – the Tauri backend of the desktop app
 app/src/            the React frontend
 packaging/          desktop entry, Fedora toolbox setup
 scripts/            screenshots for README and documentation
-docs/               this documentation (MkDocs Material)
+docs/               this documentation (Zensical)
 ```
 
 ## `keybund-core` (`crates/core`)

@@ -26,73 +26,81 @@ async function newPage(options = {}) {
   return page;
 }
 
-const shot = async (page, name, opts = {}) => {
-  // Let fonts, transitions and the mock's latency settle.
-  await page.waitForTimeout(opts.wait ?? 800);
-  await page.screenshot({ path: `${OUT}/screenshot-${name}.png`, fullPage: !!opts.full });
-  console.log("shot", name);
-};
+// Every page twice: dark under the plain names (README, banner, social preview), light with
+// "-light" for the light scheme of the README's <picture> and the documentation's home page.
+async function takeAll(colorScheme, suffix) {
+  const shot = async (page, name, opts = {}) => {
+    // Let fonts, transitions and the mock's latency settle.
+    await page.waitForTimeout(opts.wait ?? 800);
+    await page.screenshot({ path: `${OUT}/screenshot-${name}${suffix}.png`, fullPage: !!opts.full });
+    console.log("shot", name + suffix);
+  };
 
-const page = await newPage();
-let loads = 0;
-const open = async (path) => {
-  // A fresh load (new query) also gives a fresh mock backend with the demo data.
-  await page.goto(`${BASE}/?load=${++loads}#${path}`);
-  await page.getByRole("navigation", { name: "Keys" }).waitFor();
-};
+  const page = await newPage({ colorScheme });
+  let loads = 0;
+  const open = async (path) => {
+    // A fresh load (new query) also gives a fresh mock backend with the demo data.
+    await page.goto(`${BASE}/?load=${++loads}#${path}`);
+    await page.getByRole("navigation", { name: "Keys" }).waitFor();
+  };
 
-// A key and everything it is used for: the heart of the app.
-await open("/profile/privat");
-await page.getByRole("heading", { name: "Where is this key used?" }).waitFor();
-await shot(page, "key");
+  // A key and everything it is used for: the heart of the app.
+  await open("/profile/privat");
+  await page.getByRole("heading", { name: "Where is this key used?" }).waitFor();
+  await shot(page, "key");
 
-// The connection test explains step by step what ssh did.
+  // The connection test explains step by step what ssh did.
 
-await page.getByRole("button", { name: "Test", exact: true }).first().click();
-await page.getByText("Details: what happened during the test").first().waitFor();
-await page.getByText("Details: what happened during the test").first().click();
-await page
-  .getByText("Try it yourself")
-  .first()
-  .evaluate((el) => el.scrollIntoView({ block: "center" }));
-await shot(page, "test", { wait: 600 });
+  await page.getByRole("button", { name: "Test", exact: true }).first().click();
+  await page.getByText("Details: what happened during the test").first().waitFor();
+  await page.getByText("Details: what happened during the test").first().click();
+  await page
+    .getByText("Try it yourself")
+    .first()
+    .evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await shot(page, "test", { wait: 600 });
 
-// The config Keybund writes for this key.
-await open("/profile/privat");
-await page.getByRole("tab", { name: "Generated config" }).click();
-await page.evaluate(() => document.activeElement?.blur());
-await shot(page, "config");
+  // The config Keybund writes for this key.
+  await open("/profile/privat");
+  await page.getByRole("tab", { name: "Generated config" }).click();
+  await page.evaluate(() => document.activeElement?.blur());
+  await shot(page, "config");
 
-await open("/");
-await page.getByRole("heading", { name: "Your SSH keys" }).waitFor();
-await shot(page, "home");
+  await open("/");
+  await page.getByRole("heading", { name: "Your SSH keys" }).waitFor();
+  await shot(page, "home");
 
-await open("/new");
-await page.getByLabel("Name").first().fill("Client C");
-await page.evaluate(() => document.activeElement?.blur());
-await shot(page, "new-key");
+  await open("/new");
+  await page.getByLabel("Name").first().fill("Client C");
+  await page.evaluate(() => document.activeElement?.blur());
+  await shot(page, "new-key");
 
-await open("/which?q=~/dev/acme/app");
-await page.getByText("acme_ed25519").first().waitFor();
-await shot(page, "which");
+  await open("/which?q=~/dev/acme/app");
+  await page.getByText("acme_ed25519").first().waitFor();
+  await shot(page, "which");
 
-await open("/import");
-await page.getByRole("button", { name: /Take over \d+ keys?/ }).waitFor();
-await shot(page, "import");
+  await open("/import");
+  await page.getByRole("button", { name: /Take over \d+ keys?/ }).waitFor();
+  await shot(page, "import");
 
-await open("/doctor");
-await page.getByRole("button", { name: "Check again" }).waitFor();
-await shot(page, "doctor");
+  await open("/doctor");
+  await page.getByRole("button", { name: "Check again" }).waitFor();
+  await shot(page, "doctor");
 
-await open("/clone");
-await page.getByLabel("Repository URL").fill("git@github.com:kunde-b/app.git");
-await page.getByRole("button", { name: "Check", exact: true }).click();
-await page.getByLabel("Target folder").waitFor();
-await page.evaluate(() => document.activeElement?.blur());
-await shot(page, "clone");
+  await open("/clone");
+  await page.getByLabel("Repository URL").fill("git@github.com:kunde-b/app.git");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await page.getByLabel("Target folder").waitFor();
+  await page.evaluate(() => document.activeElement?.blur());
+  await shot(page, "clone");
 
-await open("/settings");
-await shot(page, "settings");
+  await open("/settings");
+  await shot(page, "settings");
+  await page.context().close();
+}
+
+await takeAll("dark", "");
+await takeAll("light", "-light");
 
 // Banner and social preview: the key page under the name.
 const art = await newPage({ viewport: { width: 1280, height: 640 }, deviceScaleFactor: 1 });

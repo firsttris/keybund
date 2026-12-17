@@ -100,13 +100,20 @@ written) and `hostKeyError` (`host_key_check` fails with that error kind).
 
 ## Documentation and screenshots
 
-- The documentation lives in `docs/` and is published with MkDocs Material to
-  [firsttris.github.io/keybund](https://firsttris.github.io/keybund/) by `.github/workflows/docs.yml`
-  on every push to `main` that touches `docs/`, `mkdocs.yml` or `requirements-docs.txt`.
-  `mkdocs build --strict` must pass (no broken links). Locally: `just docs`.
+- The documentation lives in `docs/` and is built with [Zensical](https://zensical.org/), the
+  successor of MkDocs Material, which reads `mkdocs.yml` as it is. `.github/workflows/docs.yml`
+  builds it in every pull request and publishes it to
+  [firsttris.github.io/keybund](https://firsttris.github.io/keybund/) on every push to `main` that
+  touches `docs/`, `overrides/`, `mkdocs.yml` or `requirements-docs.txt`.
+  `zensical build --strict` must pass (no broken links). Locally: `just docs`.
+- The home page (`docs/index.md`, styled by `docs/assets/stylesheets/startseite.css`) shows the
+  product in pictures; the former start page is `overview.md`. `overrides/main.html` adds the
+  preview for shared links (Open Graph, `social-preview.png`) to every page and structured data
+  (JSON-LD) to the home page.
 - The pictures in `docs/` are taken by `scripts/screenshots.sh` (build, `vite preview`,
   `app/scripts/screenshots.mjs` with Playwright) from the mock's demo data, with a fixed clock, so an
-  unchanged page gives an identical picture. The workflow **Update screenshots** (Actions → Run
+  unchanged page gives an identical picture. Every page is taken dark (`screenshot-*.png`) and light
+  (`screenshot-*-light.png`), for the README's `<picture>` and the home page's two color schemes. The workflow **Update screenshots** (Actions → Run
   workflow) runs it in the official Playwright image and commits the pictures that changed.
 - The README, the documentation and the screenshots are in English; the app is English and German.
 
