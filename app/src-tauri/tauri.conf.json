@@ -41,6 +41,11 @@
       "icons/icon.png",
       "icons/icon.icns"
     ],
+    "linux": {
+      "appimage": {
+        "files": { "/usr/share/metainfo/Keybund.appdata.xml": "../../packaging/appimage/Keybund.appdata.xml" }
+      }
+    },
     "macOS": {
       "minimumSystemVersion": "11.0",
       "signingIdentity": "-"
