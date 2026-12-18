@@ -179,6 +179,9 @@ publishing – useful to try the packaging.
 The AppImage carries `packaging/appimage/Keybund.appdata.xml` as `usr/share/metainfo/Keybund.appdata.xml`
 (`bundle.linux.appimage.files`). The AppImage catalog ([appimage.github.io](https://appimage.github.io/))
 takes its description, screenshots and links from there, so update it along with the README's intro.
+The desktop entry of the AppImage, .deb and .rpm comes from `app/src-tauri/linux/keybund.desktop`
+(`desktopTemplate`; the AppImage takes the .deb's): its category and keywords are what menus and the
+catalog file Keybund under and find it by.
 
 Before a release, by hand: `ssh <alias>` to a real server, `sftp://<alias>` in Dolphin, a push in two
 client folders, a clone through the helper, and `keybund doctor` green. On a Mac, when one is at

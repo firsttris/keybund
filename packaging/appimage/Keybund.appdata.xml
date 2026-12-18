@@ -56,9 +56,22 @@
   <url type="homepage">https://firsttris.github.io/keybund/</url>
   <url type="bugtracker">https://github.com/firsttris/keybund/issues</url>
   <url type="vcs-browser">https://github.com/firsttris/keybund</url>
+  <keywords>
+    <keyword>SSH</keyword>
+    <keyword>SSH key</keyword>
+    <keyword>Git</keyword>
+    <keyword>GitHub</keyword>
+    <keyword>GitLab</keyword>
+    <keyword>Bitbucket</keyword>
+    <keyword>Git identity</keyword>
+    <keyword>includeIf</keyword>
+    <keyword>ssh-keygen</keyword>
+    <keyword>ssh-copy-id</keyword>
+    <keyword>known_hosts</keyword>
+    <keyword>commit signing</keyword>
+  </keywords>
   <categories>
     <category>Development</category>
-    <category>Utility</category>
   </categories>
   <provides>
     <binary>keybund-app</binary>
