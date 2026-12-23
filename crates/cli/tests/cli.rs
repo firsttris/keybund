@@ -983,3 +983,50 @@ fn settings_move_to_another_computer() {
     new.cmd().args(["import", path, "--yes", "--replace"]).assert().success();
     assert!(new.read(".ssh/config.d/keybund.conf").contains("HostName 10.0.0.5"));
 }
+
+#[test]
+fn skill_is_printed_and_installed() {
+    let sb = Sandbox::new();
+    let printed = sb.cmd().arg("skill").assert().success().get_output().stdout.clone();
+    let printed = String::from_utf8(printed).unwrap();
+    assert!(printed.starts_with("---\nname: keybund\ndescription: "), "{printed}");
+    assert!(!sb.path(".claude").exists(), "printing installs nothing");
+
+    let file = ".claude/skills/keybund/SKILL.md";
+    sb.cmd().args(["skill", "install"]).assert().success().stdout(predicate::str::contains(format!("~/{file}")));
+    assert_eq!(sb.read(file), printed);
+    sb.cmd().args(["skill", "install"]).assert().success().stdout(predicate::str::contains("Skill ist aktuell"));
+    assert!(!sb.path(".claude/skills/keybund/SKILL.md.keybund-backup").exists());
+
+    // An older or changed version is replaced, but not lost.
+    fs::write(sb.path(file), "mine").unwrap();
+    sb.cmd().args(["skill", "install"]).assert().success();
+    assert_eq!(sb.read(file), printed);
+    assert_eq!(sb.read(".claude/skills/keybund/SKILL.md.keybund-backup"), "mine");
+
+    sb.cmd().args(["skill", "install", "--dir"]).arg(sb.path("agent/skills")).assert().success();
+    assert_eq!(sb.read("agent/skills/keybund/SKILL.md"), printed);
+    sb.cmd().args(["skill", "install"]).env("CLAUDE_CONFIG_DIR", sb.path("claude")).assert().success();
+    assert_eq!(sb.read("claude/skills/keybund/SKILL.md"), printed);
+}
+
+/// The skill relies on this: without a terminal the fingerprint is shown,
+/// but only `--yes` accepts it.
+#[test]
+fn trust_shows_the_fingerprint_without_a_terminal() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("NAS", &["--provider", "generic", "--host", "192.0.2.1", "--alias", "nas"]);
+    let public = sb.read(".ssh/nas_ed25519.pub");
+    let key: Vec<&str> = public.split_whitespace().take(2).collect();
+    sb.fake_keyscan(&format!("192.0.2.1 {}", key.join(" ")));
+    sb.cmd()
+        .args(["trust", "nas"])
+        .assert()
+        .code(2)
+        .stdout(predicate::str::contains("SHA256:"))
+        .stderr(predicate::str::contains("ist nicht bestätigt"));
+    assert!(!sb.path(".ssh/known_hosts.d/nas").exists());
+}

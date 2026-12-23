@@ -185,3 +185,23 @@ keybund doctor || echo "something needs attention"
 
 `profiles.toml` is plain TOML, so it can also live in your dotfiles; after copying it to a new
 machine, `keybund apply` writes all configuration.
+
+## Letting an AI agent use Keybund
+
+An agent such as Claude Code can run `keybund` like any other command, but does not know that it is
+there and would edit `~/.ssh/config` by hand. Install the instructions once per computer:
+
+```sh
+keybund skill install
+```
+
+New sessions of Claude Code then use Keybund on their own when you ask for something like “set up ssh
+for my new server” or “why does GitHub reject this push?”. For an agent with another skills folder add
+`--dir <folder>`; `keybund skill` prints the text for everything else.
+
+The instructions tell the agent to leave private keys alone, to show you a new server's fingerprint
+instead of confirming it, and to ask before it archives or replaces anything. They are instructions,
+not a barrier: what an agent may run is decided by the permissions you give it.
+
+The skill belongs to the version of `keybund` that installed it, so run the command again after an
+update. To remove it, delete `~/.claude/skills/keybund/`; `keybund uninstall` leaves it in place.

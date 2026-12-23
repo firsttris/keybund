@@ -1,6 +1,7 @@
 //! `keybund` – the right SSH key, automatically, from the terminal.
 
 mod commands;
+mod skill;
 mod system;
 mod ui;
 
@@ -150,12 +151,27 @@ enum Command {
     },
     /// Einstellungen zeigen oder ändern, z. B. `keybund config projects-dir ~/work`
     Config { key: Option<String>, value: Option<String> },
+    /// Anleitung für KI-Agenten (Skill) ausgeben oder installieren
+    Skill {
+        #[command(subcommand)]
+        action: Option<SkillAction>,
+    },
     /// Key archivieren: nach ~/.ssh/archive verschieben, Configs entfernen
     Archive {
         #[arg(value_name = "KEY")]
         profile: String,
         #[arg(long, short)]
         yes: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum SkillAction {
+    /// Skill für Claude Code installieren oder nach einem Update erneuern
+    Install {
+        /// Skill-Ordner eines anderen Agenten (Standard: ~/.claude/skills)
+        #[arg(long, value_name = "ORDNER")]
+        dir: Option<PathBuf>,
     },
 }
 
@@ -210,16 +226,30 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Command::Default { profile, .. } => commands::set_default(&env, profile.as_deref()),
         Command::Config { key, value } => commands::config(&env, key.as_deref(), value.as_deref()),
         Command::Uninstall { restore_backups, purge, yes } => commands::uninstall(&env, restore_backups, purge, yes),
+        Command::Skill { action: None } => skill::print(),
+        Command::Skill { action: Some(SkillAction::Install { dir }) } => skill::install(&env, dir.as_deref()),
         Command::Archive { profile, yes } => commands::archive(&env, &profile, yes),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use clap::CommandFactory;
+    use clap::{CommandFactory, Parser};
 
     #[test]
     fn cli_definition_is_valid() {
         super::Cli::command().debug_assert();
+    }
+
+    /// Every example of the skill has to be a command this version accepts.
+    #[test]
+    fn skill_examples_are_valid_commands() {
+        let examples: Vec<&str> = super::skill::SKILL.lines().filter(|l| l.starts_with("keybund ")).collect();
+        assert!(examples.len() > 10, "{examples:?}");
+        for line in examples {
+            if let Err(e) = super::Cli::try_parse_from(line.split_whitespace()) {
+                panic!("{line}\n{e}");
+            }
+        }
     }
 }

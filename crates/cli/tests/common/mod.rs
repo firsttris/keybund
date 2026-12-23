@@ -64,6 +64,7 @@ impl Sandbox {
             .env("NO_COLOR", "1")
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env_remove("XDG_CONFIG_HOME")
+            .env_remove("CLAUDE_CONFIG_DIR")
             .env_remove("GIT_CONFIG_GLOBAL")
             // Config given through the environment (`git -c`, GIT_CONFIG_COUNT) – a
             // CI machine may rewrite git@github.com: to https there.
@@ -85,6 +86,7 @@ impl Sandbox {
             .env("NO_COLOR", "1")
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env_remove("XDG_CONFIG_HOME")
+            .env_remove("CLAUDE_CONFIG_DIR")
             .env_remove("GIT_CONFIG_GLOBAL")
             // Config given through the environment (`git -c`, GIT_CONFIG_COUNT) – a
             // CI machine may rewrite git@github.com: to https there.
