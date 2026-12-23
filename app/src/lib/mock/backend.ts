@@ -35,6 +35,9 @@ import type {
   Provider,
   Report,
   Settings,
+  TransferItem,
+  Transferred,
+  TransferState,
   UninstallOptions,
   UninstallPreview,
   WhichResult,
@@ -113,6 +116,10 @@ export interface MockState {
   openedUrls: string[];
   /** What `open_server` opened: `ssh nas`, `sftp://nas`. */
   openedServers: string[];
+  /** Files written by `export_settings` or brought from another computer. */
+  exports: Map<string, ExportFile>;
+  /** What the user picks in the file dialog (`null`: cancelled). */
+  dialogFile: string | null;
   /** Simulates a missing xdg-open. */
   openFails: boolean;
   /** Opens real browser tabs (browser preview); off in tests. */
@@ -154,11 +161,44 @@ export interface MockState {
   applyError: string | null;
 }
 
+/** The content of an export file (`transfer::export`). */
+export interface ExportFile {
+  profiles: Profile[];
+  defaultProfile: string | null;
+  settings: Settings;
+}
+
 export interface SshBlock {
   pattern: string;
   hostname: string;
   identity: string;
   comment: string | null;
+}
+
+const EXPORT_FILE = "/home/tristan/keybund-export.toml";
+
+/** From the laptop: Kunde B as here, Acme with another folder, a new server. */
+function demoExport(profiles: Profile[]): ExportFile {
+  const [acme, kundeB] = ["acme", "kunde-b"].map((id) => structuredClone(profiles.find((p) => p.id === id)!));
+  return {
+    profiles: [
+      { ...acme, folders: ["~/work/acme/"] },
+      kundeB,
+      profile({
+        id: "heimserver",
+        name: "Heimserver",
+        color: "cyan",
+        hosts: [host("192.168.1.20", "generic", { alias: "nas", user: "admin" })],
+      }),
+    ],
+    defaultProfile: null,
+    settings: {
+      projects_dir: "~/work",
+      keys_dir: "~/.ssh",
+      absolute_ssh_include: false,
+      known_hosts_per_profile: true,
+    },
+  };
 }
 
 export function seedState(): MockState {
@@ -231,6 +271,8 @@ export function seedState(): MockState {
     doctorIncludeOnTop: false,
     openedUrls: [],
     openedServers: [],
+    exports: new Map([[EXPORT_FILE, demoExport(profiles)]]),
+    dialogFile: EXPORT_FILE,
     openFails: false,
     openTabs: false,
     clipboard: null,
@@ -883,6 +925,61 @@ function which(state: MockState, query: string): WhichResult {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** `history::forget_changed_hosts`: an old result does not vouch for a new address. */
+function forgetChangedHosts(state: MockState, before: Profile, after: Profile) {
+  for (const h of before.hosts) {
+    const kept = after.hosts.some(
+      (x) =>
+        x.hostname === h.hostname &&
+        x.alias === h.alias &&
+        x.user === h.user &&
+        x.port === h.port &&
+        x.provider === h.provider,
+    );
+    if (!kept) state.lastTests.delete(`${after.id}/${h.alias ?? h.hostname}`);
+  }
+}
+
+// --- another computer (mirrors crates/core/src/transfer.rs) -----------------
+
+function readExport(state: MockState, path: string): ExportFile {
+  const file = state.exports.get(path);
+  if (!file) throw new MockError("not_an_export", msg("error_notAnExport", { detail: "[[profile]]" }));
+  return file;
+}
+
+function transferState(state: MockState, p: Profile): TransferState {
+  const here = state.profiles.find((x) => x.id === p.id);
+  if (!here) return "new";
+  return JSON.stringify(here) === JSON.stringify(p) ? "same" : "different";
+}
+
+function transferImport(state: MockState, file: ExportFile, ids: string[]): Transferred {
+  const chosen = ids.map((id) => {
+    const p = file.profiles.find((x) => x.id === id);
+    if (!p) throw new MockError("profile_not_found", msg("error_profileNotFound", { id }));
+    return structuredClone(p);
+  });
+  const profiles = [
+    ...state.profiles.map((p) => chosen.find((c) => c.id === p.id) ?? p),
+    ...chosen.filter((c) => !state.profiles.some((p) => p.id === c.id)),
+  ];
+  const fromFile = file.defaultProfile && ids.includes(file.defaultProfile) ? file.defaultProfile : null;
+  const def = state.defaultProfile ?? fromFile;
+  validate(profiles, def);
+  // The preferences count only on a computer without keys in Keybund.
+  if (state.profiles.length === 0) state.settings = structuredClone(file.settings);
+  for (const c of chosen) {
+    const before = state.profiles.find((p) => p.id === c.id);
+    if (before) forgetChangedHosts(state, before, c);
+  }
+  state.profiles = profiles;
+  state.defaultProfile = def;
+  applyConfigs(state);
+  const missing = chosen.map((c) => c.key.path).filter((k) => !state.keys.has(k));
+  return { ids, missing_keys: [...new Set(missing)] };
+}
+
 export function createMockBackend(state: MockState = seedState()) {
   function openUrl(url: string) {
     if (!url.startsWith("https://")) throw new MockError("not_https", msg("error_notHttps", { url }));
@@ -979,18 +1076,7 @@ export function createMockBackend(state: MockState = seedState()) {
         const before = find(state, next.id);
         validate(profiles, state.defaultProfile);
         state.profiles = profiles;
-        // `history::forget_changed_hosts`: an old result does not vouch for a new address.
-        for (const h of before.hosts) {
-          const kept = next.hosts.some(
-            (x) =>
-              x.hostname === h.hostname &&
-              x.alias === h.alias &&
-              x.user === h.user &&
-              x.port === h.port &&
-              x.provider === h.provider,
-          );
-          if (!kept) state.lastTests.delete(`${next.id}/${h.alias ?? h.hostname}`);
-        }
+        forgetChangedHosts(state, before, next);
         applyConfigs(state);
         return view(state, next);
       }
@@ -1365,6 +1451,28 @@ export function createMockBackend(state: MockState = seedState()) {
         }
         return done;
       }
+      case "export_settings":
+        state.exports.set(
+          String(args.path),
+          structuredClone({
+            profiles: state.profiles,
+            defaultProfile: state.defaultProfile,
+            settings: state.settings,
+          }),
+        );
+        return null;
+      case "transfer_preview":
+        return readExport(state, String(args.path)).profiles.map(
+          (p): TransferItem => ({
+            profile: structuredClone(p),
+            state: transferState(state, p),
+            key_exists: state.keys.has(p.key.path),
+          }),
+        );
+      case "transfer_import": {
+        await sleep(state.latency);
+        return transferImport(state, readExport(state, String(args.path)), args.ids as string[]);
+      }
       case "cleanup_preview":
         return cleanupPlan(state);
       case "cleanup_apply": {
@@ -1415,7 +1523,9 @@ export function createMockBackend(state: MockState = seedState()) {
       case "plugin:app|version":
         return "0.1.0";
       case "plugin:dialog|open":
-        return "~/dev/neues-projekt";
+        return (args.options as { directory?: boolean }).directory ? "~/dev/neues-projekt" : state.dialogFile;
+      case "plugin:dialog|save":
+        return state.dialogFile;
       default:
         throw new MockError("other", msg("error_other", { detail: `unknown command: ${cmd}` }));
     }

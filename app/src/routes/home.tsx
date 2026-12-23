@@ -40,6 +40,9 @@ export function HomePage() {
             >
               {m.home_takeOver()}
             </Link>
+            <Link to="/transfer" className={cn(buttonVariants({ variant: "outline" }), "no-underline")}>
+              {m.home_transfer()}
+            </Link>
           </div>
         </div>
       ) : (

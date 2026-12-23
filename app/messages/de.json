@@ -17,6 +17,8 @@
   "error_toolMissing": "Programm „{tool}“ nicht gefunden – ist es installiert?",
   "error_toolFailed": "{tool} fehlgeschlagen: {detail}",
   "error_configParse": "profiles.toml ist fehlerhaft: {detail}",
+  "error_notAnExport": "Das ist keine Export-Datei von Keybund: {detail}",
+  "error_exportTooNew": "Die Datei stammt von einer neueren Keybund-Version – bitte Keybund hier aktualisieren",
   "error_invalidUrl": "Ungültige Repo-URL: {url}",
   "error_targetExists": "Zielordner existiert bereits: {path}",
   "error_noFolder": "Key „{id}“ hat keinen Git-Ordner",
@@ -282,6 +284,7 @@
   "home_title": "Übersicht",
   "home_emptyText": "Leg einen neuen Key an oder übernimm die Keys, die du schon in ~/.ssh hast.",
   "home_takeOver": "Vorhandene Keys übernehmen",
+  "home_transfer": "Von einem anderen Rechner",
   "home_yourKeys": "Deine SSH-Keys",
   "home_doctorFailed": "Die Prüfung von ssh und Git ist fehlgeschlagen: {error}",
   "home_toDoctor": "Zum Doctor",
@@ -419,6 +422,43 @@
   "import_showChange": "Änderung ansehen",
   "import_removed": "Alte Einträge entfernt",
   "import_removeButton": "Alte Einträge entfernen",
+  "transfer_title": "Auf einen anderen Rechner übertragen",
+  "transfer_intro": "Eine Datei mit allen Einträgen: Keys mit Servern, Git-Konten, Ordnern und Git-Identität, dazu deine Einstellungen. Die SSH-Keys selbst sind nicht dabei – die kopierst du getrennt nach ~/.ssh.",
+  "transfer_export": "Exportieren …",
+  "transfer_exported": "Exportiert",
+  "transfer_import": "Importieren …",
+  "transfer_pageTitle": "Einstellungen importieren",
+  "transfer_pageIntro": "Wähle die Datei, die du auf dem anderen Rechner unter „Einstellungen“ exportiert hast. Vor dem Übernehmen siehst du, was darin steht.",
+  "transfer_choose": "Datei wählen …",
+  "transfer_items": "Einträge der Datei",
+  "transfer_take": "{name} importieren",
+  "transfer_new": "Neu",
+  "transfer_same": "Schon da",
+  "transfer_different": "Hier anders",
+  "transfer_keyMissing": "Key-Datei fehlt noch: nach {path} kopieren",
+  "transfer_nothingNew": "Alle Einträge der Datei gibt es hier schon.",
+  "transfer_button": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} Eintrag importieren",
+        "nPlural=other": "{n} Einträge importieren"
+      }
+    }
+  ],
+  "transfer_done": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} Eintrag importiert",
+        "nPlural=other": "{n} Einträge importiert"
+      }
+    }
+  ],
+  "transfer_copyKeys": "Diese Key-Dateien fehlen noch. Kopiere sie samt .pub vom anderen Rechner, dann funktioniert alles wie dort:",
+  "transfer_permissions": "Private Keys dürfen nur für dich lesbar sein – falls nötig, korrigiert das der Doctor.",
   "uninstall_title": "Keybund entfernen",
   "uninstall_intro": "Entfernt alles, was Keybund geschrieben hat: die Include-Zeilen in deiner ~/.ssh/config und ~/.gitconfig und Keybunds eigene Dateien. Deine Keys in ~/.ssh bleiben unverändert.",
   "uninstall_done": "Keybund ist entfernt.",

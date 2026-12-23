@@ -151,6 +151,26 @@ folders and `Host` blocks from the generated files and moves its known_hosts fil
 `keybund archive client-c`) then lists the pages where you should delete the key at GitHub, GitLab
 or Bitbucket. Archived keys stay visible under **Archive** in the sidebar.
 
+## Moving to another computer
+
+1. On the old computer: **Settings → Move to another computer → Export …**, or
+   `keybund export keybund-export.toml`.
+2. Copy that file and your keys from `~/.ssh` (each with its `.pub`) to the new computer. Keybund never
+   reads private keys, so they are not in the file.
+3. On the new computer: **Import …** at the same place, or `keybund import keybund-export.toml`.
+
+The order of keys and import does not matter: an entry whose key file is missing is imported as it is,
+and Keybund says where the file belongs. If ssh then complains about *unprotected private key*
+permissions, the doctor fixes them.
+
+| | |
+|---|---|
+| In the file | keys with name, colour and path, Git folders, Git identity and signing, accounts, servers, archived keys, the default key, folders for new keys and repositories |
+| Not in the file | SSH keys, `~/.gitconfig`, confirmed host keys (Keybund asks once per server), language and appearance |
+
+The settings and the default key of the file are used only where the new computer has none yet; keys
+you already have there stay.
+
 ## Using the CLI in scripts or dotfiles
 
 Everything in the app is also a command. Commands that write show what they will change and ask
@@ -164,5 +184,4 @@ keybund doctor || echo "something needs attention"
 ```
 
 `profiles.toml` is plain TOML, so it can also live in your dotfiles; after copying it to a new
-machine, `keybund apply` writes all configuration (the key files themselves have to be copied
-separately – Keybund never touches private keys).
+machine, `keybund apply` writes all configuration.

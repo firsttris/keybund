@@ -17,6 +17,7 @@ export const keys = {
   importProposals: ["import-proposals"] as const,
   cleanup: ["cleanup"] as const,
   settings: ["settings"] as const,
+  transfer: (file: string) => ["transfer", file] as const,
 };
 
 export function useProfiles() {
@@ -188,6 +189,27 @@ export function useImportProfiles() {
   return useMutation({
     mutationFn: ({ chosen, removeOld }: { chosen: ImportProposal[]; removeOld: boolean }) =>
       api.importProfiles(chosen, removeOld),
+    scope: writes,
+    onSettled: invalidate,
+  });
+}
+
+export function useExportSettings() {
+  return useMutation({
+    mutationFn: (path: string) => api.exportSettings(path),
+    onSuccess: (_, path) => toast.success(m.transfer_exported(), { description: path }),
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useTransferPreview(file: string) {
+  return useQuery({ queryKey: keys.transfer(file), queryFn: () => api.transferPreview(file) });
+}
+
+export function useTransferImport() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: ({ file, ids }: { file: string; ids: string[] }) => api.transferImport(file, ids),
     scope: writes,
     onSettled: invalidate,
   });

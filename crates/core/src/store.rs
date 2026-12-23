@@ -221,6 +221,16 @@ pub fn save(env: &Env, config: &Config) -> Result<()> {
             return Err(Error::KeyMissing(p.key.path.clone()));
         }
     }
+    write(env, config)
+}
+
+/// [`save`] for entries from another computer, whose key files may follow later.
+pub(crate) fn save_without_keys(env: &Env, config: &Config) -> Result<()> {
+    validate_in(env, config)?;
+    write(env, config)
+}
+
+fn write(env: &Env, config: &Config) -> Result<()> {
     fsutil::ensure_dir(&env.config_dir, Some(0o700))?;
     let header = "# Keybund profiles – source of truth for all generated SSH and Git configs.\n\n";
     let old = fsutil::read_optional(&env.profiles_file())?.unwrap_or_default();

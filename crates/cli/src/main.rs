@@ -102,8 +102,23 @@ enum Command {
     },
     /// Vorhandene Keys in ~/.ssh auflisten
     Keys,
-    /// Bestehende ~/.ssh/config übernehmen (als Keys in Keybund)
+    /// Alle Einträge und Einstellungen in eine Datei für einen anderen Rechner schreiben (ohne SSH-Keys)
+    Export {
+        /// Zieldatei; ohne: Ausgabe ins Terminal
+        #[arg(value_name = "DATEI")]
+        file: Option<PathBuf>,
+        /// Vorhandene Datei überschreiben
+        #[arg(long, requires = "file")]
+        force: bool,
+    },
+    /// Bestehende ~/.ssh/config übernehmen – oder mit DATEI einen Export von einem anderen Rechner
     Import {
+        /// Datei aus `keybund export`
+        #[arg(value_name = "DATEI", conflicts_with = "keep_old")]
+        file: Option<PathBuf>,
+        /// Mit DATEI: Einträge ersetzen, die es hier mit anderen Werten schon gibt
+        #[arg(long, requires = "file")]
+        replace: bool,
         /// Alle Vorschläge ohne Auswahl übernehmen
         #[arg(long)]
         all: bool,
@@ -187,7 +202,11 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Command::Apply { dry_run, yes } => commands::apply(&env, dry_run, yes),
         Command::Doctor { fix } => commands::doctor(&env, fix),
         Command::Keys => commands::keys(&env),
-        Command::Import { all, yes, keep_old } => commands::import(&env, all, yes, keep_old),
+        Command::Export { file, force } => commands::export(&env, file.as_deref(), force),
+        Command::Import { file: Some(file), all, yes, replace, .. } => {
+            commands::import_file(&env, &file, all, yes, replace)
+        }
+        Command::Import { all, yes, keep_old, .. } => commands::import(&env, all, yes, keep_old),
         Command::Default { profile, .. } => commands::set_default(&env, profile.as_deref()),
         Command::Config { key, value } => commands::config(&env, key.as_deref(), value.as_deref()),
         Command::Uninstall { restore_backups, purge, yes } => commands::uninstall(&env, restore_backups, purge, yes),
