@@ -21,6 +21,7 @@ macro_rules! keybund_commands {
             add_host,
             copy_public_key::<$r>,
             open_url,
+            open_server,
             host_key_check,
             trust_host_key,
             test_connection,

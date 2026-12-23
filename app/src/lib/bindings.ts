@@ -24,6 +24,8 @@ export const commands = {
 	copyPublicKey: (id: string, options?: InvokeOptions) => typedError<string, CmdError>(__TAURI_INVOKE("copy_public_key", { id }, options)),
 	/** Opens an https link in the browser, also from a toolbox or an AppImage. */
 	openUrl: (url: string, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("open_url", { url }, options)),
+	/** Opens a server (`host` = alias or hostname) in the terminal or the file manager. */
+	openServer: (id: string, host: string, how: OpenServer, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("open_server", { id, host, how }, options)),
 	/** Checks the host key before connecting (pinned keys are added). */
 	hostKeyCheck: (id: string, host: string | null, options?: InvokeOptions) => typedError<HostKeyCheck, CmdError>(__TAURI_INVOKE("host_key_check", { id, host }, options)),
 	/** Stores the host keys whose fingerprints the user confirmed. */
@@ -475,6 +477,13 @@ export type NewProject_Serialize = {
 	key: KeyChoice_Serialize,
 	make_default: boolean,
 };
+
+/**  How to open a server from its row. */
+export type OpenServer = 
+/**  `ssh <host>` in the user's terminal. */
+"terminal" | 
+/**  `sftp://<host>` in the file manager. */
+"files";
 
 export type Paths = {
 	profiles_file: string,

@@ -113,6 +113,20 @@ test("adds and removes a folder, rejects nested folders", async ({ app }) => {
   await expect(app.getByText("~/work/kunde-b/", { exact: true })).toHaveCount(0);
 });
 
+test("changes a server in its row and opens it", async ({ app }) => {
+  await app.goto("/#/profile/privat");
+  await usage(app).getByRole("button", { name: "meinserver bearbeiten" }).click();
+  const form = app.getByRole("form", { name: "meinserver bearbeiten" });
+  await form.getByLabel("Hostname oder IP").fill("5.6.7.8");
+  await form.getByLabel("Benutzer").fill("root");
+  await form.getByRole("button", { name: "Server speichern" }).click();
+  const server = row(app, "Server meinserver");
+  await expect(server).toContainText("root@5.6.7.8");
+  await server.getByRole("button", { name: "Terminal" }).click();
+  await app.getByRole("button", { name: "Fingerprint stimmt" }).click();
+  await expect.poll(() => mockState<string[]>(app, "openedServers")).toEqual(["ssh meinserver"]);
+});
+
 test("adds a server and installs the key", async ({ app }) => {
   await app.goto("/#/profile/kunde-b");
   await usage(app).getByRole("button", { name: "Server" }).click();

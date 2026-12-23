@@ -870,6 +870,7 @@ pub fn uninstall(env: &Env, restore_backups: bool, purge: bool, yes: bool) -> Re
 }
 
 #[derive(Args)]
+#[command(group(clap::ArgGroup::new("host_target").args(["add_host", "edit_host"])))]
 pub struct EditArgs {
     /// Key-ID
     #[arg(value_name = "KEY")]
@@ -898,14 +899,21 @@ pub struct EditArgs {
     /// Host hinzufügen, z. B. gitlab.kunde.de
     #[arg(long, value_name = "HOSTNAME")]
     add_host: Option<String>,
-    /// SSH-Alias für den neuen Host
-    #[arg(long, requires = "add_host")]
+    /// Host ändern (Alias oder Hostname); nicht Angegebenes bleibt
+    #[arg(long, value_name = "HOST")]
+    edit_host: Option<String>,
+    /// Neuer Hostname oder neue IP (mit --edit-host)
+    #[arg(long, requires = "edit_host", conflicts_with = "add_host")]
+    hostname: Option<String>,
+    /// SSH-Alias des Hosts; mit --edit-host entfernt "" ihn
+    #[arg(long, requires = "host_target")]
     alias: Option<String>,
-    #[arg(long, requires = "add_host")]
+    /// Benutzer; mit --edit-host entfernt "" ihn
+    #[arg(long, requires = "host_target")]
     user: Option<String>,
-    #[arg(long, requires = "add_host")]
+    #[arg(long, requires = "host_target")]
     port: Option<u16>,
-    #[arg(long, value_enum, requires = "add_host")]
+    #[arg(long, value_enum, requires = "host_target")]
     provider: Option<ProviderArg>,
     /// Host entfernen (Alias oder Hostname)
     #[arg(long, value_name = "HOST")]
@@ -919,6 +927,25 @@ pub struct EditArgs {
     /// Nur profiles.toml ändern, Configs nicht schreiben
     #[arg(long)]
     no_apply: bool,
+}
+
+/// The host called `name`: by alias first, then by hostname – which several
+/// accounts of one key can share, so it has to be unambiguous.
+fn host_to_edit<'a>(p: &'a mut Profile, name: &str) -> Result<&'a mut HostEntry> {
+    let index = p.hosts.iter().position(|h| h.target_name().eq_ignore_ascii_case(name));
+    let index = match index {
+        Some(i) => i,
+        None => {
+            let same: Vec<usize> =
+                (0..p.hosts.len()).filter(|&i| p.hosts[i].hostname.eq_ignore_ascii_case(name)).collect();
+            match same[..] {
+                [i] => i,
+                [] => bail!("Key „{}“ hat keinen Host {name}", p.id),
+                _ => bail!("{name} gibt es bei Key „{}“ mehrfach – bitte den Alias angeben", p.id),
+            }
+        }
+    };
+    Ok(&mut p.hosts[index])
 }
 
 pub fn edit(env: &Env, args: EditArgs) -> Result<ExitCode> {
@@ -995,6 +1022,22 @@ pub fn edit(env: &Env, args: EditArgs) -> Result<ExitCode> {
         changes.push(format!("+ Host {}", host_label(&host)));
         p.hosts.push(host);
     }
+    if let Some(name) = &args.edit_host {
+        let host = host_to_edit(p, name)?;
+        let old = host_label(host);
+        if let Some(hostname) = &args.hostname {
+            host.hostname = hostname.trim().to_lowercase();
+        }
+        if let Some(alias) = &args.alias {
+            host.alias = Some(alias.trim().to_lowercase()).filter(|a| !a.is_empty());
+        }
+        if let Some(user) = &args.user {
+            host.user = Some(user.trim().to_string()).filter(|u| !u.is_empty());
+        }
+        host.port = args.port.or(host.port);
+        host.provider = args.provider.map(Into::into).unwrap_or(host.provider);
+        changes.push(format!("Host {old} → {}", host_label(host)));
+    }
     for name in &args.remove_host {
         let count = p.hosts.len();
         // By alias or hostname, like test and trust.
@@ -1032,6 +1075,7 @@ pub fn edit(env: &Env, args: EditArgs) -> Result<ExitCode> {
         std::fs::create_dir_all(&path).with_context(|| format!("Ordner {folder} kann nicht angelegt werden"))?;
     }
     store::save(env, &config)?;
+    keybund_core::history::forget_changed_hosts(env, &before, config.profile(&args.profile)?)?;
     for c in &changes {
         ui::row("", c);
     }

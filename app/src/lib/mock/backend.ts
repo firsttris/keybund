@@ -111,6 +111,8 @@ export interface MockState {
   lastTests: Map<string, LastTest>;
   doctorIncludeOnTop: boolean;
   openedUrls: string[];
+  /** What `open_server` opened: `ssh nas`, `sftp://nas`. */
+  openedServers: string[];
   /** Simulates a missing xdg-open. */
   openFails: boolean;
   /** Opens real browser tabs (browser preview); off in tests. */
@@ -228,6 +230,7 @@ export function seedState(): MockState {
     ]),
     doctorIncludeOnTop: false,
     openedUrls: [],
+    openedServers: [],
     openFails: false,
     openTabs: false,
     clipboard: null,
@@ -973,9 +976,21 @@ export function createMockBackend(state: MockState = seedState()) {
         await sleep(state.latency);
         const next = normalized(args.profile as Profile);
         const profiles = state.profiles.map((p) => (p.id === next.id ? next : p));
-        find(state, next.id);
+        const before = find(state, next.id);
         validate(profiles, state.defaultProfile);
         state.profiles = profiles;
+        // `history::forget_changed_hosts`: an old result does not vouch for a new address.
+        for (const h of before.hosts) {
+          const kept = next.hosts.some(
+            (x) =>
+              x.hostname === h.hostname &&
+              x.alias === h.alias &&
+              x.user === h.user &&
+              x.port === h.port &&
+              x.provider === h.provider,
+          );
+          if (!kept) state.lastTests.delete(`${next.id}/${h.alias ?? h.hostname}`);
+        }
         applyConfigs(state);
         return view(state, next);
       }
@@ -997,6 +1012,21 @@ export function createMockBackend(state: MockState = seedState()) {
       case "open_url":
         openUrl(String(args.url));
         return null;
+      case "open_server": {
+        const p = find(state, String(args.id));
+        if (p.archived) throw new MockError("archived", msg("error_archived", { id: p.id }));
+        const h = p.hosts.find((x) => x.alias === args.host || x.hostname === args.host);
+        if (h?.provider !== "generic")
+          throw new MockError("no_host", msg("error_noSuchHost", { id: p.id, host: String(args.host) }));
+        const terminal = args.how === "terminal";
+        if (state.openFails)
+          throw new MockError(
+            "tool_missing",
+            msg("error_toolMissing", { tool: terminal ? "xdg-terminal-exec" : "xdg-open" }),
+          );
+        state.openedServers.push(`${terminal ? "ssh " : "sftp://"}${h.alias ?? h.hostname}`);
+        return null;
+      }
       case "test_connection": {
         await sleep(state.latency);
         const p = find(state, String(args.id));

@@ -560,6 +560,33 @@ fn edit_changes_folders_hosts_identity_and_key() {
     assert!(sb
         .read(".ssh/config.d/keybund.conf")
         .contains("Host kundenserver 10.0.0.5\n    HostName 10.0.0.5\n    User admin"));
+    // Change it: what is not given stays, an empty value removes it.
+    sb.cmd()
+        .args(["edit", "kunde", "--edit-host", "kundenserver", "--hostname", "10.0.0.6", "--port", "2200", "--yes"])
+        .assert()
+        .success();
+    assert!(sb
+        .read(".ssh/config.d/keybund.conf")
+        .contains("Host kundenserver 10.0.0.6\n    HostName 10.0.0.6\n    User admin\n    Port 2200"));
+    sb.cmd().args(["edit", "kunde", "--edit-host", "10.0.0.6", "--user", "", "--yes"]).assert().success();
+    let conf = sb.read(".ssh/config.d/keybund.conf");
+    assert!(conf.contains("Host kundenserver 10.0.0.6") && !conf.contains("User admin"));
+    sb.cmd()
+        .args(["edit", "kunde", "--edit-host", "nope", "--user", "x"])
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("hat keinen Host nope"));
+    // github.com twice: which one is meant has to be said.
+    sb.cmd().args(["edit", "kunde", "--add-host", "github.com", "--alias", "gh-a", "--yes"]).assert().success();
+    sb.cmd().args(["edit", "kunde", "--edit-host", "github.com", "--alias", "gh-b", "--yes"]).assert().success();
+    sb.cmd()
+        .args(["edit", "kunde", "--edit-host", "github.com", "--alias", "gh-c"])
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("mehrfach"));
+    sb.cmd().args(["edit", "kunde", "--edit-host", "gh-b", "--alias", "", "--yes"]).assert().success();
+    sb.cmd().args(["edit", "kunde", "--remove-host", "gh-a", "--yes"]).assert().success();
+    sb.cmd().args(["edit", "kunde", "--hostname", "x"]).assert().code(2);
     sb.cmd().args(["edit", "kunde", "--remove-host", "kundenserver", "--yes"]).assert().success();
     assert!(!sb.read(".ssh/config.d/keybund.conf").contains("kundenserver"));
 

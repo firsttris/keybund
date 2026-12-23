@@ -36,7 +36,7 @@ restart. Error messages, doctor checks and connection tests follow the chosen la
 ![A key page](screenshot-key.png)
 
 The header shows the key's name, **Default** if it is the default key, its file and age, and
-**Copy public key**.
+**Copy public key**. The pencil next to the name changes name and colour; the key's ID and file stay.
 
 ### Where is this key used?
 
@@ -45,9 +45,19 @@ One row per use, each with a short explanation in plain words:
 | Row | Actions |
 |---|---|
 | **Default for Git** | **No longer default** |
-| **Git folder**, e.g. `~/dev/privat/` | remove |
-| **GitHub / GitLab / Bitbucket account** | **Add key** (copy the public key and open the provider's page), **Test**, remove |
-| **Server**, e.g. `meinserver` | **Add key** (put the key into `authorized_keys`, like `ssh-copy-id`), **Test**, remove |
+| **Git folder**, e.g. `~/dev/privat/` | change, remove |
+| **GitHub / GitLab / Bitbucket account** | **Add key** (copy the public key and open the provider's page), **Test**, change, remove |
+| **Server**, e.g. `meinserver` | **Terminal**, **Files**, **Add key** (put the key into `authorized_keys`, like `ssh-copy-id`), **Test**, change, remove |
+
+The pencil turns a row into its form: a server that got a new IP keeps its key, alias and user. The
+last test is forgotten then, it was about the old address. Changing a Git folder moves no
+repositories, it only says where the key applies.
+
+**Terminal** opens `ssh meinserver` in your terminal, **Files** opens `sftp://meinserver` in the file
+manager. Both only exist for servers: GitHub & co. offer neither a shell nor sftp. On Linux the
+terminal is the one of `xdg-terminal-exec` or `x-terminal-emulator`, else the first one found
+(Konsole, Ptyxis, GNOME Terminal, kitty …). On macOS **Files** needs an sftp client such as
+Cyberduck, Finder has no sftp.
 
 **Add:** **Git folder**, **Git account**, **Server**. A test result stays under its row until you close it with ×, like the hint after **Add key** – and on the next visit the row still says how its last test went (also a test from the command line). The sidebar and the overview sum it up per key: if any of its hosts failed, the key shows the failure. **Details:
 what happened during the test** explains each step of the ssh connection, shows the command to run

@@ -117,6 +117,21 @@ pub fn forget(env: &Env, id: &str) -> Result<()> {
     Ok(())
 }
 
+/// Drops the results of hosts that `after` no longer has in the same form:
+/// a test of the old address says nothing about the new one, even if the
+/// alias – the name the result is stored under – stayed the same.
+pub fn forget_changed_hosts(env: &Env, before: &Profile, after: &Profile) -> Result<()> {
+    let mut all = load(env);
+    let count = all.len();
+    for host in before.hosts.iter().filter(|h| !after.hosts.contains(h)) {
+        all.remove(&host_key(&before.id, host.target_name()));
+    }
+    if all.len() != count {
+        save(env, &all)?;
+    }
+    Ok(())
+}
+
 fn save(env: &Env, all: &BTreeMap<String, LastTest>) -> Result<()> {
     let text = serde_json::to_string_pretty(all).expect("plain data");
     fsutil::ensure_dir(&env.config_dir, Some(0o700))?;
@@ -204,6 +219,24 @@ mod tests {
         // A removed host no longer counts.
         record(&env, "p", "nas", &probe(false)).unwrap();
         assert!(get(&env, &profile("p", &["github.com"])).unwrap().success);
+    }
+
+    /// The same alias with another address: the old result must not vouch for it.
+    #[test]
+    fn a_changed_host_loses_its_result() {
+        let dir = tempfile::tempdir().unwrap();
+        let env = Env::with_home(dir.path());
+        let mut before = profile("p", &["1.2.3.4", "github.com"]);
+        before.hosts[0].alias = Some("nas".into());
+        record(&env, "p", "nas", &probe(true)).unwrap();
+        record(&env, "p", "github.com", &probe(true)).unwrap();
+        forget_changed_hosts(&env, &before, &before).unwrap();
+        assert_eq!(load(&env).len(), 2);
+        let mut after = before.clone();
+        after.hosts[0].hostname = "5.6.7.8".into();
+        forget_changed_hosts(&env, &before, &after).unwrap();
+        let left: Vec<String> = load(&env).into_keys().collect();
+        assert_eq!(left, ["p/github.com"]);
     }
 
     /// A file from before: one entry per profile, read as its summary until
