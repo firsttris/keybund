@@ -4,6 +4,9 @@ name: Release
 # CLI binaries, the AppImage, the .deb and the macOS .dmg, and creates the GitHub release with these files.
 # The checks are skipped when main's CI already passed for the code (a release commit from "Bump
 # version" changes only versions), so the builds start right away.
+# The release appears once the Linux files are built; the macOS files are added when they are ready.
+# GitHub sometimes has no macOS runner, which must not hold back Linux: "Re-run failed jobs" then
+# builds and adds only the macOS files.
 # Run by hand on a branch it only checks and builds (no release), e.g. to try the packaging.
 on:
   push:
@@ -74,7 +77,7 @@ jobs:
     name: Build · macOS CLI and .dmg (Apple Silicon + Intel)
     needs: [tested, checks]
     if: ${{ !cancelled() && needs.tested.result == 'success' && needs.checks.result != 'failure' }}
-    runs-on: macos-26
+    runs-on: macos-latest       # not macos-26, see ci.yml
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -140,21 +143,20 @@ jobs:
           if-no-files-found: error
 
   collect:
-    name: Collect · all files and checksums
-    needs: [build, build-macos]
+    name: Collect · Linux files and checksums
+    needs: build
     # A skipped "checks" job further up would otherwise skip this job too
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build-macos.result == 'success' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: dist-*
+          name: dist-linux
           path: dist
-          merge-multiple: true
       - run: (cd dist && sha256sum -- * > SHA256SUMS && ls -l)
       - uses: actions/upload-artifact@v7
         with:
-          name: dist
+          name: release-linux
           path: dist/
           if-no-files-found: error
 
@@ -165,6 +167,40 @@ jobs:
     uses: firsttris/workflows/.github/workflows/github-release.yml@v1
     with:
       version-file: Cargo.toml
-      release-artifact: dist
+      release-artifact: release-linux
+    permissions:
+      contents: write
+
+  collect-macos:
+    name: Collect · macOS files, checksums of all
+    # After the release: github-release.yml adds the files to the one that exists
+    needs: [release, build-macos]
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.build-macos.result == 'success' }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          path: dist
+      # Replaces the release's SHA256SUMS, so it has to name the Linux files too
+      - run: |
+          set -euo pipefail
+          mkdir all
+          cp dist/*/* all/
+          (cd all && sha256sum -- * > ../dist/dist-macos/SHA256SUMS)
+          cat dist/dist-macos/SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-macos
+          path: dist/dist-macos/
+          if-no-files-found: error
+
+  release-macos:
+    needs: collect-macos
+    if: ${{ !cancelled() && needs.collect-macos.result == 'success' }}
+    uses: firsttris/workflows/.github/workflows/github-release.yml@v1
+    with:
+      version-file: Cargo.toml
+      release-artifact: release-macos
     permissions:
       contents: write
