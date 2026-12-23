@@ -24,6 +24,7 @@ keybund export [FILE] [--force]            all entries and settings for another 
 keybund import FILE [--all] [--yes] [--replace]   import such a file
 keybund default <KEY> | --unset            set or remove the default key
 keybund config [NAME] [VALUE]              show or change settings
+keybund skill [install] [--dir DIR]        instructions for AI agents
 keybund archive <KEY> [--yes]              move a key to ~/.ssh/archive, remove its configuration
 keybund uninstall [--restore-backups] [--purge] [--yes]   remove everything Keybund wrote
 ```
@@ -238,6 +239,13 @@ Booleans accept `true`/`false`, `on`/`off`, `1`/`0` (and the German `ja`/`nein`,
 ```sh
 keybund config projects-dir ~/work
 ```
+
+### `keybund skill` / `keybund skill install [--dir DIR]`
+
+Prints instructions for AI agents, or installs them as a skill for Claude Code in
+`~/.claude/skills/keybund/` (below `CLAUDE_CONFIG_DIR` if that is set). `--dir` names the skills folder of
+another agent. Run it again after updating Keybund; a file with other content is kept next to it as
+`SKILL.md.keybund-backup`. See [Letting an AI agent use Keybund](guides.md#letting-an-ai-agent-use-keybund).
 
 ### `keybund uninstall [--restore-backups] [--purge] [--yes]`
 

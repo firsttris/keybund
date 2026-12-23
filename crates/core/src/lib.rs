@@ -31,7 +31,7 @@ pub mod transfer;
 pub mod uninstall;
 pub mod which;
 
-mod fsutil;
+pub mod fsutil;
 mod process;
 
 pub use env::Env;

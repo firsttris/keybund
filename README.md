@@ -74,6 +74,7 @@ Briefly per area; the details are on the linked page of the [documentation](http
 | 🛡️ [Host keys](https://firsttris.github.io/keybund/security.html#host-keys) | Fingerprints confirmed before the first connection, GitHub, GitLab and Bitbucket keys pinned, known_hosts per key |
 | 💻 [Another computer](https://firsttris.github.io/keybund/guides.html#moving-to-another-computer) | Export all entries and settings to one file and import them elsewhere; the SSH keys stay out of it |
 | ⌨️ [CLI](https://firsttris.github.io/keybund/command-line.html) | Everything also as `keybund …`, scriptable with `--yes` and exit codes, on the same data as the app |
+| 🤖 [AI agents](https://firsttris.github.io/keybund/guides.html#letting-an-ai-agent-use-keybund) | `keybund skill install` teaches Claude Code and other agents to use Keybund instead of editing `~/.ssh/config` |
 
 Also: English and German (follows the system language, switchable in the settings; error messages, doctor and
 connection tests included), light and dark following your desktop or a fixed choice, backups of `~/.ssh/config` and

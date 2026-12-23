@@ -68,6 +68,7 @@ temporary home directory in tests.
 |---|---|
 | `main.rs` | The command line definition with `clap` (commands, options, help texts) and dispatch. Errors end with exit code 2. |
 | `commands.rs` | One function per command: asks the missing questions (`dialoguer`), calls the core, prints results and diffs, decides the exit code. Refuses to ask without a terminal. |
+| `skill.rs`, `skill/SKILL.md` | The instructions for AI agents, compiled into the binary, and their installation. A test parses every example with `clap`. |
 | `ui.rs` | Consistent output: headings, rows, success/warning/error lines, hints. |
 | `system.rs` | Clipboard (`wl-copy`, `xclip`, `xsel`) and browser access for the CLI. |
 

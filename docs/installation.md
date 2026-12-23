@@ -97,7 +97,8 @@ On macOS you need the Xcode Command Line Tools, Rust, Bun and `just`; then
 Download the new AppImage, `.deb`, `.dmg` or CLI and replace the old one. Keybund keeps its data in
 `~/.config/keybund/profiles.toml`; a new version reads the old file and keeps settings it does not
 know yet. After an update, open the app once or run `keybund apply` so the generated files follow
-any change in the new version (the app shows pending changes on its own).
+any change in the new version (the app shows pending changes on its own). If you installed the
+[skill for AI agents](guides.md#letting-an-ai-agent-use-keybund), run `keybund skill install` again.
 
 ## Uninstalling
 
