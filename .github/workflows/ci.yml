@@ -54,7 +54,8 @@ jobs:
     name: Rust · macOS · clippy, unit + integration + E2E tests
     # The same tests against Apple's ssh and git: Keychain options, gitdir/i, launchd's agent.
     if: ${{ !github.event.pull_request.draft }}
-    runs-on: macos-26
+    # GitHub does not always have a runner for this one, see retry-macos.yml
+    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

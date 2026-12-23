@@ -169,7 +169,10 @@ Tauri app takes it from Cargo. A release starts only from a tag `vX.Y.Z`:
    AppImage and the `.deb` on Ubuntu 22.04 (for an old enough glibc), and on macOS a universal
    `.dmg` and CLI (Apple Silicon + Intel). Before they are kept, a smoke test checks both
    architectures, runs the CLI and starts the app with a throw-away home – it has to keep running.
-   Then it creates the GitHub release with generated notes and `SHA256SUMS`. A version with `-` (`0.2.0-rc.1`) becomes a pre-release.
+   The GitHub release, with generated notes and `SHA256SUMS`, appears once the Linux files are
+   built; the macOS files follow, and `SHA256SUMS` then names them too. If GitHub had no macOS
+   runner (the job is cancelled after 15 minutes without a step), `retry-macos.yml` starts that job
+   again, up to three times; after that **Re-run failed jobs** does. A version with `-` (`0.2.0-rc.1`) becomes a pre-release.
 
 From a checkout instead: set the version in `Cargo.toml` and `app/package.json`, run `cargo check`
 (updates `Cargo.lock`), commit, then `git tag v0.2.0 && git push --follow-tags`. If tag and
