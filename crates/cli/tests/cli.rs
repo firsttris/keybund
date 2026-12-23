@@ -945,3 +945,41 @@ fn host_keys_are_scanned_with_as_few_connections_as_possible() {
     let _ = sb.cmd().args(["trust", "server"]).assert();
     assert_eq!(sb.read("keyscan.log").lines().count(), 1);
 }
+
+/// `export` on one computer, `import` on another: the same configs come out,
+/// also while the key files are still to be copied.
+#[test]
+fn settings_move_to_another_computer() {
+    if !has_tools() {
+        return;
+    }
+    let old = Sandbox::new();
+    old.new_profile("NAS", &["--provider", "generic", "--host", "10.0.0.5", "--alias", "nas", "--user", "admin"]);
+    let file = old.home.join("keybund.toml");
+    let path = file.to_str().unwrap();
+    old.cmd().args(["export", path]).assert().success().stdout(predicate::str::contains("SSH-Keys sind nicht dabei"));
+    old.cmd().args(["export", path]).assert().code(2).stderr(predicate::str::contains("--force"));
+    old.cmd().args(["export", path, "--force"]).assert().success();
+    let text = std::fs::read_to_string(&file).unwrap();
+    old.cmd().arg("export").assert().success().stdout(text.clone());
+    assert!(text.contains("keybund_export = 1") && !text.contains("PRIVATE KEY"));
+
+    let new = Sandbox::new();
+    // Without a terminal only on request.
+    new.cmd().args(["import", path]).assert().success().stdout(predicate::str::contains("--yes"));
+    assert!(!new.home.join(".config/keybund/profiles.toml").exists());
+    new.cmd()
+        .args(["import", path, "--yes"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("importiert: nas").and(predicate::str::contains("~/.ssh/nas_ed25519")));
+    assert_eq!(new.read(".ssh/config.d/keybund.conf"), old.read(".ssh/config.d/keybund.conf"));
+    new.cmd().args(["import", path, "--yes"]).assert().success().stdout(predicate::str::contains("Alles schon da"));
+
+    // Changed here in the meantime: stays, unless --replace is given.
+    new.cmd().args(["edit", "nas", "--edit-host", "nas", "--hostname", "10.0.0.6", "--yes"]).assert().success();
+    new.cmd().args(["import", path, "--yes"]).assert().success();
+    assert!(new.read(".ssh/config.d/keybund.conf").contains("10.0.0.6"));
+    new.cmd().args(["import", path, "--yes", "--replace"]).assert().success();
+    assert!(new.read(".ssh/config.d/keybund.conf").contains("HostName 10.0.0.5"));
+}

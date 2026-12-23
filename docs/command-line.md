@@ -20,6 +20,8 @@ keybund apply [--dry-run] [--yes]          show the diff of the generated files 
 keybund doctor [--fix]                     run all checks, optionally fix what can be fixed
 keybund keys                               key pairs in ~/.ssh
 keybund import [--all] [--yes] [--keep-old]   take over an existing ~/.ssh/config
+keybund export [FILE] [--force]            all entries and settings for another computer, without SSH keys
+keybund import FILE [--all] [--yes] [--replace]   import such a file
 keybund default <KEY> | --unset            set or remove the default key
 keybund config [NAME] [VALUE]              show or change settings
 keybund archive <KEY> [--yes]              move a key to ~/.ssh/archive, remove its configuration
@@ -206,6 +208,19 @@ covers, and the full-path include for Dolphin.
 Takes over `Host` blocks with their own `IdentityFile` from `~/.ssh/config` as keys. Asks per
 proposal, or takes all with `--all` (a block whose key file no longer exists is skipped with a note). Afterwards it offers to remove the taken-over blocks (with a
 backup); `--keep-old` leaves them.
+
+### `keybund export [FILE] [--force]`
+
+Writes all entries and settings to `FILE` (or to stdout) for another computer. The file contains no
+SSH keys, but the names of your servers and accounts, so it is readable only by you.
+
+### `keybund import FILE [--all] [--yes] [--replace]`
+
+Imports such a file, or a plain `profiles.toml`. Shows every entry and asks which ones to import;
+`--all` takes the new ones without that question, `--yes` also writes the configuration without
+asking. An entry that exists here with other values stays, unless you choose it or pass `--replace`.
+Key files that are still missing are listed at the end. See
+[Moving to another computer](guides.md#moving-to-another-computer).
 
 ### `keybund config [NAME] [VALUE]`
 

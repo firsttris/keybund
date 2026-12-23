@@ -14,6 +14,7 @@ use keybund_core::hostkeys::{self, HostKeyCheck};
 use keybund_core::import::{self, ImportProposal};
 use keybund_core::keygen::{self, GenerateOptions, ImportCandidate, KeyInfo};
 use keybund_core::model::{Config, HostEntry, KeyRef, Profile, Provider, Settings};
+use keybund_core::transfer::{self, TransferItem, Transferred};
 use keybund_core::uninstall::{self, UninstallOptions, UninstallPreview};
 use keybund_core::{archive, msg, provider, store, Env, Error, Msg};
 
@@ -520,6 +521,23 @@ pub fn import_profiles(env: &Env, chosen: &[ImportProposal], remove_old: bool) -
 }
 
 /// Removing the blocks from `~/.ssh/config` that profiles now cover.
+/// The entries of an export file, compared with this computer.
+pub fn transfer_preview(env: &Env, path: &str) -> CmdResult<Vec<TransferItem>> {
+    Ok(transfer::preview(env, &env.expand(path))?)
+}
+
+pub fn export_settings(env: &Env, path: &str) -> CmdResult<()> {
+    Ok(transfer::export_to(env, &env.expand(path))?)
+}
+
+/// Imports the entries `ids` of an export file and writes the configs.
+pub fn transfer_import(env: &Env, path: &str, ids: &[String]) -> CmdResult<Transferred> {
+    let _write = writing(env)?;
+    let done = transfer::import(env, &env.expand(path), ids)?;
+    apply::apply_config(env, &store::load(env)?)?;
+    Ok(done)
+}
+
 pub fn cleanup_preview(env: &Env) -> CmdResult<Plan> {
     Ok(import::plan_cleanup(env)?)
 }
@@ -869,6 +887,23 @@ mod tests {
         assert_eq!(server_name(&env, "privat", "other").unwrap_err().kind, "no_host");
         archive_profile(&env, "privat").unwrap();
         assert_eq!(server_name(&env, "privat", "nas").unwrap_err().kind, "archived");
+    }
+
+    #[test]
+    fn settings_move_to_another_computer() {
+        let (_a, old) = env();
+        create_project(&old, &project("privat")).unwrap();
+        let file = old.home.join("export.toml").display().to_string();
+        export_settings(&old, &file).unwrap();
+        let (_b, new) = env();
+        let items = transfer_preview(&new, &file).unwrap();
+        assert!(!items[0].key_exists);
+        let done = transfer_import(&new, &file, &["privat".into()]).unwrap();
+        assert_eq!(done.missing_keys, ["~/.ssh/privat_ed25519"]);
+        // The configs are written, although the key is still to be copied.
+        assert!(plan_changes(&new).unwrap().is_empty());
+        assert_eq!(load_profiles(&new).unwrap().profiles[0].profile, load_profiles(&old).unwrap().profiles[0].profile);
+        assert_eq!(transfer_preview(&new, "~/nope.toml").unwrap_err().kind, "io");
     }
 
     #[test]

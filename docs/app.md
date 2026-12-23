@@ -152,6 +152,10 @@ option to remove the old entries afterwards (with a backup). Details in
 - **Language** – like the system, **English** or **Deutsch**.
 - **Appearance** – the colour scheme: like the system (follows the light or dark mode of your desktop,
   also while the app is open), **Light** or **Dark**.
+- **Move to another computer** – **Export …** writes all entries and settings to one file, **Import …**
+  reads it on the other computer: every entry with its state (new, already here, different here), then
+  the ones you choose. An entry that differs is replaced only if you tick it. SSH keys are not in the
+  file; see [Moving to another computer](guides.md#moving-to-another-computer).
 - **Keys in ~/.ssh** – every key pair in `~/.ssh` with fingerprint, comment and age; keys Keybund does
   not know yet can be taken over with **Take over as key**.
 - **Advanced**:

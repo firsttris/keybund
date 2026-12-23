@@ -308,6 +308,34 @@ pub async fn import_profiles(
     blocking(move || api::import_profiles(&env, &chosen, remove_old)).await
 }
 
+/// Writes all entries and settings (no SSH keys) to a file for another computer.
+#[tauri::command]
+pub async fn export_settings(state: State<'_, AppState>, path: String) -> CmdResult<()> {
+    let env = state.env.clone();
+    blocking(move || api::export_settings(&env, &path)).await
+}
+
+/// The entries of an export file, compared with this computer.
+#[tauri::command]
+pub async fn transfer_preview(
+    state: State<'_, AppState>,
+    path: String,
+) -> CmdResult<Vec<keybund_core::transfer::TransferItem>> {
+    let env = state.env.clone();
+    blocking(move || api::transfer_preview(&env, &path)).await
+}
+
+/// Imports the entries `ids` of an export file.
+#[tauri::command]
+pub async fn transfer_import(
+    state: State<'_, AppState>,
+    path: String,
+    ids: Vec<String>,
+) -> CmdResult<keybund_core::transfer::Transferred> {
+    let env = state.env.clone();
+    blocking(move || api::transfer_import(&env, &path, &ids)).await
+}
+
 #[tauri::command]
 pub async fn cleanup_preview(state: State<'_, AppState>) -> CmdResult<Plan> {
     let env = state.env.clone();

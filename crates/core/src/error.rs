@@ -33,6 +33,10 @@ pub enum Error {
         message: String,
     },
     ConfigParse(String),
+    /// The file to import is something else; the detail never quotes its content.
+    NotAnExport(String),
+    /// Written by a newer Keybund.
+    ExportTooNew,
     InvalidUrl(String),
     /// Only `https://` links are opened in the browser.
     NotHttps(String),
@@ -95,6 +99,8 @@ impl Error {
             Error::ToolMissing(tool) => msg!("error_toolMissing", tool = tool),
             Error::ToolFailed { tool, message } => msg!("error_toolFailed", tool = tool, detail = message),
             Error::ConfigParse(detail) => msg!("error_configParse", detail = detail),
+            Error::NotAnExport(detail) => msg!("error_notAnExport", detail = detail),
+            Error::ExportTooNew => msg!("error_exportTooNew"),
             Error::InvalidUrl(url) => msg!("error_invalidUrl", url = url),
             Error::NotHttps(url) => msg!("error_notHttps", url = url),
             Error::TargetExists(path) => msg!("error_targetExists", path = path),
@@ -129,6 +135,8 @@ impl Error {
             Error::ToolMissing(_) => "tool_missing",
             Error::ToolFailed { .. } => "tool_failed",
             Error::ConfigParse(_) => "config_parse",
+            Error::NotAnExport(_) => "not_an_export",
+            Error::ExportTooNew => "export_too_new",
             Error::InvalidUrl(_) => "invalid_url",
             Error::NotHttps(_) => "not_https",
             Error::TargetExists(_) => "target_exists",
@@ -171,6 +179,8 @@ mod tests {
             Error::ToolMissing("a".into()),
             Error::ToolFailed { tool: "a".into(), message: "b".into() },
             Error::ConfigParse("a".into()),
+            Error::NotAnExport("a".into()),
+            Error::ExportTooNew,
             Error::InvalidUrl("a".into()),
             Error::NotHttps("a".into()),
             Error::TargetExists("a".into()),

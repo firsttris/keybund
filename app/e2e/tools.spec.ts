@@ -147,3 +147,14 @@ test("removes Keybund after a preview", async ({ app }) => {
   await app.goto("/#/");
   await expect(app.getByText(/Config-Dateien passen nicht zu deinen Keys/)).toBeVisible();
 });
+
+test("imports the settings of another computer", async ({ app }) => {
+  await app.goto("/#/settings");
+  await app.getByRole("link", { name: "Importieren …" }).click();
+  await app.getByRole("button", { name: "Datei wählen …" }).click();
+  await expect(app.getByRole("region", { name: "Acme" })).toContainText("Hier anders");
+  await app.getByRole("button", { name: "1 Eintrag importieren" }).click();
+  await expect(app.getByText("1 Eintrag importiert")).toBeVisible();
+  await expect(app.getByRole("status").filter({ hasText: "importiert" })).toContainText("~/.ssh/heimserver_ed25519");
+  await expect(app.getByRole("navigation", { name: "Keys" }).getByRole("link", { name: /Heimserver/ })).toBeVisible();
+});

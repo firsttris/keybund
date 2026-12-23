@@ -47,6 +47,12 @@ export const commands = {
 	generatedConfig: (id: string, options?: InvokeOptions) => typedError<GeneratedFile[], CmdError>(__TAURI_INVOKE("generated_config", { id }, options)),
 	importProposals: (options?: InvokeOptions) => typedError<ImportProposal_Serialize[], CmdError>(__TAURI_INVOKE("import_proposals", undefined, options)),
 	importProfiles: (chosen: ImportProposal_Deserialize[], removeOld: boolean, options?: InvokeOptions) => typedError<ImportDone, CmdError>(__TAURI_INVOKE("import_profiles", { chosen, removeOld }, options)),
+	/** Writes all entries and settings (no SSH keys) to a file for another computer. */
+	exportSettings: (path: string, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("export_settings", { path }, options)),
+	/** The entries of an export file, compared with this computer. */
+	transferPreview: (path: string, options?: InvokeOptions) => typedError<TransferItem_Serialize[], CmdError>(__TAURI_INVOKE("transfer_preview", { path }, options)),
+	/** Imports the entries `ids` of an export file. */
+	transferImport: (path: string, ids: string[], options?: InvokeOptions) => typedError<Transferred, CmdError>(__TAURI_INVOKE("transfer_import", { path, ids }, options)),
 	cleanupPreview: (options?: InvokeOptions) => typedError<Plan, CmdError>(__TAURI_INVOKE("cleanup_preview", undefined, options)),
 	cleanupApply: (expectedDiffs: string[], options?: InvokeOptions) => typedError<ApplyReport, CmdError>(__TAURI_INVOKE("cleanup_apply", { expectedDiffs }, options)),
 	uninstallPreview: (opts: UninstallOptions, options?: InvokeOptions) => typedError<UninstallPreview, CmdError>(__TAURI_INVOKE("uninstall_preview", { opts }, options)),
@@ -719,6 +725,35 @@ export type Settings = {
 };
 
 export type Status = "ok" | "warn" | "error";
+
+export type TransferItem = TransferItem_Serialize | TransferItem_Deserialize;
+
+export type TransferItem_Deserialize = {
+	profile: Profile_Deserialize,
+	state: TransferState,
+	/**  The key file is on this computer; if not, it has to be copied to `profile.key.path`. */
+	key_exists: boolean,
+};
+
+export type TransferItem_Serialize = {
+	profile: Profile_Serialize,
+	state: TransferState,
+	/**  The key file is on this computer; if not, it has to be copied to `profile.key.path`. */
+	key_exists: boolean,
+};
+
+/**  What an entry of the file means for this computer. */
+export type TransferState = "new" | 
+/**  The same entry is here already. */
+"same" | 
+/**  An entry with this id is here, with other values; importing replaces it. */
+"different";
+
+export type Transferred = {
+	ids: string[],
+	/**  Key files of imported entries that are not on this computer yet. */
+	missing_keys: string[],
+};
 
 export type UninstallOptions = {
 	/**

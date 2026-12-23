@@ -72,6 +72,7 @@ Briefly per area; the details are on the linked page of the [documentation](http
 | ✍️ [Commit signing](https://firsttris.github.io/keybund/guides.html#signing-commits-with-your-ssh-key) | Sign commits with the SSH key per folder (`gpg.format=ssh`), with an allowed-signers file for local verification |
 | 📦 [Clone and archive](https://firsttris.github.io/keybund/guides.html#cloning-into-the-right-folder-with-the-right-key) | Clones into the right folder with the right key, even before `includeIf` can apply; when a project ends, the key goes to `~/.ssh/archive/` and its configuration is removed, with links to remove it at the provider |
 | 🛡️ [Host keys](https://firsttris.github.io/keybund/security.html#host-keys) | Fingerprints confirmed before the first connection, GitHub, GitLab and Bitbucket keys pinned, known_hosts per key |
+| 💻 [Another computer](https://firsttris.github.io/keybund/guides.html#moving-to-another-computer) | Export all entries and settings to one file and import them elsewhere; the SSH keys stay out of it |
 | ⌨️ [CLI](https://firsttris.github.io/keybund/command-line.html) | Everything also as `keybund …`, scriptable with `--yes` and exit codes, on the same data as the app |
 
 Also: English and German (follows the system language, switchable in the settings; error messages, doctor and

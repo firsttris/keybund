@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { getVersion } from "@tauri-apps/api/app";
 import { useState } from "react";
 import { toast } from "sonner";
+import { TransferCard } from "@/components/transfer-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -66,6 +67,8 @@ export function SettingsPage() {
 
         <LanguageCard />
         <ThemeCard />
+
+        <TransferCard />
 
         <Card className="col-span-full" aria-labelledby="import-title">
           <CardTitle id="import-title">{m.settings_keysTitle()}</CardTitle>

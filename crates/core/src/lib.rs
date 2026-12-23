@@ -27,6 +27,7 @@ pub mod probe;
 pub mod provider;
 pub mod render;
 pub mod store;
+pub mod transfer;
 pub mod uninstall;
 pub mod which;
 
