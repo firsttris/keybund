@@ -54,8 +54,7 @@ jobs:
     name: Rust · macOS · clippy, unit + integration + E2E tests
     # The same tests against Apple's ssh and git: Keychain options, gitdir/i, launchd's agent.
     if: ${{ !github.event.pull_request.draft }}
-    # Not macos-26, though it is the same image: jobs with that label often got no runner and were
-    # cancelled after 15 minutes, those with macos-latest hardly ever.
+    # GitHub does not always have a runner for this one, see retry-macos.yml
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
