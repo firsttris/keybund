@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { m } from "@/paraglide/messages";
-import { api, errorMessage } from "./api";
-import type { Fix, ImportProposal, NewProject, Profile, Settings } from "./bindings";
+import { ApiError, api, errorMessage } from "./api";
+import type { Fix, ImportProposal, NewProject, OpenServer, Profile, Settings } from "./bindings";
 import { ensureHostKey } from "./host-keys";
 import { t } from "./i18n";
 
@@ -110,6 +110,29 @@ export function useTestConnection() {
       return api.testConnection(id, host ?? null);
     },
     onSettled: () => client.invalidateQueries({ queryKey: keys.profiles }),
+  });
+}
+
+/** Opens a server in the terminal or file manager, once its host key is confirmed. */
+export function useOpenServer() {
+  return useMutation({
+    mutationFn: async ({ id, host, how }: { id: string; host: string; how: OpenServer }) => {
+      await ensureHostKey(id, host);
+      return api.openServer(id, host, how);
+    },
+    onError: (e, { host, how }) => {
+      // By hand only helps if no program could be started – not past a host key the user just declined.
+      if (!(e instanceof ApiError && ["tool_missing", "tool_failed"].includes(e.kind))) {
+        toast.error(errorMessage(e));
+        return;
+      }
+      const command = how === "terminal" ? `ssh ${host}` : `sftp://${host}`;
+      toast.error(errorMessage(e), {
+        description: m.toast_openYourself({ command }),
+        action: { label: m.toast_copy(), onClick: () => void navigator.clipboard?.writeText(command) },
+        duration: 15_000,
+      });
+    },
   });
 }
 

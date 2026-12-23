@@ -426,6 +426,16 @@ describe("mock backend contract", () => {
     expect(await b.invoke("host_key_check", { id: "privat", host: "meinserver" })).toEqual({ state: "known" });
   });
 
+  it("opens only servers of active keys", async () => {
+    const b = createMockBackend({ ...seedState(), latency: 0 });
+    const open = (host: string, how: string) => b.invoke("open_server", { id: "privat", host, how });
+    await open("1.2.3.4", "files");
+    expect(b.state.openedServers).toEqual(["sftp://meinserver"]);
+    await expect(open("github.com", "terminal")).rejects.toMatchObject({ kind: "no_host" });
+    b.state.profiles.find((p) => p.id === "privat")!.archived = true;
+    await expect(open("meinserver", "terminal")).rejects.toMatchObject({ kind: "archived" });
+  });
+
   it("rejects unknown commands", async () => {
     await expect(backend().invoke("nope")).rejects.toMatchObject({ kind: "other" });
   });

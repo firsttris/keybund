@@ -300,8 +300,10 @@ pub fn update_profile(env: &Env, profile: Profile) -> CmdResult<ProfileView> {
     let mut config = store::load(env)?;
     let profile = normalized(env, profile);
     let slot = config.profile_mut(&profile.id)?;
-    *slot = profile.clone();
-    save_and_apply(env, &config)?;
+    let before = std::mem::replace(slot, profile.clone());
+    store::save(env, &config)?;
+    keybund_core::history::forget_changed_hosts(env, &before, &profile)?;
+    apply::apply_config(env, &config)?;
     Ok(profile_view(env, &config, &profile, &keybund_core::history::load(env)))
 }
 
@@ -327,6 +329,41 @@ pub fn add_host(env: &Env, id: &str, host: HostEntry) -> CmdResult<ProfileView> 
     save_and_apply(env, &config)?;
     let profile = config.profile(id)?;
     Ok(profile_view(env, &config, profile, &keybund_core::history::load(env)))
+}
+
+/// How to open a server from its row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum OpenServer {
+    /// `ssh <host>` in the user's terminal.
+    Terminal,
+    /// `sftp://<host>` in the file manager.
+    Files,
+}
+
+/// The name ssh knows the server by. Git providers are refused: they offer
+/// neither a shell nor sftp; an archived key has no `Host` block any more.
+fn server_name(env: &Env, id: &str, host: &str) -> CmdResult<String> {
+    let config = store::load(env)?;
+    let profile = config.profile(id)?;
+    if profile.archived {
+        return Err(Error::Archived(id.to_string()).into());
+    }
+    let server = host_of(profile, Some(host))?;
+    if server.provider != Provider::Generic {
+        return Err(CmdError::no_such_host(id, host));
+    }
+    Ok(server.target_name().to_string())
+}
+
+/// Opens a server in the terminal or the file manager.
+pub fn open_server(env: &Env, id: &str, host: &str, how: OpenServer) -> CmdResult<()> {
+    let name = server_name(env, id, host)?;
+    match how {
+        OpenServer::Terminal => keybund_core::desktop::open_terminal(&name)?,
+        OpenServer::Files => keybund_core::desktop::open_files(&name)?,
+    }
+    Ok(())
 }
 
 fn host_of<'a>(profile: &'a Profile, host: Option<&str>) -> CmdResult<&'a HostEntry> {
@@ -800,6 +837,38 @@ mod tests {
         // The same server cannot go to a second profile.
         create_project(&env, &project("other")).unwrap();
         assert_eq!(add_host(&env, "other", nas).unwrap_err().kind, "duplicate_alias");
+    }
+
+    #[test]
+    fn an_edited_server_replaces_the_old_one_and_its_test() {
+        let (_d, env) = env();
+        create_project(&env, &project("privat")).unwrap();
+        let nas = HostEntry { alias: Some("nas".into()), hostname: "192.168.1.5".into(), ..Default::default() };
+        let mut profile = add_host(&env, "privat", nas).unwrap().profile;
+        let test = r#"{"privat/nas": {"host": "nas", "success": true, "account": null, "message": "ok", "at": 1.0}}"#;
+        std::fs::write(env.last_tests_file(), test).unwrap();
+        // Something else changes: the result stays.
+        profile.name = "Zuhause".into();
+        assert_eq!(update_profile(&env, profile.clone()).unwrap().host_tests.len(), 1);
+        profile.hosts[1].hostname = "192.168.1.6".into();
+        assert!(update_profile(&env, profile).unwrap().host_tests.is_empty());
+        let conf = std::fs::read_to_string(env.ssh_keybund_conf()).unwrap();
+        assert!(conf.contains("Host nas 192.168.1.6") && !conf.contains("192.168.1.5"));
+    }
+
+    #[test]
+    fn only_servers_of_active_keys_can_be_opened() {
+        let (_d, env) = env();
+        create_project(&env, &project("privat")).unwrap();
+        let nas = HostEntry { alias: Some("nas".into()), hostname: "192.168.1.5".into(), ..Default::default() };
+        let git = add_host(&env, "privat", nas).unwrap().profile.hosts[0].hostname.clone();
+        assert_eq!(server_name(&env, "privat", "nas").unwrap(), "nas");
+        // By address too; ssh gets the name with the Host block.
+        assert_eq!(server_name(&env, "privat", "192.168.1.5").unwrap(), "nas");
+        assert_eq!(server_name(&env, "privat", &git).unwrap_err().kind, "no_host");
+        assert_eq!(server_name(&env, "privat", "other").unwrap_err().kind, "no_host");
+        archive_profile(&env, "privat").unwrap();
+        assert_eq!(server_name(&env, "privat", "nas").unwrap_err().kind, "archived");
     }
 
     #[test]

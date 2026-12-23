@@ -8,6 +8,7 @@ import {
   FolderOpen,
   GitBranch,
   KeyRound,
+  Pencil,
   Server,
   Star,
   Trash2,
@@ -17,6 +18,9 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { ColorDot } from "@/components/color-dot";
+import { HostForm } from "@/components/host-form";
+import { KeyNameForm } from "@/components/key-name-form";
+import { OpenServer } from "@/components/open-server";
 import { ConfigStatus } from "@/components/pending-banner";
 import { ProbeDetails } from "@/components/probe-details";
 import { Badge } from "@/components/ui/badge";
@@ -88,6 +92,7 @@ function KeyDetail({ view }: { view: ProfileView }) {
   const { profile, key } = view;
   const copy = useCopyPublicKey();
   const [copied, setCopied] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const usesGit = profile.folders.length > 0 || view.is_default || gitAccounts(profile).length > 0;
 
   const onCopy = () =>
@@ -110,12 +115,17 @@ function KeyDetail({ view }: { view: ProfileView }) {
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-3">
-            <ColorDot color={profile.color} className="size-3" />
-            <h1 className="m-0 text-[26px] font-semibold tracking-tight">{profile.name}</h1>
-            {view.is_default && <Badge variant="outline">{m.usage_default()}</Badge>}
-            {profile.archived && <Badge variant="muted">{m.key_archived()}</Badge>}
-          </div>
+          {renaming ? (
+            <KeyNameForm profile={profile} onDone={() => setRenaming(false)} />
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <ColorDot color={profile.color} className="size-3" />
+              <h1 className="m-0 text-[26px] font-semibold tracking-tight">{profile.name}</h1>
+              {!profile.archived && <EditButton label={m.keyName_form()} onClick={() => setRenaming(true)} />}
+              {view.is_default && <Badge variant="outline">{m.usage_default()}</Badge>}
+              {profile.archived && <Badge variant="muted">{m.key_archived()}</Badge>}
+            </div>
+          )}
           <p className="m-0 text-muted-foreground">
             <span className="font-mono text-[13px] text-secondary-foreground">{key.path}</span>
             {key.created && ` · ${m.key_created({ when: formatAge(key.age_days) })}`}
@@ -159,20 +169,52 @@ function KeyDetail({ view }: { view: ProfileView }) {
 
 type Adding = "folder" | "git" | "server" | null;
 
+const sameHost = (a: HostEntry, b: HostEntry) =>
+  a.provider === b.provider && a.hostname === b.hostname && a.alias === b.alias;
+
+function EditButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <Button variant="ghost" size="icon" aria-label={label} title={label} onClick={onClick}>
+      <Pencil aria-hidden />
+    </Button>
+  );
+}
+
 /** The heart of the page: everything this key is used for, in one list. */
 function UsageCard({ view }: { view: ProfileView }) {
   const { profile } = view;
   const update = useUpdateProfile(profile.id);
   const setDefault = useSetDefault();
   const [adding, setAdding] = useState<Adding>(null);
+  /** The folder or host whose row is a form right now. */
+  const [editing, setEditing] = useState<string | HostEntry | null>(null);
   const accounts = gitAccounts(profile);
   const serverList = servers(profile);
   const empty = profile.folders.length === 0 && profile.hosts.length === 0 && !view.is_default;
-  const same = (a: HostEntry, b: HostEntry) =>
-    a.provider === b.provider && a.hostname === b.hostname && a.alias === b.alias;
-  const removeHost = (h: HostEntry) => update.mutate((p) => ({ ...p, hosts: p.hosts.filter((x) => !same(x, h)) }));
+  const removeHost = (h: HostEntry) => update.mutate((p) => ({ ...p, hosts: p.hosts.filter((x) => !sameHost(x, h)) }));
   const addHost = (host: HostEntry) =>
     update.mutate((p) => ({ ...p, hosts: [...p.hosts, host] }), { onSuccess: () => setAdding(null) });
+  const changeHost = (old: HostEntry, host: HostEntry) =>
+    update.mutate((p) => ({ ...p, hosts: p.hosts.map((x) => (sameHost(x, old) ? host : x)) }), {
+      onSuccess: () => setEditing(null),
+    });
+  const edit = (what: string | HostEntry) => {
+    update.reset();
+    setAdding(null);
+    setEditing(what);
+  };
+  const isEdited = (h: HostEntry) => editing !== null && typeof editing !== "string" && sameHost(editing, h);
+  const hostForm = (kind: "git" | "server", h: HostEntry) => (
+    <li key={`edit-${h.alias ?? h.hostname}`}>
+      <HostForm
+        kind={kind}
+        initial={h}
+        saving={update.isPending}
+        onCancel={() => setEditing(null)}
+        onSave={(next) => changeHost(h, next)}
+      />
+    </li>
+  );
 
   return (
     <Card className="col-span-full" aria-labelledby="usage-title">
@@ -199,45 +241,64 @@ function UsageCard({ view }: { view: ProfileView }) {
               }
             />
           )}
-          {profile.folders.map((f) => (
-            <UsageRow
-              key={f}
-              icon={<Folder aria-hidden className="size-4 text-muted-foreground" />}
-              title={<span className={mono}>{f}</span>}
-              detail={m.usage_folderDetail()}
-              actions={
-                !profile.archived && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={m.usage_removeFolder({ folder: f })}
-                    onClick={() => update.mutate((p) => ({ ...p, folders: p.folders.filter((x) => x !== f) }))}
-                  >
-                    <Trash2 aria-hidden />
-                  </Button>
-                )
-              }
-            />
-          ))}
-          {accounts.map((h) => (
-            <AccountRow
-              key={`a-${h.alias ?? h.hostname}`}
-              profile={profile}
-              host={h}
-              addKeyUrl={view.add_key_urls.find((l) => l.host === h.hostname)?.url ?? null}
-              lastTest={lastTestOf(view, h)}
-              onRemove={() => removeHost(h)}
-            />
-          ))}
-          {serverList.map((h) => (
-            <ServerRow
-              key={`s-${h.alias ?? h.hostname}`}
-              profile={profile}
-              host={h}
-              lastTest={lastTestOf(view, h)}
-              onRemove={() => removeHost(h)}
-            />
-          ))}
+          {profile.folders.map((f) =>
+            editing === f ? (
+              <li key={f}>
+                <FolderForm profile={profile} initial={f} onDone={() => setEditing(null)} />
+              </li>
+            ) : (
+              <UsageRow
+                key={f}
+                icon={<Folder aria-hidden className="size-4 text-muted-foreground" />}
+                title={<span className={mono}>{f}</span>}
+                detail={m.usage_folderDetail()}
+                actions={
+                  !profile.archived && (
+                    <>
+                      <EditButton label={m.usage_editFolder({ folder: f })} onClick={() => edit(f)} />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={m.usage_removeFolder({ folder: f })}
+                        onClick={() => update.mutate((p) => ({ ...p, folders: p.folders.filter((x) => x !== f) }))}
+                      >
+                        <Trash2 aria-hidden />
+                      </Button>
+                    </>
+                  )
+                }
+              />
+            ),
+          )}
+          {accounts.map((h) =>
+            isEdited(h) ? (
+              hostForm("git", h)
+            ) : (
+              <AccountRow
+                key={`a-${h.alias ?? h.hostname}`}
+                profile={profile}
+                host={h}
+                addKeyUrl={view.add_key_urls.find((l) => l.host === h.hostname)?.url ?? null}
+                lastTest={lastTestOf(view, h)}
+                onEdit={() => edit(h)}
+                onRemove={() => removeHost(h)}
+              />
+            ),
+          )}
+          {serverList.map((h) =>
+            isEdited(h) ? (
+              hostForm("server", h)
+            ) : (
+              <ServerRow
+                key={`s-${h.alias ?? h.hostname}`}
+                profile={profile}
+                host={h}
+                lastTest={lastTestOf(view, h)}
+                onEdit={() => edit(h)}
+                onRemove={() => removeHost(h)}
+              />
+            ),
+          )}
         </ul>
       )}
 
@@ -249,7 +310,7 @@ function UsageCard({ view }: { view: ProfileView }) {
         <HostForm kind="server" saving={update.isPending} onCancel={() => setAdding(null)} onSave={addHost} />
       )}
 
-      {!empty && !adding && !profile.archived && (
+      {!empty && !adding && !editing && !profile.archived && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[13px] text-muted-foreground">{m.usage_add()}</span>
           <Button variant="outline" size="sm" onClick={() => setAdding("folder")}>
@@ -461,12 +522,14 @@ function AccountRow({
   host,
   addKeyUrl,
   lastTest,
+  onEdit,
   onRemove,
 }: {
   profile: Profile;
   host: HostEntry;
   addKeyUrl: string | null;
   lastTest: LastTest | null;
+  onEdit: () => void;
   onRemove: () => void;
 }) {
   const test = useTestConnection();
@@ -510,6 +573,7 @@ function AccountRow({
               <Zap aria-hidden />
               {m.usage_test()}
             </Button>
+            <EditButton label={m.hostForm_edit({ name })} onClick={onEdit} />
             <Button variant="ghost" size="icon" aria-label={m.account_remove({ name })} onClick={onRemove}>
               <Trash2 aria-hidden />
             </Button>
@@ -562,11 +626,13 @@ function ServerRow({
   profile,
   host,
   lastTest,
+  onEdit,
   onRemove,
 }: {
   profile: Profile;
   host: HostEntry;
   lastTest: LastTest | null;
+  onEdit: () => void;
   onRemove: () => void;
 }) {
   const install = useInstallKey();
@@ -590,6 +656,7 @@ function ServerRow({
       actions={
         !profile.archived && (
           <>
+            <OpenServer id={profile.id} name={name} />
             <Button variant="ghost" size="sm" disabled={install.isPending} onClick={installKey}>
               {install.isPending && <Spinner className="size-3" />}
               {m.usage_addKey()}
@@ -603,6 +670,7 @@ function ServerRow({
               <Zap aria-hidden />
               {m.usage_test()}
             </Button>
+            <EditButton label={m.hostForm_edit({ name })} onClick={onEdit} />
             <Button variant="ghost" size="icon" aria-label={m.server_remove({ name })} onClick={onRemove}>
               <Trash2 aria-hidden />
             </Button>
@@ -630,8 +698,11 @@ function ServerRow({
   );
 }
 
-/** Adds a git folder; asks for the git identity and the hoster if missing. */
-function FolderForm({ profile, onDone }: { profile: Profile; onDone: () => void }) {
+/**
+ * Adds a git folder; asks for the git identity and the hoster if missing.
+ * With `initial` it changes that folder and asks for nothing else.
+ */
+function FolderForm({ profile, initial, onDone }: { profile: Profile; initial?: string; onDone: () => void }) {
   const update = useUpdateProfile(profile.id);
   const settings = useSettings();
   const all = useProfiles();
@@ -640,8 +711,8 @@ function FolderForm({ profile, onDone }: { profile: Profile; onDone: () => void 
   const global = all.data?.global_identity;
   // Usually the same person: the name from ~/.gitconfig or another key.
   const knownName = global?.name ?? all.data?.profiles.find((p) => p.profile.git?.name)?.profile.git?.name ?? "";
-  const needsAccount = gitAccounts(profile).length === 0;
-  const [folder, setFolder] = useState("");
+  const needsAccount = !initial && gitAccounts(profile).length === 0;
+  const [folder, setFolder] = useState(initial ?? "");
   const [name, setName] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [provider, setProvider] = useState<Provider | "">("github");
@@ -650,6 +721,8 @@ function FolderForm({ profile, onDone }: { profile: Profile; onDone: () => void 
   const gitEmail = email ?? global?.email ?? "";
   const identityOk = !needsIdentity || (!!gitName.trim() && isValidEmail(gitEmail));
   const error = !folder.trim() || identityOk ? null : m.folder_errorIdentity();
+  // Empty means the suggestion for a new folder only, never for a changed one.
+  const canSave = identityOk && (!initial || !!folder.trim());
   const save = () => {
     const value = folder.trim() || suggestion;
     // The same as ~/.gitconfig: nothing of its own, the key follows the global identity.
@@ -663,7 +736,7 @@ function FolderForm({ profile, onDone }: { profile: Profile; onDone: () => void 
     update.mutate(
       (p) => ({
         ...p,
-        folders: [...p.folders, value],
+        folders: initial ? p.folders.map((f) => (f === initial ? value : f)) : [...p.folders, value],
         git: identity ?? p.git,
         hosts: account && gitAccounts(p).length === 0 ? [...p.hosts, account] : p.hosts,
       }),
@@ -676,11 +749,11 @@ function FolderForm({ profile, onDone }: { profile: Profile; onDone: () => void 
   };
   return (
     <form
-      aria-label={m.folder_formLabel()}
+      aria-label={initial ? m.usage_editFolder({ folder: initial }) : m.folder_formLabel()}
       className="flex flex-col gap-3 rounded-lg border border-border p-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (identityOk) save();
+        if (canSave) save();
       }}
     >
       <div className="flex flex-col gap-1.5">
@@ -699,7 +772,7 @@ function FolderForm({ profile, onDone }: { profile: Profile; onDone: () => void 
             {m.folder_browse()}
           </Button>
         </div>
-        <FieldHint>{m.folder_hint({ folder: suggestion })}</FieldHint>
+        <FieldHint>{initial ? m.folder_editHint() : m.folder_hint({ folder: suggestion })}</FieldHint>
       </div>
       {needsIdentity && (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
@@ -733,7 +806,7 @@ function FolderForm({ profile, onDone }: { profile: Profile; onDone: () => void 
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>
           {m.common_cancel()}
         </Button>
-        <Button size="sm" type="submit" disabled={update.isPending || !identityOk}>
+        <Button size="sm" type="submit" disabled={update.isPending || !canSave}>
           {m.folder_save()}
         </Button>
       </div>
@@ -817,117 +890,6 @@ function KeyCard({ view, onCopy }: { view: ProfileView; onCopy: () => void }) {
         </div>
       </details>
     </Card>
-  );
-}
-
-export function HostForm({
-  kind,
-  saving = false,
-  onSave,
-  onCancel,
-}: {
-  kind: "git" | "server";
-  /** A save is running: the form closes on success, until then a second submit would add the host twice. */
-  saving?: boolean;
-  onSave: (h: HostEntry) => void;
-  onCancel: () => void;
-}) {
-  const server = kind === "server";
-  const [provider, setProvider] = useState<Provider>(server ? "generic" : "github");
-  const [hostname, setHostname] = useState(server ? "" : defaultHostname("github"));
-  const [alias, setAlias] = useState("");
-  const [user, setUser] = useState("");
-  const [port, setPort] = useState("");
-  return (
-    <form
-      aria-label={server ? m.hostForm_server() : m.hostForm_account()}
-      className="flex flex-col gap-3 rounded-lg border border-border p-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (saving || !hostname.trim()) return;
-        onSave({
-          provider,
-          hostname: hostname.trim(),
-          alias: alias.trim() || null,
-          user: server && user.trim() ? user.trim() : null,
-          port: port ? Number(port) : null,
-        });
-      }}
-    >
-      <div className="grid grid-cols-2 gap-3">
-        {!server && (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="host-provider">{m.hostForm_provider()}</Label>
-            <Select
-              id="host-provider"
-              value={provider}
-              onChange={(e) => {
-                const p = e.target.value as Provider;
-                setProvider(p);
-                setHostname(defaultHostname(p));
-              }}
-            >
-              {GIT_PROVIDERS.map((p) => (
-                <option key={p} value={p}>
-                  {providerLabel(p)}
-                </option>
-              ))}
-            </Select>
-          </div>
-        )}
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="host-name">{server ? m.hostForm_hostOrIp() : m.hostForm_hostname()}</Label>
-          <Input
-            id="host-name"
-            className={mono}
-            value={hostname}
-            placeholder={server ? "192.168.1.5" : undefined}
-            onChange={(e) => setHostname(e.target.value)}
-            required
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="host-alias">
-            {m.hostForm_alias()} <span className="font-normal text-muted-foreground">{m.hostForm_optional()}</span>
-          </Label>
-          <Input
-            id="host-alias"
-            className={mono}
-            value={alias}
-            onChange={(e) => setAlias(e.target.value)}
-            placeholder={server ? "nas" : m.hostForm_aliasPlaceholder()}
-          />
-        </div>
-        {server && (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="host-user">{m.hostForm_user()}</Label>
-            <Input id="host-user" className={mono} value={user} onChange={(e) => setUser(e.target.value)} />
-          </div>
-        )}
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="host-port">{m.hostForm_port()}</Label>
-          <Input
-            id="host-port"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            className={mono}
-            value={port}
-            onChange={(e) => setPort(e.target.value)}
-            placeholder="22"
-          />
-        </div>
-      </div>
-      <FieldHint>{server ? m.hostForm_serverAliasHint() : m.hostForm_accountAliasHint()}</FieldHint>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-          {m.common_cancel()}
-        </Button>
-        <Button size="sm" type="submit" disabled={saving}>
-          {saving && <Spinner className="size-3" />}
-          {server ? m.hostForm_saveServer() : m.hostForm_saveAccount()}
-        </Button>
-      </div>
-    </form>
   );
 }
 

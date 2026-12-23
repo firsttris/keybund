@@ -99,6 +99,7 @@ Changes an existing key. Everything not given stays as it is.
 | `--git-name`, `--git-email` | identity for commits |
 | `--sign`, `--no-sign` | commit signing on or off |
 | `--add-host HOST` with `--alias`, `--user`, `--port`, `--provider` | add a Git account or server |
+| `--edit-host HOST` with `--hostname`, `--alias`, `--user`, `--port`, `--provider` | change a host (alias or hostname); what is not given stays, `--alias ""` and `--user ""` remove the value |
 | `--remove-host HOST` | remove a host (alias or hostname; repeatable) |
 | `--key PATH` | use another existing key file |
 | `--no-apply` | only change `profiles.toml` |
@@ -106,6 +107,7 @@ Changes an existing key. Everything not given stays as it is.
 
 ```sh
 keybund edit client-c --add-host gitlab.client-c.com --provider gitlab
+keybund edit privat --edit-host nas --hostname 192.168.1.21
 keybund edit privat --sign
 ```
 

@@ -135,6 +135,13 @@ pub async fn open_url(url: String) -> CmdResult<()> {
     blocking(move || Ok(keybund_core::desktop::open_url(&url)?)).await
 }
 
+/// Opens a server (`host` = alias or hostname) in the terminal or the file manager.
+#[tauri::command]
+pub async fn open_server(state: State<'_, AppState>, id: String, host: String, how: OpenServer) -> CmdResult<()> {
+    let env = state.env.clone();
+    blocking(move || api::open_server(&env, &id, &host, how)).await
+}
+
 /// Checks the host key before connecting (pinned keys are added).
 #[tauri::command]
 pub async fn host_key_check(
