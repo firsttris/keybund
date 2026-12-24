@@ -9,7 +9,8 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::sync::Mutex;
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::{Deserialize, Serialize};
 
@@ -100,12 +101,54 @@ pub fn scan_files(env: &Env) -> Vec<EnvOverride> {
 /// A variable as the user's login shell sets it (`.bashrc`, `.zshrc` …),
 /// which a GUI started from the desktop does not see.
 pub fn login_shell_var(env: &Env, name: &str) -> Option<String> {
-    let shell = env.login_shell.as_deref()?;
-    shell_vars(shell, &env.home, Duration::from_secs(4))?
+    login_shell_vars(env)?
         .into_iter()
         .find(|(k, _)| k == name)
         .map(|(_, v)| v)
         .filter(|v| !v.is_empty())
+}
+
+type Vars = Vec<(String, String)>;
+
+/// What the login shell answered, and what the answer depends on.
+struct Asked {
+    shell: PathBuf,
+    home: PathBuf,
+    config: Vec<(PathBuf, Option<SystemTime>)>,
+    at: Instant,
+    /// `None`: no answer in time – asking a hanging shell again only costs the timeout again.
+    vars: Option<Vars>,
+}
+
+/// How long an answer counts. A changed shell config is noticed right away; this is for what it
+/// reads from elsewhere.
+const ASKED_TTL: Duration = Duration::from_secs(60);
+
+static ASKED: Mutex<Option<Asked>> = Mutex::new(None);
+
+/// [`shell_vars`] of the user's login shell. Starting it reads the whole shell config, which takes
+/// a second or more with nvm, conda & co., and the doctor runs after every change in the app – so
+/// the answer is kept until a shell config file changes.
+pub fn login_shell_vars(env: &Env) -> Option<Vars> {
+    let shell = env.login_shell.as_deref()?;
+    let config: Vec<_> = config_files(env)
+        .into_iter()
+        .map(|f| {
+            let changed = std::fs::metadata(&f).and_then(|m| m.modified()).ok();
+            (f, changed)
+        })
+        .collect();
+    // Held while the shell runs: a second caller waits for the answer instead of starting another.
+    let mut asked = ASKED.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(a) = asked.as_ref() {
+        if a.shell == shell && a.home == env.home && a.config == config && a.at.elapsed() < ASKED_TTL {
+            return a.vars.clone();
+        }
+    }
+    let vars = shell_vars(shell, &env.home, Duration::from_secs(4));
+    *asked =
+        Some(Asked { shell: shell.into(), home: env.home.clone(), config, at: Instant::now(), vars: vars.clone() });
+    vars
 }
 
 /// Environment of an interactive login shell (`$SHELL -l -i -c env`), with
@@ -187,7 +230,7 @@ pub fn detect_with(env: &Env, process: &[(String, String)], shell: Option<&[(Str
 /// Detects overrides for the current user.
 pub fn detect(env: &Env) -> Vec<EnvOverride> {
     let process: Vec<(String, String)> = std::env::vars().collect();
-    let shell = env.login_shell.as_deref().and_then(|s| shell_vars(s, &env.home, Duration::from_secs(4)));
+    let shell = login_shell_vars(env);
     detect_with(env, &process, shell.as_deref())
 }
 
@@ -310,6 +353,22 @@ mod tests {
             "GIT_CONFIG_GLOBAL"
         );
         assert!(detect_with(&env, &kv(&[("GIT_SSH_COMMAND", "")]), None).is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_login_shell_is_asked_once_until_its_config_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let shell = dir.path().join("shell");
+        crate::fsutil::write_test_script(&shell, "#!/bin/sh\necho x >> $HOME/started\necho SSH_AUTH_SOCK=/sock\n");
+        let env = Env { login_shell: Some(shell), ..Env::with_home(dir.path()) };
+        let started = || std::fs::read_to_string(dir.path().join("started")).unwrap_or_default().lines().count();
+        assert_eq!(login_shell_var(&env, "SSH_AUTH_SOCK").as_deref(), Some("/sock"));
+        detect(&env);
+        assert_eq!(started(), 1, "the doctor's checks share one answer");
+        std::fs::write(dir.path().join(".bashrc"), "export X=1\n").unwrap();
+        detect(&env);
+        assert_eq!(started(), 2, "a line added or removed in .bashrc counts at once");
     }
 
     #[cfg(unix)]

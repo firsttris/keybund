@@ -55,7 +55,7 @@ temporary home directory in tests.
 |---|---|
 | `which` | “Which key is used here?”: folders through `git config --show-origin` (including worktrees via `git rev-parse --absolute-git-dir`), hosts through `ssh -G`, plus agent status and notes. |
 | `doctor` | All [health checks](troubleshooting.md#doctor-checks) and their fixes (`Fix::Permissions`, `MoveSshInclude`, `Apply`, `CleanupSshConfig`, `AbsoluteSshInclude`), including the libssh version check for Dolphin. |
-| `gitenv` | Finds `GIT_SSH_COMMAND` and `GIT_CONFIG_GLOBAL` in the process, the login shell and shell config files; reads the global Git identity. |
+| `gitenv` | Finds `GIT_SSH_COMMAND` and `GIT_CONFIG_GLOBAL` in the process, the login shell (asked once, the answer is kept until a shell config file changes or a minute has passed) and shell config files; reads the global Git identity. |
 | `import` | Parsing an existing `~/.ssh/config` into `Host` blocks, proposals for keys, importing them, and the cleanup that removes migrated blocks (keeping blocks with extra directives). |
 | `clone` | Parsing and checking repository URLs, finding the keys for a host, the target folder, `git -c core.sshCommand=… clone --`. |
 | `archive` | Moving a key pair and its known_hosts file to `~/.ssh/archive/` and marking the key archived – validated before anything moves. |
