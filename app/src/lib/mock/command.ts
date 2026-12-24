@@ -28,6 +28,9 @@ export function forgetChangedHosts(state: MockState, before: Profile, after: Pro
   }
 }
 
+/** `archive::is_used` for one entry: also the new key of a running replacement. */
+export const usesKey = (p: Profile, path: string) => p.key.path === path || p.next_key?.path === path;
+
 /** `archive::follow_key`: archived entries find a key file they share where it moved to. */
 export function followKey(state: MockState, from: string, to: string) {
   for (const p of state.profiles) if (p.archived && p.key.path === from) p.key = { ...p.key, path: to };

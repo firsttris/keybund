@@ -12,7 +12,16 @@ import type {
   Settings,
 } from "../bindings";
 import { slugify } from "../utils";
-import { type Commands, type Context, followKey, forgetChangedHosts, openUrl, removeKeyUrls, sleep } from "./command";
+import {
+  type Commands,
+  type Context,
+  followKey,
+  forgetChangedHosts,
+  openUrl,
+  removeKeyUrls,
+  sleep,
+  usesKey,
+} from "./command";
 import { applyConfigs, includeIfBlocks, planFor, renderProfileGitconfig, sshHostBlocks } from "./render";
 import { proposals } from "./ssh-config";
 import { MockError, msg, profile } from "./state";
@@ -218,7 +227,7 @@ export const profilesCommands: Commands = {
     const result: ImportCandidate[] = [...state.keys.keys()]
       .filter((k) => !k.includes("/archive/"))
       .sort()
-      .map((k) => ({ key: keyInfo(state, k), used_by: state.profiles.find((p) => p.key.path === k)?.id ?? null }));
+      .map((k) => ({ key: keyInfo(state, k), used_by: state.profiles.find((p) => usesKey(p, k))?.id ?? null }));
     return result;
   },
 };
