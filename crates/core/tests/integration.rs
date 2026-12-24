@@ -949,6 +949,34 @@ fn archived_entries_follow_the_key_file_they_share() {
     assert_eq!(config.profile("twin").unwrap().key.path, "~/.ssh/kunde-a_ed25519");
 }
 
+/// A `Host gitlab.acme.de` with a `ProxyJump` becomes an account without alias. git connects to the
+/// plain hostname, so ssh has to know the way there without the block the cleanup removes.
+#[test]
+fn an_imported_git_account_keeps_its_jump_host() {
+    use keybund_core::import;
+    if !has("ssh") || !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    config.profiles.clear();
+    config.default_profile = None;
+    store::save(&env, &config).unwrap();
+    fs::write(
+        env.ssh_config(),
+        "Host gitlab.acme.de\n    User git\n    IdentityFile ~/.ssh/kunde-a_ed25519\n    ProxyJump me@bastion.acme.de\n",
+    )
+    .unwrap();
+    import::import(&env, &import::proposals_for(&env).unwrap()).unwrap();
+    apply::apply_config(&env, &store::load(&env).unwrap()).unwrap();
+    apply::apply(&env, &import::plan_cleanup(&env).unwrap()).unwrap();
+    let all = [env.ssh_keybund_conf(), env.ssh_config()].map(|f| fs::read_to_string(f).unwrap()).join("\n");
+    let merged = env.home.join("merged");
+    fs::write(&merged, all.lines().filter(|l| !l.starts_with("Include ")).collect::<Vec<_>>().join("\n")).unwrap();
+    let out = Command::new("ssh").arg("-F").arg(&merged).args(["-G", "gitlab.acme.de"]).output().unwrap();
+    let out = String::from_utf8(out.stdout).unwrap();
+    assert!(out.contains("\nproxyjump me@bastion.acme.de\n"), "{out}");
+}
+
 /// The archive keeps what is there: a stale `.pub` in it blocks the move
 /// as much as a stale private key.
 #[test]

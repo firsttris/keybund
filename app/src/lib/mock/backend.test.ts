@@ -61,6 +61,20 @@ describe("mock backend contract", () => {
     expect(((await b.invoke("cleanup_preview")) as Plan).changes).toHaveLength(1);
   });
 
+  it("writes the jump host of an account without alias", async () => {
+    const b = backend();
+    const host = {
+      alias: null,
+      hostname: "gitlab.intern",
+      user: null,
+      port: null,
+      proxy_jump: "edge",
+      provider: "gitlab",
+    };
+    await b.invoke("add_host", { id: "acme", host });
+    expect(b.state.applied.get("~/.ssh/config.d/keybund.conf")).toContain("Host gitlab.intern\n    ProxyJump edge\n");
+  });
+
   it("lets archived entries follow the key file they share", async () => {
     const b = backend();
     const twin = { ...structuredClone(b.state.profiles[1]), id: "twin", folders: [], hosts: [] };
