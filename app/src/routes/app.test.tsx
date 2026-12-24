@@ -127,6 +127,7 @@ describe("sidebar and home", () => {
         git: null,
         folders: [],
         archived: false,
+        next_key: null,
         hosts: [{ provider: "generic", hostname: "5.6.7.8", alias: "hetzner", user: "root", port: 2222 }],
       });
       b.state.profiles.push({
@@ -137,6 +138,7 @@ describe("sidebar and home", () => {
         git: null,
         folders: [],
         archived: false,
+        next_key: null,
         hosts: [],
       });
     });

@@ -8,6 +8,7 @@ import {
   hostKeyKnown,
   hostOf,
   knownName,
+  nextProfile,
   PINNED_HOSTS,
   testSummary,
 } from "./views";
@@ -35,7 +36,8 @@ export const connectionsCommands: Commands = {
   },
   test_connection: async ({ state, args }) => {
     await sleep(state.latency);
-    const p = find(state, String(args.id));
+    const found = find(state, String(args.id));
+    const p = args.next ? nextProfile(found) : found;
     // `history::record`: per host, every result; an old per-key entry gives way.
     const remember = (result: ProbeResult) => {
       state.lastTests.delete(p.id);
@@ -76,9 +78,10 @@ export const connectionsCommands: Commands = {
         log: "Host key verification failed.",
       });
     }
-    // Kunde B's key is not in its GitHub account until it is uploaded.
+    // A new key is nowhere yet, and Kunde B's key is not in its GitHub account until it is uploaded.
     const where = `${h.hostname}:${p.key.path}`;
-    const registered = p.id !== "kunde-b" || state.accountKeys.includes(where) || state.installedKeys.includes(where);
+    const known = !args.next && p.id !== "kunde-b";
+    const registered = known || state.accountKeys.includes(where) || state.installedKeys.includes(where);
     const ok = registered && !state.unreachable.includes(h.hostname);
     const user = h.user ?? (h.provider === "generic" ? "tristan" : "git");
     const steps: ProbeResult["steps"] = state.unreachable.includes(h.hostname)
@@ -142,7 +145,8 @@ export const connectionsCommands: Commands = {
   },
   install_key: async ({ state, args }) => {
     await sleep(state.latency);
-    const p = find(state, String(args.id));
+    const found = find(state, String(args.id));
+    const p = args.next ? nextProfile(found) : found;
     const name = String(args.host);
     const h = p.hosts.find((x) => x.alias === name || x.hostname === name);
     if (!h) throw new MockError("no_host", msg("error_noSuchHost", { id: p.id, host: name }));

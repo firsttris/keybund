@@ -53,6 +53,7 @@ export function profile(p: Partial<Profile> & Pick<Profile, "id" | "name">): Pro
     git: null,
     folders: [],
     archived: false,
+    next_key: null,
     hosts: [],
     ...p,
   };

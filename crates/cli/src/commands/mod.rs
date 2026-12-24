@@ -8,6 +8,7 @@ mod list;
 mod new;
 mod remotes;
 mod repo;
+mod rotate;
 mod setup;
 mod transfer;
 
@@ -18,6 +19,7 @@ pub use list::*;
 pub use new::*;
 pub use remotes::*;
 pub use repo::*;
+pub use rotate::*;
 pub use setup::*;
 pub use transfer::*;
 

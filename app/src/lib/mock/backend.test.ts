@@ -17,6 +17,7 @@ const project = (id: string, folder = `~/dev/${id}`): NewProject => ({
     git: { name: "T", email: `t@${id}.de`, sign: false },
     folders: [folder],
     archived: false,
+    next_key: null,
     hosts: [{ alias: null, hostname: "github.com", user: null, port: null, provider: "github" }],
   },
   key: { type: "generate", comment: id, passphrase: null },

@@ -38,6 +38,7 @@ fn setup() -> (tempfile::TempDir, Env, Config) {
             git: Some(GitIdentity { name: format!("Name {id}"), email: format!("{id}@example.org"), sign }),
             folders: vec![store::normalize_folder(&env, &format!("~/dev/{id}"))],
             archived: false,
+            next_key: None,
             hosts: vec![HostEntry { hostname: "github.com".into(), provider: Provider::Github, ..Default::default() }],
         });
     }

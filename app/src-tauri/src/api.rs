@@ -14,10 +14,12 @@ use keybund_core::hostkeys::{self, HostKeyCheck};
 use keybund_core::import::{self, ImportProposal, SkippedBlock};
 use keybund_core::keygen::{self, GenerateOptions, ImportCandidate, KeyInfo};
 use keybund_core::model::{Config, HostEntry, KeyRef, Profile, Provider, Settings};
+use keybund_core::probe::{self, ProbeResult};
 use keybund_core::remotes::{self, HttpsRepo, RepoRemote};
+use keybund_core::rotate::{self, Rotation};
 use keybund_core::transfer::{self, TransferItem, Transferred};
 use keybund_core::uninstall::{self, UninstallOptions, UninstallPreview};
-use keybund_core::{archive, msg, provider, store, Env, Error, Msg};
+use keybund_core::{archive, keyinstall, msg, provider, store, Env, Error, Msg};
 
 /// Error as the frontend sees it: a stable kind plus the message key the
 /// frontend translates.
@@ -81,6 +83,8 @@ pub struct ProfileView {
     pub last_test: Option<LastTest>,
     /// The last test of each host, in host order (hosts never tested are missing).
     pub host_tests: Vec<LastTest>,
+    /// The key that is about to replace this one.
+    pub rotation: Option<Rotation>,
     /// The key is loaded in ssh-agent (`None`: no agent running).
     pub in_agent: Option<bool>,
 }
@@ -117,6 +121,7 @@ pub fn profile_view(env: &Env, config: &Config, p: &Profile, tests: &BTreeMap<St
             .collect(),
         last_test: keybund_core::history::summary(tests, p),
         host_tests: keybund_core::history::host_tests(tests, p),
+        rotation: rotate::state(env, p),
         in_agent: None,
     }
 }
@@ -421,9 +426,9 @@ pub fn set_default_profile(env: &Env, id: Option<String>) -> CmdResult<()> {
     Ok(())
 }
 
-pub fn public_key(env: &Env, id: &str) -> CmdResult<String> {
+pub fn public_key(env: &Env, id: &str, next: bool) -> CmdResult<String> {
     let config = store::load(env)?;
-    Ok(keygen::read_public(env, &config.profile(id)?.key)?.line())
+    Ok(keygen::read_public(env, &with_key(&config, id, next)?.key)?.line())
 }
 
 pub fn plan_changes(env: &Env) -> CmdResult<Plan> {
@@ -502,6 +507,51 @@ pub fn archive_profile(env: &Env, id: &str) -> CmdResult<archive::ArchiveResult>
     let result = archive::archive(env, &mut config, id)?;
     apply::apply_config(env, &config)?;
     Ok(result)
+}
+
+/// Creates the key that will replace the current one; nothing uses it yet.
+pub fn rotate_start(env: &Env, id: &str, passphrase: Option<String>) -> CmdResult<()> {
+    let _write = writing(env)?;
+    let mut config = store::load(env)?;
+    Ok(rotate::start(env, &mut config, id, passphrase)?)
+}
+
+pub fn rotate_cancel(env: &Env, id: &str) -> CmdResult<()> {
+    let _write = writing(env)?;
+    let mut config = store::load(env)?;
+    Ok(rotate::cancel(env, &mut config, id)?)
+}
+
+pub fn rotate_finish(env: &Env, id: &str) -> CmdResult<archive::ArchiveResult> {
+    let _write = writing(env)?;
+    let mut config = store::load(env)?;
+    let result = rotate::finish(env, &mut config, id)?;
+    apply::apply_config(env, &config)?;
+    Ok(result)
+}
+
+/// The profile with the key in use, or with the one that will replace it.
+fn with_key(config: &Config, id: &str, next: bool) -> CmdResult<Profile> {
+    let profile = config.profile(id)?;
+    Ok(if next { rotate::next_profile(profile)? } else { profile.clone() })
+}
+
+/// Tests the connection to `host` (alias or hostname) or the first host and remembers the result.
+pub fn test_connection(env: &Env, id: &str, host: Option<&str>, next: bool) -> CmdResult<ProbeResult> {
+    let config = store::load(env)?;
+    let profile = with_key(&config, id, next)?;
+    let host = host_of(&profile, host)?;
+    let result = probe::probe_detached(env, &profile, host)?;
+    // Remembered per host (its row) and summed up per key (sidebar, start page).
+    keybund_core::history::record(env, &profile.id, host.target_name(), &result)?;
+    Ok(result)
+}
+
+/// Puts the key on a server (`host` = alias or hostname).
+pub fn install_key(env: &Env, id: &str, host: &str, next: bool) -> CmdResult<keyinstall::InstallResult> {
+    let config = store::load(env)?;
+    let profile = with_key(&config, id, next)?;
+    Ok(keyinstall::install_detached(env, &profile, host_of(&profile, Some(host))?)?)
 }
 
 /// Returns the key's new path.
@@ -671,6 +721,7 @@ mod tests {
                 git: Some(GitIdentity { name: "T".into(), email: format!("t@{id}.de"), sign: false }),
                 folders: vec![format!("~/dev/{id}")],
                 archived: false,
+                next_key: None,
                 hosts: vec![HostEntry {
                     hostname: "github.com".into(),
                     provider: Provider::Github,

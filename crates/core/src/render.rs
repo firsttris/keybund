@@ -258,6 +258,7 @@ mod tests {
             git: Some(GitIdentity { name: "Tristan".into(), email: format!("tristan@{id}.de"), sign }),
             folders: vec![folder.into()],
             archived: false,
+            next_key: None,
             hosts: vec![],
         }
     }

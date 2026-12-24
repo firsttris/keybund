@@ -76,6 +76,8 @@ struct TomlProfile {
     color: Option<String>,
     key: TomlKey,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    next_key: Option<TomlKey>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     git: Option<TomlGit>,
     #[serde(default)]
     folders: Vec<String>,
@@ -120,6 +122,7 @@ impl From<TomlProfile> for Profile {
             name: p.name,
             color: p.color,
             key: KeyRef { path: p.key.path, comment: p.key.comment },
+            next_key: p.next_key.map(|k| KeyRef { path: k.path, comment: k.comment }),
             git: p.git.map(|g| GitIdentity { name: g.name, email: g.email, sign: g.sign }),
             folders: p.folders,
             archived: p.archived,
@@ -145,6 +148,7 @@ impl From<Profile> for TomlProfile {
             name: p.name,
             color: p.color,
             key: TomlKey { path: p.key.path, comment: p.key.comment },
+            next_key: p.next_key.map(|k| TomlKey { path: k.path, comment: k.comment }),
             git: p.git.map(|g| TomlGit { name: g.name, email: g.email, sign: g.sign }),
             folders: p.folders,
             archived: p.archived,
@@ -240,7 +244,7 @@ fn write(env: &Env, config: &Config) -> Result<()> {
 
 const KNOWN_TOP: [&str; 3] = ["default_profile", "settings", "profile"];
 const KNOWN_SETTINGS: [&str; 4] = ["projects_dir", "keys_dir", "absolute_ssh_include", "known_hosts_per_profile"];
-const KNOWN_PROFILE: [&str; 8] = ["id", "name", "color", "key", "git", "folders", "archived", "host"];
+const KNOWN_PROFILE: [&str; 9] = ["id", "name", "color", "key", "next_key", "git", "folders", "archived", "host"];
 
 /// Keys Keybund does not know (hand-written, or from a newer version) survive
 /// a save: they are copied from the old file into the new one – top level,
@@ -311,15 +315,17 @@ fn check_values(p: &Profile) -> Result<()> {
         }
     };
     printable("name", &p.name)?;
-    printable("key", &p.key.path)?;
-    // ssh expands % and ${…} in IdentityFile, a quote would end the quoted
-    // path, and a backslash is an escape that ssh swallows (\' → ').
-    if p.key.path.contains(['"', '%', '\\']) || p.key.path.contains("${") {
-        return Err(invalid("key", &p.key.path));
-    }
-    // ssh resolves a relative IdentityFile against the directory it runs in.
-    if !(p.key.path.is_empty() || p.key.path.starts_with('/') || p.key.path.starts_with("~/")) {
-        return Err(Error::InvalidPath(p.key.path.clone()));
+    for path in std::iter::once(&p.key).chain(&p.next_key).map(|k| &k.path) {
+        printable("key", path)?;
+        // ssh expands % and ${…} in IdentityFile, a quote would end the quoted
+        // path, and a backslash is an escape that ssh swallows (\' → ').
+        if path.contains(['"', '%', '\\']) || path.contains("${") {
+            return Err(invalid("key", path));
+        }
+        // ssh resolves a relative IdentityFile against the directory it runs in.
+        if !(path.is_empty() || path.starts_with('/') || path.starts_with("~/")) {
+            return Err(Error::InvalidPath(path.clone()));
+        }
     }
     if let Some(g) = &p.git {
         printable("gitName", &g.name)?;

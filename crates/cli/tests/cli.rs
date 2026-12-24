@@ -1073,3 +1073,23 @@ fn an_archived_key_is_restored_or_deleted() {
     sb.cmd().args(["delete", "p", "--yes"]).assert().success();
     assert!(!sb.path(".ssh/archive/p_ed25519").exists());
 }
+
+#[test]
+fn a_key_that_is_not_added_yet_is_not_switched_silently() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("P", &["--host", "github.com", "--provider", "github"]);
+    sb.fake_ssh("git@github.com: Permission denied (publickey).", 255);
+    sb.cmd()
+        .args(["rotate", "p"])
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains("ssh-ed25519 ").and(predicate::str::contains("settings/ssh/new")));
+    sb.cmd().args(["rotate", "p", "--finish"]).assert().failure().stderr(predicate::str::contains("--yes"));
+    assert!(sb.path(".ssh/p_ed25519").exists());
+    sb.cmd().args(["rotate", "p", "--cancel"]).assert().success();
+    assert!(!sb.read(".config/keybund/profiles.toml").contains("next_key"));
+    assert!(sb.path(".ssh/p_ed25519").exists());
+}

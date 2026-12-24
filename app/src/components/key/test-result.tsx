@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { errorMessage } from "@/lib/api";
-import type { HostEntry, LastTest, ProfileView } from "@/lib/bindings";
+import type { HostEntry, LastTest } from "@/lib/bindings";
 import { rich, t } from "@/lib/i18n";
 import type { useTestConnection } from "@/lib/queries";
 import { formatRelative } from "@/lib/utils";
@@ -16,8 +16,8 @@ import { m } from "@/paraglide/messages";
 type Fix = { text: string; label: string; onClick: () => void; busy?: boolean };
 
 /** The stored result of the host's last test (also from the CLI or an earlier session). */
-export function lastTestOf(view: ProfileView, host: HostEntry): LastTest | null {
-  return view.host_tests.find((t) => t.host === (host.alias ?? host.hostname)) ?? null;
+export function lastTestOf(tests: LastTest[], host: HostEntry): LastTest | null {
+  return tests.find((t) => t.host === (host.alias ?? host.hostname)) ?? null;
 }
 
 export function TestResult({

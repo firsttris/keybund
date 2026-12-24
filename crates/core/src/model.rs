@@ -22,6 +22,8 @@ pub struct Profile {
     /// Color name for the UI (e.g. `emerald`, `blue`, `violet`).
     pub color: Option<String>,
     pub key: KeyRef,
+    /// The key that is about to replace `key` ([`crate::rotate`]); nothing uses it yet.
+    pub next_key: Option<KeyRef>,
     pub git: Option<GitIdentity>,
     /// Project folders, normalized with a trailing `/`.
     pub folders: Vec<String>,

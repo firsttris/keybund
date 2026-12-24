@@ -122,7 +122,7 @@ export function useSetDefault() {
 
 export function useCopyPublicKey() {
   return useMutation({
-    mutationFn: (id: string) => api.copyPublicKey(id),
+    mutationFn: ({ id, next = false }: { id: string; next?: boolean }) => api.copyPublicKey(id, next),
     onSuccess: () => toast.success(m.toast_pubkeyCopied()),
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -131,9 +131,9 @@ export function useCopyPublicKey() {
 export function useTestConnection() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, host }: { id: string; host?: string | null }) => {
+    mutationFn: async ({ id, host, next = false }: { id: string; host?: string | null; next?: boolean }) => {
       await ensureHostKey(id, host ?? null);
-      return api.testConnection(id, host ?? null);
+      return api.testConnection(id, host ?? null, next);
     },
     onSettled: () => client.invalidateQueries({ queryKey: keys.profiles }),
   });
@@ -195,6 +195,36 @@ export function useArchiveProfile() {
   const invalidate = useInvalidateAll();
   return useMutation({
     mutationFn: (id: string) => api.archiveProfile(id),
+    scope: writes,
+    onSettled: invalidate,
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useRotateStart() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: ({ id, passphrase }: { id: string; passphrase: string | null }) => api.rotateStart(id, passphrase),
+    scope: writes,
+    onSettled: invalidate,
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useRotateCancel() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (id: string) => api.rotateCancel(id),
+    scope: writes,
+    onSettled: invalidate,
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useRotateFinish() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (id: string) => api.rotateFinish(id),
     scope: writes,
     onSettled: invalidate,
     onError: (e) => toast.error(errorMessage(e)),
@@ -290,9 +320,9 @@ export function useCleanupApply() {
 
 export function useInstallKey() {
   return useMutation({
-    mutationFn: async ({ id, host }: { id: string; host: string }) => {
+    mutationFn: async ({ id, host, next = false }: { id: string; host: string; next?: boolean }) => {
       await ensureHostKey(id, host);
-      return api.installKey(id, host);
+      return api.installKey(id, host, next);
     },
   });
 }

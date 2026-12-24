@@ -48,7 +48,9 @@ pub struct Transferred {
 
 /// The content of the export file.
 pub fn export(env: &Env) -> Result<String> {
-    let config = store::load(env)?;
+    let mut config = store::load(env)?;
+    // A key replacement in progress is finished on this computer; its new key has no place elsewhere.
+    config.profiles.iter_mut().for_each(|p| p.next_key = None);
     Ok(format!(
         "# Keybund settings for another computer: `keybund import <file>` or Settings in the app.\n\
          # Contains no SSH keys; copy those from ~/.ssh yourself.\n\
@@ -81,13 +83,14 @@ fn parse(text: &str) -> Result<Config> {
         e => e,
     })?;
     store::validate(&config)?;
-    Ok(config)
+    let profiles = config.profiles.into_iter().map(|p| Profile { next_key: None, ..p }).collect();
+    Ok(Config { profiles, ..config })
 }
 
 fn item(env: &Env, here: &Config, profile: Profile) -> TransferItem {
     let state = match here.profile(&profile.id) {
         Err(_) => TransferState::New,
-        Ok(p) if *p == profile => TransferState::Same,
+        Ok(p) if Profile { next_key: None, ..p.clone() } == profile => TransferState::Same,
         Ok(_) => TransferState::Different,
     };
     TransferItem { key_exists: env.expand(&profile.key.path).exists(), state, profile }
@@ -111,7 +114,8 @@ pub fn import(env: &Env, path: &Path, ids: &[String]) -> Result<Transferred> {
     let mut replaced = Vec::new();
     let mut done = Transferred { ids: Vec::new(), missing_keys: Vec::new() };
     for id in ids {
-        let profile = file.profile(id)?.clone();
+        let mut profile = file.profile(id)?.clone();
+        profile.next_key = config.profile(id).ok().and_then(|p| p.next_key.clone());
         if !env.expand(&profile.key.path).exists() && !done.missing_keys.contains(&profile.key.path) {
             done.missing_keys.push(profile.key.path.clone());
         }

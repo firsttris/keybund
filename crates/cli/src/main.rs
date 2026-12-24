@@ -165,6 +165,20 @@ enum Command {
         #[command(subcommand)]
         action: Option<SkillAction>,
     },
+    /// Replace a key: create a new one, add it everywhere, test it, then switch and archive the old one
+    Rotate {
+        #[arg(value_name = "KEY")]
+        profile: String,
+        /// Switch to the new key and archive the old one
+        #[arg(long, conflicts_with = "cancel")]
+        finish: bool,
+        /// Delete the new key, keep the old one
+        #[arg(long)]
+        cancel: bool,
+        /// Switch even if the new key does not work everywhere yet
+        #[arg(long, short)]
+        yes: bool,
+    },
     /// Bring an archived key back, with everything it was used for
     Restore {
         #[arg(value_name = "KEY")]
@@ -254,6 +268,7 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Command::Skill { action: None } => skill::print(),
         Command::Skill { action: Some(SkillAction::Install { dir }) } => skill::install(&env, dir.as_deref()),
         Command::Archive { profile, yes } => commands::archive(&env, &profile, yes),
+        Command::Rotate { profile, finish, cancel, yes } => commands::rotate(&env, &profile, finish, cancel, yes),
         Command::Restore { profile } => commands::restore(&env, &profile),
         Command::Delete { profile, yes } => commands::delete(&env, &profile, yes),
     }

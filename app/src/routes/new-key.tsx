@@ -72,6 +72,7 @@ export function NewKeyPage({ existingKey }: { existingKey?: string }) {
         git: null,
         folders: [],
         archived: false,
+        next_key: null,
         hosts: [],
       },
       key:

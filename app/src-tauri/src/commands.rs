@@ -10,7 +10,7 @@ use keybund_core::archive::ArchiveResult;
 use keybund_core::doctor::{self, Fix, Report};
 use keybund_core::keygen::ImportCandidate;
 use keybund_core::model::Profile;
-use keybund_core::probe::{self, ProbeResult};
+use keybund_core::probe::ProbeResult;
 use keybund_core::remotes::{HttpsRepo, RepoRemote};
 use keybund_core::which::{self, WhichResult};
 use keybund_core::{history, store, Env};
@@ -109,8 +109,13 @@ pub async fn set_default_profile(state: State<'_, AppState>, id: Option<String>)
 }
 
 #[tauri::command]
-pub fn copy_public_key<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, id: String) -> CmdResult<String> {
-    let key = api::public_key(&state.env, &id)?;
+pub fn copy_public_key<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    id: String,
+    next: Option<bool>,
+) -> CmdResult<String> {
+    let key = api::public_key(&state.env, &id, next.unwrap_or(false))?;
     app.clipboard().write_text(key.clone()).map_err(|e| CmdError::other(e.to_string()))?;
     Ok(key)
 }
@@ -166,34 +171,17 @@ pub async fn trust_host_key(
     blocking(move || api::trust_host_key(&env, &id, host.as_deref(), &fingerprints)).await
 }
 
-/// Tests the connection to `host` (alias or hostname) or the profile's first host.
+/// Tests the connection to `host` (alias or hostname) or the profile's first host; `next` with the
+/// key that is about to replace the current one.
 #[tauri::command]
-pub async fn test_connection(state: State<'_, AppState>, id: String, host: Option<String>) -> CmdResult<ProbeResult> {
+pub async fn test_connection(
+    state: State<'_, AppState>,
+    id: String,
+    host: Option<String>,
+    next: Option<bool>,
+) -> CmdResult<ProbeResult> {
     let env = state.env.clone();
-    blocking(move || {
-        let config = store::load(&env)?;
-        let profile = config.profile(&id)?;
-        match host {
-            Some(name) => {
-                let h = profile
-                    .hosts
-                    .iter()
-                    .find(|h| h.target_name() == name || h.hostname == name)
-                    .ok_or_else(|| CmdError::no_such_host(&id, &name))?;
-                let result = probe::probe_detached(&env, profile, h)?;
-                // Remembered per host (its row) and summed up per key (sidebar, start page).
-                history::record(&env, &id, h.target_name(), &result)?;
-                Ok(result)
-            }
-            None => {
-                let h = profile.hosts.first().ok_or_else(|| keybund_core::Error::NoHost(profile.id.clone()))?;
-                let result = probe::probe_detached(&env, profile, h)?;
-                history::record(&env, &id, h.target_name(), &result)?;
-                Ok(result)
-            }
-        }
-    })
-    .await
+    blocking(move || api::test_connection(&env, &id, host.as_deref(), next.unwrap_or(false))).await
 }
 
 /// Puts the profile's key on a server (`host` = alias or hostname).
@@ -202,19 +190,28 @@ pub async fn install_key(
     state: State<'_, AppState>,
     id: String,
     host: String,
+    next: Option<bool>,
 ) -> CmdResult<keybund_core::keyinstall::InstallResult> {
     let env = state.env.clone();
-    blocking(move || {
-        let config = store::load(&env)?;
-        let profile = config.profile(&id)?;
-        let server = profile
-            .hosts
-            .iter()
-            .find(|h| h.target_name() == host || h.hostname == host)
-            .ok_or_else(|| CmdError::no_such_host(&id, &host))?;
-        Ok(keybund_core::keyinstall::install_detached(&env, profile, server)?)
-    })
-    .await
+    blocking(move || api::install_key(&env, &id, &host, next.unwrap_or(false))).await
+}
+
+#[tauri::command]
+pub async fn rotate_start(state: State<'_, AppState>, id: String, passphrase: Option<String>) -> CmdResult<()> {
+    let env = state.env.clone();
+    blocking(move || api::rotate_start(&env, &id, passphrase)).await
+}
+
+#[tauri::command]
+pub async fn rotate_cancel(state: State<'_, AppState>, id: String) -> CmdResult<()> {
+    let env = state.env.clone();
+    blocking(move || api::rotate_cancel(&env, &id)).await
+}
+
+#[tauri::command]
+pub async fn rotate_finish(state: State<'_, AppState>, id: String) -> CmdResult<ArchiveResult> {
+    let env = state.env.clone();
+    blocking(move || api::rotate_finish(&env, &id)).await
 }
 
 #[tauri::command]

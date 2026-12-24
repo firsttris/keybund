@@ -15,7 +15,7 @@ export function readExport(state: MockState, path: string): ExportFile {
 export function transferState(state: MockState, p: Profile): TransferState {
   const here = state.profiles.find((x) => x.id === p.id);
   if (!here) return "new";
-  return JSON.stringify(here) === JSON.stringify(p) ? "same" : "different";
+  return JSON.stringify({ ...here, next_key: null }) === JSON.stringify(p) ? "same" : "different";
 }
 
 export function transferImport(state: MockState, file: ExportFile, ids: string[]): Transferred {
@@ -25,7 +25,11 @@ export function transferImport(state: MockState, file: ExportFile, ids: string[]
     return structuredClone(p);
   });
   const profiles = [
-    ...state.profiles.map((p) => chosen.find((c) => c.id === p.id) ?? p),
+    // A key replacement in progress is this computer's business.
+    ...state.profiles.map((p) => {
+      const c = chosen.find((x) => x.id === p.id);
+      return c ? { ...c, next_key: p.next_key } : p;
+    }),
     ...chosen.filter((c) => !state.profiles.some((p) => p.id === c.id)),
   ];
   const fromFile = file.defaultProfile && ids.includes(file.defaultProfile) ? file.defaultProfile : null;

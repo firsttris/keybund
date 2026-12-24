@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::Config;
+use crate::model::{Config, KeyRef};
 use crate::{fsutil, provider, store, Env, Error, Result};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -23,14 +23,9 @@ pub fn archive(env: &Env, config: &mut Config, id: &str) -> Result<ArchiveResult
     if profile.archived {
         return Err(Error::Archived(id.to_string()));
     }
-    let archive_dir = env.ssh_archive_dir();
-    fsutil::ensure_dir(&archive_dir, Some(0o700))?;
-    let src = env.expand(&profile.key.path);
-    let file_name = src.file_name().ok_or_else(|| Error::KeyMissing(profile.key.path.clone()))?;
-    let dst = archive_dir.join(file_name);
-    let dst_pub = with_pub(&dst);
-    if dst.exists() || dst_pub.exists() {
-        return Err(Error::KeyExists(env.contract(&dst)));
+    // Its new key would be left without an entry that knows it.
+    if profile.next_key.is_some() {
+        return Err(Error::RotationRunning(id.to_string()));
     }
     let remove_key_urls: Vec<String> =
         profile.hosts.iter().filter_map(|h| provider::keys_url(h.provider, &h.hostname)).collect();
@@ -56,20 +51,13 @@ pub fn archive(env: &Env, config: &mut Config, id: &str) -> Result<ArchiveResult
         return Ok(ArchiveResult { key_path, remove_key_urls });
     }
 
-    let src_pub = env.expand(&profile.key.pub_path());
-    let known_hosts = env.expand(&crate::render::profile_known_hosts(id));
-    let known_hosts_dst = archive_dir.join(format!("known_hosts-{id}"));
     // Everything that moves, so a failed save can put it back.
-    let moves: Vec<(PathBuf, PathBuf)> =
-        [(src.clone(), dst.clone()), (src_pub.clone(), dst_pub.clone()), (known_hosts, known_hosts_dst)]
-            .into_iter()
-            .filter(|(from, _)| from.exists())
-            .collect();
-    for (from, to) in &moves {
-        std::fs::rename(from, to).map_err(|e| Error::io(from, e))?;
+    let (key_path, mut moves) = moves_into_archive(env, &profile.key)?;
+    let known_hosts = env.expand(&crate::render::profile_known_hosts(id));
+    if known_hosts.exists() {
+        moves.push((known_hosts, env.ssh_archive_dir().join(format!("known_hosts-{id}"))));
     }
-
-    let key_path = env.contract(&dst);
+    move_files(&moves)?;
     let was_default = config.default_profile.as_deref() == Some(id);
     let before = config.clone();
     let profile = config.profile_mut(id)?;
@@ -84,13 +72,7 @@ pub fn archive(env: &Env, config: &mut Config, id: &str) -> Result<ArchiveResult
         return Err(e);
     }
     crate::history::forget(env, id)?;
-    // The agent may still hold the key (AddKeysToAgent); until it is dropped,
-    // plain `ssh host` would keep offering it. Best effort: no agent, no harm.
-    if dst_pub.exists() {
-        let mut cmd = env.command("ssh-add");
-        cmd.arg("-d").arg(&dst_pub).stdin(std::process::Stdio::null());
-        let _ = cmd.output();
-    }
+    drop_from_agent(env, &key_path);
     Ok(ArchiveResult { key_path, remove_key_urls })
 }
 
@@ -131,12 +113,7 @@ pub fn restore(env: &Env, config: &mut Config, id: &str) -> Result<String> {
     for dir in moves.iter().filter_map(|(_, to)| to.parent()) {
         fsutil::ensure_dir(dir, dir.starts_with(env.ssh_dir()).then_some(0o700))?;
     }
-    for (i, (from, to)) in moves.iter().enumerate() {
-        if let Err(e) = std::fs::rename(from, to) {
-            move_back(&moves[..i]);
-            return Err(Error::io(from, e));
-        }
-    }
+    move_files(&moves)?;
     if let Err(e) = store::save(env, &after) {
         move_back(&moves);
         return Err(e);
@@ -172,13 +149,54 @@ pub fn delete(env: &Env, config: &mut Config, id: &str) -> Result<()> {
     Ok(())
 }
 
-fn with_pub(key: &Path) -> PathBuf {
+/// Where the key pair goes in the archive, and the moves of the files that exist. Refuses to
+/// overwrite what is there already.
+pub(crate) fn moves_into_archive(env: &Env, key: &KeyRef) -> Result<(String, Vec<Move>)> {
+    let archive_dir = env.ssh_archive_dir();
+    fsutil::ensure_dir(&archive_dir, Some(0o700))?;
+    let src = env.expand(&key.path);
+    let dst = archive_dir.join(src.file_name().ok_or_else(|| Error::KeyMissing(key.path.clone()))?);
+    let dst_pub = with_pub(&dst);
+    if dst.exists() || dst_pub.exists() {
+        return Err(Error::KeyExists(env.contract(&dst)));
+    }
+    let path = env.contract(&dst);
+    let moves = vec![(with_pub(&src), dst_pub), (src, dst)];
+    Ok((path, moves.into_iter().filter(|(from, _)| from.exists()).collect()))
+}
+
+/// The agent may still hold a key that was archived (AddKeysToAgent); until it is dropped, plain
+/// `ssh host` would keep offering it. Best effort: no agent, no harm.
+pub(crate) fn drop_from_agent(env: &Env, key_path: &str) {
+    let public = with_pub(&env.expand(key_path));
+    if public.exists() {
+        let mut cmd = env.command("ssh-add");
+        cmd.arg("-d").arg(&public).stdin(std::process::Stdio::null());
+        let _ = cmd.output();
+    }
+}
+
+pub(crate) fn with_pub(key: &Path) -> PathBuf {
     let mut path = key.as_os_str().to_os_string();
     path.push(".pub");
     path.into()
 }
 
-fn move_back(moves: &[(PathBuf, PathBuf)]) {
+/// `(from, to)` of a file.
+pub(crate) type Move = (PathBuf, PathBuf);
+
+/// Moves all files or none.
+pub(crate) fn move_files(moves: &[Move]) -> Result<()> {
+    for (i, (from, to)) in moves.iter().enumerate() {
+        if let Err(e) = std::fs::rename(from, to) {
+            move_back(&moves[..i]);
+            return Err(Error::io(from, e));
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn move_back(moves: &[Move]) {
     for (from, to) in moves {
         let _ = std::fs::rename(to, from);
     }

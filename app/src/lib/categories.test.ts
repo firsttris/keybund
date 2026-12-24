@@ -12,6 +12,7 @@ const view = (patch: Partial<ProfileView["profile"]>, isDefault = false): Profil
       git: null,
       folders: [],
       archived: false,
+      next_key: null,
       hosts: [],
       ...patch,
     },

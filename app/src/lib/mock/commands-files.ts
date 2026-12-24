@@ -123,7 +123,7 @@ export const filesCommands: Commands = {
     state.exports.set(
       String(args.path),
       structuredClone({
-        profiles: state.profiles,
+        profiles: state.profiles.map((p) => ({ ...p, next_key: null })),
         defaultProfile: state.defaultProfile,
         settings: state.settings,
       }),

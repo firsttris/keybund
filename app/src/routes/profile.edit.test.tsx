@@ -25,6 +25,7 @@ const emptyKey: Profile = {
   git: null,
   folders: [],
   archived: false,
+  next_key: null,
   hosts: [],
 };
 

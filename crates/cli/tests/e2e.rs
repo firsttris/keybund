@@ -289,6 +289,27 @@ fn a_server_from_first_contact_to_git_over_ssh() {
     sb.cmd().args(["which", "nas"]).assert().success().stdout(
         predicate::str::contains("nas_ed25519").and(predicate::str::contains(format!("{me}@127.0.0.1:{port}"))),
     );
+
+    // 10. The key is replaced: the old one logs in and adds the new one, then the switch.
+    sb.cmd().args(["install-key", "nas"]).assert().success();
+    fs::remove_file(sb.path(".ssh/id_ed25519")).unwrap();
+    sb.cmd()
+        .args(["rotate", "nas"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("nas: Login successful").and(predicate::str::contains("works everywhere")));
+    assert!(sb.ssh_g("nas").contains("/nas_ed25519\n"), "the old key stays in use until the switch");
+    sb.cmd().args(["rotate", "nas", "--finish"]).assert().success();
+    assert!(sb.path(".ssh/archive/nas_ed25519").exists());
+    // Without the old line on the server only the new key can be the one that logs in.
+    let new_only: String = fs::read_to_string(&authorized)
+        .unwrap()
+        .lines()
+        .filter(|l| *l != nas_pub.trim())
+        .map(|l| format!("{l}\n"))
+        .collect();
+    fs::write(&authorized, new_only).unwrap();
+    sb.cmd().args(["test", "nas"]).assert().success();
 }
 
 /// The app and the CLI, or a setup script and the user, writing at the same

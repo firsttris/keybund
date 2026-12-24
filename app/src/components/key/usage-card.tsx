@@ -139,7 +139,7 @@ export function UsageCard({ view }: { view: ProfileView }) {
                 profile={profile}
                 host={h}
                 addKeyUrl={view.add_key_urls.find((l) => l.host === h.hostname)?.url ?? null}
-                lastTest={lastTestOf(view, h)}
+                lastTest={lastTestOf(view.host_tests, h)}
                 onEdit={() => edit(h)}
                 onRemove={() => removeHost(h)}
               />
@@ -153,7 +153,7 @@ export function UsageCard({ view }: { view: ProfileView }) {
                 key={`s-${h.alias ?? h.hostname}`}
                 profile={profile}
                 host={h}
-                lastTest={lastTestOf(view, h)}
+                lastTest={lastTestOf(view.host_tests, h)}
                 onEdit={() => edit(h)}
                 onRemove={() => removeHost(h)}
               />

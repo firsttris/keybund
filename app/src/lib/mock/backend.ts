@@ -10,6 +10,7 @@ import { connectionsCommands } from "./commands-connections";
 import { filesCommands } from "./commands-files";
 import { profilesCommands } from "./commands-profiles";
 import { remotesCommands } from "./remotes";
+import { rotateCommands } from "./rotate";
 import { type Args, MockError, type MockState, msg, seedState } from "./state";
 
 export { renderProfileGitconfig, sshPatterns } from "./render";
@@ -35,6 +36,7 @@ const commands: Commands = {
   ...connectionsCommands,
   ...filesCommands,
   ...remotesCommands,
+  ...rotateCommands,
   ...pluginCommands,
 };
 

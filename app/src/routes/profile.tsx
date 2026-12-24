@@ -7,6 +7,7 @@ import { DangerCard } from "@/components/key/danger-card";
 import { GeneratedConfig } from "@/components/key/generated-config";
 import { GitCard, GlobalIdentityCard } from "@/components/key/git-card";
 import { KeyCard } from "@/components/key/key-card";
+import { RotationCard } from "@/components/key/rotation-card";
 import { UsageCard } from "@/components/key/usage-card";
 import { EditButton } from "@/components/key/usage-row";
 import { KeyNameForm } from "@/components/key-name-form";
@@ -45,12 +46,15 @@ function KeyDetail({ view }: { view: ProfileView }) {
   const usesGit = profile.folders.length > 0 || view.is_default || gitAccounts(profile).length > 0;
 
   const onCopy = () =>
-    copy.mutate(profile.id, {
-      onSuccess: () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1600);
+    copy.mutate(
+      { id: profile.id },
+      {
+        onSuccess: () => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1600);
+        },
       },
-    });
+    );
 
   return (
     <>
@@ -95,6 +99,7 @@ function KeyDetail({ view }: { view: ProfileView }) {
         </TabsList>
         <TabsContent value="overview">
           <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-4 max-[640px]:grid-cols-1">
+            <RotationCard view={view} />
             <UsageCard view={view} />
             <KeyCard view={view} onCopy={onCopy} />
             {/* A stored identity stays visible (and clearable) even without folders. */}

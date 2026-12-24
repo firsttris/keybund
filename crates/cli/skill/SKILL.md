@@ -77,6 +77,13 @@ keybund doctor
 
 `keybund doctor --fix` applies the safe fixes. It writes to `~/.ssh`, so say what it found first.
 
+Replace a key (new key, added everywhere, tested; exit code 1 = still missing somewhere, run it again):
+
+```sh
+keybund rotate acme
+keybund rotate acme --finish
+```
+
 Git asks for a user name although the key is set up – the remote is `https://`. List and switch such
 remotes in the key's folders:
 

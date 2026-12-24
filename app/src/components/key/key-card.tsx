@@ -1,4 +1,5 @@
 import { Copy, KeyRound } from "lucide-react";
+import { RotateStart } from "@/components/key/rotate-start";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -87,6 +88,7 @@ export function KeyCard({ view, onCopy }: { view: ProfileView; onCopy: () => voi
           </dl>
         </div>
       </details>
+      {!archived && !view.rotation && <RotateStart id={view.profile.id} />}
     </Card>
   );
 }

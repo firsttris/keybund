@@ -12,12 +12,12 @@ import type {
   Settings,
 } from "../bindings";
 import { slugify } from "../utils";
-import { type Commands, type Context, forgetChangedHosts, openUrl, sleep } from "./command";
+import { type Commands, type Context, forgetChangedHosts, openUrl, removeKeyUrls, sleep } from "./command";
 import { applyConfigs, includeIfBlocks, planFor, renderProfileGitconfig, sshHostBlocks } from "./render";
 import { proposals } from "./ssh-config";
-import { ADD_KEY_URL, MockError, msg, profile } from "./state";
+import { MockError, msg, profile } from "./state";
 import { normalizeDir, normalized, normalizeFolder, validate, withNewProject } from "./validate";
-import { find, keyInfo, view } from "./views";
+import { find, keyInfo, nextProfile, view } from "./views";
 
 async function addHost({ state, args }: Context, cmd: "preview_add_host" | "add_host") {
   if (cmd === "add_host") await sleep(state.latency);
@@ -129,9 +129,10 @@ export const profilesCommands: Commands = {
     return null;
   },
   copy_public_key: ({ state, args }) => {
-    const key = keyInfo(state, find(state, String(args.id)).key.path).public_key;
-    if (!key)
-      throw new MockError("key_missing", msg("error_keyMissing", { path: find(state, String(args.id)).key.path }));
+    const found = find(state, String(args.id));
+    const { path } = (args.next ? nextProfile(found) : found).key;
+    const key = keyInfo(state, path).public_key;
+    if (!key) throw new MockError("key_missing", msg("error_keyMissing", { path }));
     state.clipboard = key;
     return key;
   },
@@ -140,6 +141,7 @@ export const profilesCommands: Commands = {
   archive_profile: ({ state, args }) => {
     const p = find(state, String(args.id));
     if (p.archived) throw new MockError("archived", msg("error_archived", { id: p.id }));
+    if (p.next_key) throw new MockError("rotation_running", msg("error_rotationRunning", { id: p.id }));
     const file = p.key.path.split("/").pop()!;
     const newPath = `~/.ssh/archive/${file}`;
     // Another active key entry uses the same file: it stays where it is.
@@ -161,13 +163,7 @@ export const profilesCommands: Commands = {
     applyConfigs(state);
     const result: ArchiveResult = {
       key_path: p.key.path,
-      remove_key_urls: p.hosts.flatMap((h) =>
-        h.provider === "github"
-          ? [`https://${h.hostname}/settings/keys`]
-          : ADD_KEY_URL[h.provider]
-            ? [ADD_KEY_URL[h.provider]!(h.hostname)]
-            : [],
-      ),
+      remove_key_urls: removeKeyUrls(p),
     };
     return result;
   },

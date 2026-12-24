@@ -69,6 +69,7 @@ used.)
 | `key` | table | `path` of the **private** key (`~` allowed), optional `comment`. The public key is expected at `<path>.pub`. |
 | `git` | table, optional | Identity for commits in this key's folders: `name`, `email` (each may be empty: then the value from `~/.gitconfig` applies) and `sign` (sign commits with this key; needs an `email`). |
 | `folders` | array of strings | Git folders. Every repository in or below one of them uses this key. Stored normalised: below `~` with `~/`, symlinks resolved, with a trailing `/`. |
+| `next_key` | table, optional | `path` and `comment` of the key that is about to replace `key` (`keybund rotate`); nothing uses it yet. |
 | `archived` | bool | Archived keys stay in the file but generate nothing. |
 | `[[profile.host]]` | array of tables | Git accounts and servers, see below. |
 

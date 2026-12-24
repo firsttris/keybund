@@ -144,6 +144,17 @@ are not sure which folder a repository belongs to.
 
 ![Clone helper: the repository URL, the keys that fit and the target folder](screenshot-clone.png)
 
+## Replacing an old or leaked key
+
+On the key's page choose **Replace key …** (or run `keybund rotate client-a`). Keybund creates a new key
+and shows where it has to go: it adds it to your servers with one click, and copies it and opens the page
+for GitHub, GitLab and Bitbucket. Everything keeps using the old key meanwhile. Once the tests are green,
+**Switch over** rewrites the configuration and archives the old key. Then remove the old key at the
+provider and its line in `~/.ssh/authorized_keys` on your servers – if it leaked, do that first.
+
+If you sign commits, add the new key as a signing key too. `git log --show-signature` on this computer
+checks against the current key, so commits signed with the old one show as signed by an unknown key.
+
 ## When a client project ends
 
 On the key's page, **Archive** moves the key pair to `~/.ssh/archive/`, removes its Git

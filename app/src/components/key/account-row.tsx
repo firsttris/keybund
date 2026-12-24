@@ -34,7 +34,7 @@ export function AccountRow({
   const signs = host.provider === "github" && !!profile.git?.sign;
   const addKey = async () => {
     // Without the pubkey in the clipboard there is nothing to paste (the toast says why).
-    const copied = await copy.mutateAsync(profile.id).then(
+    const copied = await copy.mutateAsync({ id: profile.id }).then(
       () => true,
       () => false,
     );

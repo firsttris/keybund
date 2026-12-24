@@ -76,7 +76,13 @@ button to add the key, or the hint that a different key was accepted (“Logged 
 ### The key
 
 The public key, the fingerprint and the file, plus badges: **Loaded in the agent** (no passphrase
-prompt), **Key file missing** or **Older than 2 years – rotate**.
+prompt), **Key file missing** or **Older than 2 years – replace**.
+
+**Replace key …** creates a new key next to the old one. A card lists every account and server where the
+new key has to go: **Copy and open page** for GitHub, GitLab and Bitbucket, **Add to server** for servers
+(the old key logs in for that), and a test with the new key. The old key stays in use until **Switch
+over**, which moves it to the archive; you can take days for it. **Cancel replacement** deletes the new
+key again.
 
 ### Git identity and signing
 

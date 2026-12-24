@@ -21,7 +21,7 @@ export const commands = {
 	setDefaultProfile: (id: string | null, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("set_default_profile", { id }, options)),
 	previewAddHost: (id: string, host: HostEntry_Deserialize, options?: InvokeOptions) => typedError<Plan, CmdError>(__TAURI_INVOKE("preview_add_host", { id, host }, options)),
 	addHost: (id: string, host: HostEntry_Deserialize, options?: InvokeOptions) => typedError<ProfileView_Serialize, CmdError>(__TAURI_INVOKE("add_host", { id, host }, options)),
-	copyPublicKey: (id: string, options?: InvokeOptions) => typedError<string, CmdError>(__TAURI_INVOKE("copy_public_key", { id }, options)),
+	copyPublicKey: (id: string, next: boolean | null, options?: InvokeOptions) => typedError<string, CmdError>(__TAURI_INVOKE("copy_public_key", { id, next }, options)),
 	/** Opens an https link in the browser, also from a toolbox or an AppImage. */
 	openUrl: (url: string, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("open_url", { url }, options)),
 	/** Opens a server (`host` = alias or hostname) in the terminal or the file manager. */
@@ -30,10 +30,13 @@ export const commands = {
 	hostKeyCheck: (id: string, host: string | null, options?: InvokeOptions) => typedError<HostKeyCheck, CmdError>(__TAURI_INVOKE("host_key_check", { id, host }, options)),
 	/** Stores the host keys whose fingerprints the user confirmed. */
 	trustHostKey: (id: string, host: string | null, fingerprints: string[], options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("trust_host_key", { id, host, fingerprints }, options)),
-	/** Tests the connection to `host` (alias or hostname) or the profile's first host. */
-	testConnection: (id: string, host: string | null, options?: InvokeOptions) => typedError<ProbeResult_Serialize, CmdError>(__TAURI_INVOKE("test_connection", { id, host }, options)),
+	/**
+	 * Tests the connection to `host` (alias or hostname) or the profile's first host; `next` with the
+	 * key that is about to replace the current one.
+	 */
+	testConnection: (id: string, host: string | null, next: boolean | null, options?: InvokeOptions) => typedError<ProbeResult_Serialize, CmdError>(__TAURI_INVOKE("test_connection", { id, host, next }, options)),
 	/** Puts the profile's key on a server (`host` = alias or hostname). */
-	installKey: (id: string, host: string, options?: InvokeOptions) => typedError<InstallResult, CmdError>(__TAURI_INVOKE("install_key", { id, host }, options)),
+	installKey: (id: string, host: string, next: boolean | null, options?: InvokeOptions) => typedError<InstallResult, CmdError>(__TAURI_INVOKE("install_key", { id, host, next }, options)),
 	lastTest: (id: string, options?: InvokeOptions) => typedError<LastTest_Serialize | null, CmdError>(__TAURI_INVOKE("last_test", { id }, options)),
 	planChanges: (options?: InvokeOptions) => typedError<Plan, CmdError>(__TAURI_INVOKE("plan_changes", undefined, options)),
 	applyChanges: (expectedDiffs: string[], options?: InvokeOptions) => typedError<ApplyReport, CmdError>(__TAURI_INVOKE("apply_changes", { expectedDiffs }, options)),
@@ -46,6 +49,9 @@ export const commands = {
 	httpsRepos: (id: string, options?: InvokeOptions) => typedError<HttpsRepo[], CmdError>(__TAURI_INVOKE("https_repos", { id }, options)),
 	switchToSsh: (id: string, repos: RepoRemote[], options?: InvokeOptions) => typedError<HttpsRepo[], CmdError>(__TAURI_INVOKE("switch_to_ssh", { id, repos }, options)),
 	archiveProfile: (id: string, options?: InvokeOptions) => typedError<ArchiveResult, CmdError>(__TAURI_INVOKE("archive_profile", { id }, options)),
+	rotateStart: (id: string, passphrase: string | null, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("rotate_start", { id, passphrase }, options)),
+	rotateCancel: (id: string, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("rotate_cancel", { id }, options)),
+	rotateFinish: (id: string, options?: InvokeOptions) => typedError<ArchiveResult, CmdError>(__TAURI_INVOKE("rotate_finish", { id }, options)),
 	restoreProfile: (id: string, options?: InvokeOptions) => typedError<string, CmdError>(__TAURI_INVOKE("restore_profile", { id }, options)),
 	deleteProfile: (id: string, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("delete_profile", { id }, options)),
 	generatedConfig: (id: string, options?: InvokeOptions) => typedError<GeneratedFile[], CmdError>(__TAURI_INVOKE("generated_config", { id }, options)),
@@ -627,6 +633,8 @@ export type ProfileView_Deserialize = {
 	last_test?: LastTest_Deserialize | null,
 	/**  The last test of each host, in host order (hosts never tested are missing). */
 	host_tests: LastTest_Deserialize[],
+	/**  The key that is about to replace this one. */
+	rotation?: Rotation_Deserialize | null,
 	/**  The key is loaded in ssh-agent (`None`: no agent running). */
 	in_agent?: boolean | null,
 };
@@ -640,6 +648,8 @@ export type ProfileView_Serialize = {
 	last_test: LastTest_Serialize | null,
 	/**  The last test of each host, in host order (hosts never tested are missing). */
 	host_tests: LastTest_Serialize[],
+	/**  The key that is about to replace this one. */
+	rotation: Rotation_Serialize | null,
 	/**  The key is loaded in ssh-agent (`None`: no agent running). */
 	in_agent: boolean | null,
 };
@@ -651,6 +661,8 @@ export type Profile_Deserialize = {
 	/**  Color name for the UI (e.g. `emerald`, `blue`, `violet`). */
 	color?: string | null,
 	key: KeyRef_Deserialize,
+	/**  The key that is about to replace `key` ([`crate::rotate`]); nothing uses it yet. */
+	next_key?: KeyRef_Deserialize | null,
 	git?: GitIdentity | null,
 	/**  Project folders, normalized with a trailing `/`. */
 	folders: string[],
@@ -665,6 +677,8 @@ export type Profile_Serialize = {
 	/**  Color name for the UI (e.g. `emerald`, `blue`, `violet`). */
 	color: string | null,
 	key: KeyRef_Serialize,
+	/**  The key that is about to replace `key` ([`crate::rotate`]); nothing uses it yet. */
+	next_key: KeyRef_Serialize | null,
 	git: GitIdentity | null,
 	/**  Project folders, normalized with a trailing `/`. */
 	folders: string[],
@@ -724,6 +738,23 @@ export type Report_Deserialize = {
 
 export type Report_Serialize = {
 	checks: Check_Serialize[],
+};
+
+/**  The new key of a running rotation and how far it got. */
+export type Rotation = Rotation_Serialize | Rotation_Deserialize;
+
+/**  The new key of a running rotation and how far it got. */
+export type Rotation_Deserialize = {
+	key: KeyInfo_Deserialize,
+	/**  Tests with the new key, in host order (hosts not tested yet are missing). */
+	host_tests: LastTest_Deserialize[],
+};
+
+/**  The new key of a running rotation and how far it got. */
+export type Rotation_Serialize = {
+	key: KeyInfo_Serialize,
+	/**  Tests with the new key, in host order (hosts not tested yet are missing). */
+	host_tests: LastTest_Serialize[],
 };
 
 /**  User preferences (`[settings]` in `profiles.toml`). */

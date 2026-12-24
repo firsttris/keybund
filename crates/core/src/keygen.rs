@@ -215,7 +215,11 @@ pub fn scan(env: &Env, config: &Config) -> Result<Vec<ImportCandidate>> {
         if info.fingerprint.is_none() {
             continue;
         }
-        let used_by = config.profiles.iter().find(|p| env.expand(&p.key.path) == private).map(|p| p.id.clone());
+        let used_by = config
+            .profiles
+            .iter()
+            .find(|p| std::iter::once(&p.key).chain(&p.next_key).any(|k| env.expand(&k.path) == private))
+            .map(|p| p.id.clone());
         out.push(ImportCandidate { key: info, used_by });
     }
     out.sort_by(|a, b| a.key.path.cmp(&b.key.path));

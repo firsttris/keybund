@@ -1,5 +1,5 @@
 import type { Profile } from "../bindings";
-import { type Args, MockError, type MockState, msg } from "./state";
+import { ADD_KEY_URL, type Args, MockError, type MockState, msg } from "./state";
 
 /** What a mocked Tauri command gets: the state it reads and changes, and its arguments. */
 export interface Context {
@@ -22,8 +22,20 @@ export function forgetChangedHosts(state: MockState, before: Profile, after: Pro
         x.port === h.port &&
         x.provider === h.provider,
     );
-    if (!kept) state.lastTests.delete(`${after.id}/${h.alias ?? h.hostname}`);
+    if (kept) continue;
+    for (const id of [after.id, `${after.id}+next`]) state.lastTests.delete(`${id}/${h.alias ?? h.hostname}`);
   }
+}
+
+/** `provider::keys_url`: where the provider lists the keys of an account. */
+export function removeKeyUrls(p: Profile): string[] {
+  return p.hosts.flatMap((h) =>
+    h.provider === "github"
+      ? [`https://${h.hostname}/settings/keys`]
+      : ADD_KEY_URL[h.provider]
+        ? [ADD_KEY_URL[h.provider]!(h.hostname)]
+        : [],
+  );
 }
 
 export function openUrl(state: MockState, url: string) {

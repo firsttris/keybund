@@ -1,4 +1,4 @@
-import type { HostEntry, KeyInfo, LastTest, Profile, ProfileView } from "../bindings";
+import type { HostEntry, KeyInfo, LastTest, Profile, ProfileView, Rotation } from "../bindings";
 import { ADD_KEY_URL, fakeKey, MockError, type MockState, msg } from "./state";
 
 // --- views -----------------------------------------------------------------
@@ -77,6 +77,17 @@ export function testSummary(state: MockState, p: Profile): LastTest | null {
   return latest(tests.filter((t) => !t.success)) ?? latest(tests) ?? state.lastTests.get(p.id) ?? null;
 }
 
+/** `rotate::next_profile`: the same uses with the new key, results kept apart. */
+export function nextProfile(p: Profile): Profile {
+  if (!p.next_key) throw new MockError("no_rotation", msg("error_noRotation", { id: p.id }));
+  return { ...p, id: `${p.id}+next`, key: p.next_key, next_key: null };
+}
+
+function rotation(state: MockState, p: Profile): Rotation | null {
+  if (!p.next_key) return null;
+  return { key: keyInfo(state, p.next_key.path), host_tests: hostTests(state, nextProfile(p)) };
+}
+
 export function view(state: MockState, p: Profile): ProfileView {
   return {
     profile: structuredClone(p),
@@ -88,6 +99,7 @@ export function view(state: MockState, p: Profile): ProfileView {
     }),
     last_test: testSummary(state, p),
     host_tests: hostTests(state, p),
+    rotation: rotation(state, p),
     in_agent: state.agentKeys ? state.agentKeys.includes(p.key.path) : null,
   };
 }

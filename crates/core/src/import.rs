@@ -306,6 +306,7 @@ pub fn proposals(env: &Env, config: &Config, ssh_config: &str) -> Vec<ImportProp
                 git: None,
                 folders: Vec::new(),
                 archived: false,
+                next_key: None,
                 hosts,
             },
             make_default,

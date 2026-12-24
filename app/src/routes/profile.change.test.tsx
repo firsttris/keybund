@@ -168,7 +168,7 @@ it("an archived key shows its uses as history", async () => {
   expect(card).toHaveTextContent("Dafür war der Key da, bevor du ihn archiviert hast.");
   expect(card).toHaveTextContent("~/dev/altprojekt/");
   expect(card).not.toHaveTextContent("nutzen diesen Key");
-  expect(screen.queryByText(/rotieren/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Key austauschen …" })).not.toBeInTheDocument();
 });
 
 it("switches repositories in the key's folder from HTTPS to SSH", async () => {

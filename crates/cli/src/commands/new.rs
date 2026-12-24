@@ -219,6 +219,7 @@ pub fn new(env: &Env, args: NewArgs) -> Result<ExitCode> {
         git,
         folders,
         archived: false,
+        next_key: None,
         hosts: vec![host.clone()],
     };
     config.profiles.push(profile.clone());

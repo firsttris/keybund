@@ -26,6 +26,7 @@ keybund default <KEY> | --unset            set or remove the default key
 keybund config [NAME] [VALUE]              show or change settings
 keybund skill [install] [--dir DIR]        instructions for AI agents
 keybund archive <KEY> [--yes]              move a key to ~/.ssh/archive, remove its configuration
+keybund rotate <KEY> [--finish|--cancel]   replace a key: new key, add it everywhere, test, switch
 keybund restore <KEY>                      bring an archived key back
 keybund delete <KEY> [--yes]               delete an archived key for good
 keybund uninstall [--restore-backups] [--purge] [--yes]   remove everything Keybund wrote
@@ -136,6 +137,16 @@ so ssh chooses on its own there again. The doctor warns if a default key would o
 Moves the key pair to `~/.ssh/archive/`, removes the key's Git folders and `Host` blocks from the
 generated files, moves its known_hosts file along and prints the pages where you should remove the
 key at the provider. A key file that another active key still uses stays where it is.
+
+### `keybund rotate <KEY> [--finish [--yes] | --cancel]`
+
+Replaces a key without locking you out. The first run creates the new key (with a passphrase if you
+like; without a terminal `KEYBUND_PASSPHRASE`); every run tests it on all hosts of the key, adds it to
+servers that do not know it yet – the old key logs in – and prints the page for GitHub, GitLab and
+Bitbucket. Exit code 1 means it is still missing somewhere: add it and run the command again. The old key
+stays in use until `--finish`, which switches the configuration and moves the old key to
+`~/.ssh/archive/`; if the new key does not work everywhere yet, it asks first (`--yes` without a terminal).
+`--cancel` deletes the new key.
 
 ### `keybund restore <KEY>` / `keybund delete <KEY> [--yes]`
 
