@@ -76,6 +76,9 @@ export interface MockState {
   defaultProfile: string | null;
   profiles: Profile[];
   /** Key paths that exist, with their age in days. */
+  /** The newest release, as the tags on GitHub would say. */
+  newestVersion: string | null;
+  updateChecks: number;
   keys: Map<string, { ageDays: number; comment: string; passphrase?: string }>;
   /** Rendered file contents as last applied. */
   applied: Map<string, string>;
@@ -171,6 +174,7 @@ function demoExport(profiles: Profile[]): ExportFile {
       projects_dir: "~/work",
       keys_dir: "~/.ssh",
       absolute_ssh_include: false,
+      check_updates: false,
       known_hosts_per_profile: true,
     },
   };
@@ -245,6 +249,8 @@ export function seedState(): MockState {
     ]),
     doctorIncludeOnTop: false,
     openedUrls: [],
+    newestVersion: null,
+    updateChecks: 0,
     openedServers: [],
     exports: new Map([[EXPORT_FILE, demoExport(profiles)]]),
     dialogFile: EXPORT_FILE,
@@ -279,7 +285,13 @@ export function seedState(): MockState {
     agentKeys: ["~/.ssh/privat_ed25519", "~/.ssh/acme_ed25519"],
     lastApplied: Date.now() - 3 * 3_600_000,
     globalIdentity: { name: "Tristan Teufel", email: "tristanteufel@example.org" },
-    settings: { projects_dir: "~/dev", keys_dir: "~/.ssh", absolute_ssh_include: false, known_hosts_per_profile: true },
+    settings: {
+      projects_dir: "~/dev",
+      keys_dir: "~/.ssh",
+      absolute_ssh_include: false,
+      check_updates: false,
+      known_hosts_per_profile: true,
+    },
     unreachable: [],
     configError: null,
     hostKeyError: null,

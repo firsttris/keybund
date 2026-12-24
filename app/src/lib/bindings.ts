@@ -50,6 +50,7 @@ export const commands = {
 	switchToSsh: (id: string, repos: RepoRemote[], options?: InvokeOptions) => typedError<HttpsRepo[], CmdError>(__TAURI_INVOKE("switch_to_ssh", { id, repos }, options)),
 	archiveProfile: (id: string, options?: InvokeOptions) => typedError<ArchiveResult, CmdError>(__TAURI_INVOKE("archive_profile", { id }, options)),
 	changePassphrase: (id: string, old: string, _new: string, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("change_passphrase", { id, old, new: _new }, options)),
+	checkUpdate: (options?: InvokeOptions) => typedError<string | null, CmdError>(__TAURI_INVOKE("check_update", undefined, options)),
 	rotateStart: (id: string, passphrase: string | null, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("rotate_start", { id, passphrase }, options)),
 	rotateCancel: (id: string, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("rotate_cancel", { id }, options)),
 	rotateFinish: (id: string, options?: InvokeOptions) => typedError<ArchiveResult, CmdError>(__TAURI_INVOKE("rotate_finish", { id }, options)),
@@ -780,6 +781,8 @@ export type Settings = {
 	 *  not expand `~` there and would not see Keybund's Host blocks.
 	 */
 	absolute_ssh_include: boolean,
+	/**  Look for a new version when the app starts. Off: Keybund makes no connection of its own accord. */
+	check_updates: boolean,
 	/**
 	 *  Keep the host keys of each profile's servers in its own known_hosts
 	 *  file (removed with the profile).

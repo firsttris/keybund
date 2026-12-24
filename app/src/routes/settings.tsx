@@ -14,12 +14,18 @@ import { Switch } from "@/components/ui/switch";
 import { errorMessage } from "@/lib/api";
 import type { Settings } from "@/lib/bindings";
 import { LANGS, type Lang, setLang, storedLang, systemLang } from "@/lib/i18n";
-import { openExternal } from "@/lib/open";
-import { toastSaved, usePaths, useProfiles, useSetDefault, useSettings, useUpdateSettings } from "@/lib/queries";
+import { openExternal, REPO_URL } from "@/lib/open";
+import {
+  toastSaved,
+  useNewVersion,
+  usePaths,
+  useProfiles,
+  useSetDefault,
+  useSettings,
+  useUpdateSettings,
+} from "@/lib/queries";
 import { setTheme, storedTheme, systemTheme, type Theme } from "@/lib/theme";
 import { m } from "@/paraglide/messages";
-
-const REPO_URL = "https://github.com/firsttris/keybund";
 
 export function SettingsPage() {
   const profiles = useProfiles();
@@ -88,6 +94,7 @@ export function SettingsPage() {
               teufel-it.de
             </button>
           </p>
+          <UpdateSwitch />
         </Card>
 
         <details className="group col-span-full">
@@ -129,6 +136,30 @@ export function SettingsPage() {
         </details>
       </div>
     </>
+  );
+}
+
+/** Off by default: it is the only connection Keybund would make by itself. */
+function UpdateSwitch() {
+  const settings = useSettings();
+  const update = useUpdateSettings();
+  const newVersion = useNewVersion();
+  if (!settings.data) return null;
+  return (
+    <label className="flex items-start justify-between gap-4">
+      <span className="flex flex-col gap-0.5">
+        <span className="text-[13px] font-medium">{m.settings_updates()}</span>
+        <span className="text-xs text-muted-foreground">
+          {newVersion ? m.home_newVersion({ version: newVersion }) : m.settings_updatesHint()}
+        </span>
+      </span>
+      <Switch
+        aria-label={m.settings_updates()}
+        checked={settings.data.check_updates}
+        disabled={update.isPending}
+        onCheckedChange={(v) => update.mutate({ check_updates: v }, { onError: (e) => toast.error(errorMessage(e)) })}
+      />
+    </label>
   );
 }
 

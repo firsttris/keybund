@@ -105,6 +105,10 @@ ones you trigger, made by OpenSSH and Git: a connection test, adding a key to a 
 (`ssh`), fetching host keys (`ssh-keyscan`) and cloning (`git`). “Add key” for GitHub, GitLab
 and Bitbucket opens a page in your browser – Keybund needs no token and no login there.
 
+One exception, **off by default**: with **Settings → About Keybund → Tell me about new versions** the app
+asks GitHub once a day for the public list of releases (`git ls-remote`, without a login and without your
+keys). It downloads and installs nothing.
+
 ## Environment variables that switch Keybund off
 
 - **`GIT_SSH_COMMAND`** overrides every `core.sshCommand`, so Git would ignore the folder rules.

@@ -9,7 +9,8 @@ import { errorMessage } from "@/lib/api";
 import type { ProfilesView, ProfileView } from "@/lib/bindings";
 import { activeKeys, gitAccounts, servers, usageParts } from "@/lib/categories";
 import { rich, t } from "@/lib/i18n";
-import { useDoctor, useProfiles } from "@/lib/queries";
+import { openExternal, REPO_URL } from "@/lib/open";
+import { useDoctor, useNewVersion, useProfiles } from "@/lib/queries";
 import { useTestAll } from "@/lib/test-all";
 import { cn, formatRelative, providerLabel } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -87,6 +88,7 @@ const linkClass = "shrink-0 text-[13px] font-medium text-foreground";
 /** What needs attention right now – or a calm "all good". */
 function Todo({ data }: { data: ProfilesView }) {
   const doctor = useDoctor();
+  const newVersion = useNewVersion();
   // Only claim "all good" once the doctor has answered.
   if (doctor.isPending) return null;
   const keys = activeKeys(data.profiles);
@@ -130,6 +132,18 @@ function Todo({ data }: { data: ProfilesView }) {
         <Link to="/doctor" className={linkClass}>
           {m.home_toDoctor()}
         </Link>
+      ),
+    });
+  }
+  if (newVersion) {
+    items.push({
+      id: "update",
+      tone: "info",
+      text: m.home_newVersion({ version: newVersion }),
+      link: (
+        <button type="button" className={linkClass} onClick={() => openExternal(`${REPO_URL}/releases/latest`)}>
+          {m.home_download()}
+        </button>
       ),
     });
   }

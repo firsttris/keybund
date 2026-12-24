@@ -113,6 +113,8 @@ pub struct Settings {
     /// `~`: libssh before 0.10.2 (Dolphin/KIO on older distributions) does
     /// not expand `~` there and would not see Keybund's Host blocks.
     pub absolute_ssh_include: bool,
+    /// Look for a new version when the app starts. Off: Keybund makes no connection of its own accord.
+    pub check_updates: bool,
     /// Keep the host keys of each profile's servers in its own known_hosts
     /// file (removed with the profile).
     pub known_hosts_per_profile: bool,
@@ -124,6 +126,7 @@ impl Default for Settings {
             projects_dir: "~/dev".into(),
             keys_dir: "~/.ssh".into(),
             absolute_ssh_include: false,
+            check_updates: false,
             known_hosts_per_profile: true,
         }
     }

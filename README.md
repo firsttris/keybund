@@ -216,8 +216,8 @@ so a passphrase is typed once per session.
 <details>
 <summary><b>Does it upload my keys or need a GitHub token?</b></summary>
 
-No. Keybund makes no network connections of its own and never reads private keys. “Add key” copies
-the public key and opens the provider's page in your browser; on servers it logs in with ssh like
+No. Keybund makes no network connections of its own (looking for new versions is optional and off) and
+never reads private keys. “Add key” copies the public key and opens the provider's page in your browser; on servers it logs in with ssh like
 `ssh-copy-id`.
 </details>
 

@@ -19,7 +19,7 @@ use keybund_core::remotes::{self, HttpsRepo, RepoRemote};
 use keybund_core::rotate::{self, Rotation};
 use keybund_core::transfer::{self, TransferItem, Transferred};
 use keybund_core::uninstall::{self, UninstallOptions, UninstallPreview};
-use keybund_core::{archive, keyinstall, msg, passphrase, provider, store, Env, Error, Msg};
+use keybund_core::{archive, keyinstall, msg, passphrase, provider, store, update, Env, Error, Msg};
 
 /// Error as the frontend sees it: a stable kind plus the message key the
 /// frontend translates.
@@ -418,6 +418,14 @@ pub fn update_settings(env: &Env, settings: Settings) -> CmdResult<Settings> {
     };
     save_and_apply(env, &config)?;
     Ok(config.settings)
+}
+
+/// The newer version, if there is one and the user wants to know.
+pub fn check_update(env: &Env) -> CmdResult<Option<String>> {
+    if !store::load(env)?.settings.check_updates {
+        return Ok(None);
+    }
+    Ok(update::check(env)?)
 }
 
 pub fn set_default_profile(env: &Env, id: Option<String>) -> CmdResult<()> {

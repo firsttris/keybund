@@ -60,6 +60,7 @@ temporary home directory in tests.
 | `import` | Parsing an existing `~/.ssh/config` into `Host` blocks, proposals for keys, importing them, and the cleanup that removes migrated blocks (keeping blocks with extra directives). |
 | `clone` | Parsing and checking repository URLs, finding the keys for a host, the target folder, `git -c core.sshCommand=… clone --`. |
 | `passphrase` | Setting, changing and removing a passphrase; answers the prompts of `ssh-keygen` through an askpass script. |
+| `update` | Is there a newer release? Only when switched on; lists the tags with `git ls-remote`. |
 | `rotate` | Replacing a key: the new key next to the old one (`next_key`), its tests kept apart, then the switch. |
 | `archive` | Moving a key pair and its known_hosts file to `~/.ssh/archive/` and marking the key archived, bringing it back, deleting it for good – validated before anything moves. |
 | `transfer` | Export and import of all entries for another computer: `profiles.toml` with a version line, compared with what is here; entries may arrive before their key files. |

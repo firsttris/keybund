@@ -177,7 +177,8 @@ option to remove the old entries afterwards (with a backup). Details in
   file; see [Moving to another computer](guides.md#moving-to-another-computer).
 - **Keys in ~/.ssh** – **Show keys** opens a page with every key pair in `~/.ssh`, its fingerprint,
   comment and age; keys Keybund does not know yet can be taken over with **Take over as key**.
-- **About Keybund** – version, license and source code.
+- **About Keybund** – version, license and source code, and **Tell me about new versions** (off by
+  default): the app then asks GitHub once a day and shows a new release under **To do**.
 - **Advanced**:
     - **Server fingerprints per key (known_hosts)** – keep the host keys of each key's servers in
       `~/.ssh/known_hosts.d/<key>` (on by default);

@@ -68,6 +68,11 @@ export const profilesCommands: Commands = {
     applyConfigs(state);
     return structuredClone(next);
   },
+  check_update: ({ state }) => {
+    if (!state.settings.check_updates) return null;
+    state.updateChecks++;
+    return state.newestVersion;
+  },
   normalize_folder: ({ args }) => {
     return normalizeFolder(String(args.folder));
   },

@@ -23,7 +23,7 @@ something.
 ## Does Keybund replace ssh-agent, or upload my keys anywhere?
 
 No and no. Keybund has no agent, daemon or protocol of its own and makes no network connections
-apart from those you trigger with OpenSSH and Git. It never reads private keys. The public key is
+apart from those you trigger with OpenSSH and Git (looking for new versions is optional and off). It never reads private keys. The public key is
 added at GitHub, GitLab or Bitbucket by you, in your browser – Keybund copies it and opens the page.
 
 ## Which key type does Keybund create? Do I need RSA?

@@ -19,6 +19,7 @@ export const keys = {
   importSkipped: ["import-skipped"] as const,
   cleanup: ["cleanup"] as const,
   settings: ["settings"] as const,
+  update: ["update"] as const,
   transfer: (file: string) => ["transfer", file] as const,
 };
 
@@ -344,6 +345,28 @@ export function useInstallKey() {
 
 export function useSettings() {
   return useQuery({ queryKey: keys.settings, queryFn: () => api.settings() });
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** The newer version, asked once a day – only if the user switched it on. */
+export function useNewVersion(): string | null {
+  const client = useQueryClient();
+  const enabled = useSettings().data?.check_updates ?? false;
+  const query = useQuery({
+    queryKey: keys.update,
+    queryFn: async () => {
+      // Every saved change invalidates all queries; that must not ask GitHub each time.
+      const last = client.getQueryData<{ version: string | null; at: number }>(keys.update);
+      if (last && Date.now() - last.at < DAY) return last;
+      return { version: await api.checkUpdate(), at: Date.now() };
+    },
+    enabled,
+    refetchInterval: DAY,
+    // Offline is no problem worth a message.
+    retry: false,
+  });
+  return enabled ? (query.data?.version ?? null) : null;
 }
 
 /** Changes some settings on top of the current ones (a stale form never undoes another change). */

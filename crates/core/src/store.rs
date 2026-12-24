@@ -31,6 +31,8 @@ struct TomlSettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     absolute_ssh_include: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    check_updates: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     known_hosts_per_profile: Option<bool>,
 }
 
@@ -39,6 +41,7 @@ impl TomlSettings {
         self.projects_dir.is_none()
             && self.keys_dir.is_none()
             && self.absolute_ssh_include.is_none()
+            && self.check_updates.is_none()
             && self.known_hosts_per_profile.is_none()
     }
 }
@@ -50,6 +53,7 @@ impl From<TomlSettings> for Settings {
             projects_dir: t.projects_dir.unwrap_or(d.projects_dir),
             keys_dir: t.keys_dir.unwrap_or(d.keys_dir),
             absolute_ssh_include: t.absolute_ssh_include.unwrap_or(d.absolute_ssh_include),
+            check_updates: t.check_updates.unwrap_or(d.check_updates),
             known_hosts_per_profile: t.known_hosts_per_profile.unwrap_or(d.known_hosts_per_profile),
         }
     }
@@ -62,6 +66,7 @@ impl From<&Settings> for TomlSettings {
             projects_dir: (s.projects_dir != d.projects_dir).then(|| s.projects_dir.clone()),
             keys_dir: (s.keys_dir != d.keys_dir).then(|| s.keys_dir.clone()),
             absolute_ssh_include: (s.absolute_ssh_include != d.absolute_ssh_include).then_some(s.absolute_ssh_include),
+            check_updates: (s.check_updates != d.check_updates).then_some(s.check_updates),
             known_hosts_per_profile: (s.known_hosts_per_profile != d.known_hosts_per_profile)
                 .then_some(s.known_hosts_per_profile),
         }
@@ -247,7 +252,8 @@ fn write(env: &Env, config: &Config) -> Result<()> {
 }
 
 const KNOWN_TOP: [&str; 3] = ["default_profile", "settings", "profile"];
-const KNOWN_SETTINGS: [&str; 4] = ["projects_dir", "keys_dir", "absolute_ssh_include", "known_hosts_per_profile"];
+const KNOWN_SETTINGS: [&str; 5] =
+    ["projects_dir", "keys_dir", "absolute_ssh_include", "check_updates", "known_hosts_per_profile"];
 const KNOWN_PROFILE: [&str; 9] = ["id", "name", "color", "key", "next_key", "git", "folders", "archived", "host"];
 
 /// Keys Keybund does not know (hand-written, or from a newer version) survive

@@ -32,6 +32,7 @@ pub mod rotate;
 pub mod store;
 pub mod transfer;
 pub mod uninstall;
+pub mod update;
 pub mod which;
 
 pub mod fsutil;

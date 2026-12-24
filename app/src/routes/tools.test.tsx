@@ -149,6 +149,25 @@ describe("settings", () => {
     expect(within(advanced).getByRole("link", { name: "Entfernen …" })).toBeInTheDocument();
   });
 
+  it("tells about a new version only when asked to", async () => {
+    const { user, backend, router } = await renderApp("/settings", (b) => {
+      b.state.newestVersion = "9.9.9";
+    });
+    const toggle = await screen.findByRole("switch", { name: "Über neue Versionen informieren" });
+    expect(toggle).not.toBeChecked();
+    expect(backend.state.updateChecks).toBe(0);
+    await user.click(toggle);
+    expect(await screen.findByText("Keybund 9.9.9 ist da.")).toBeInTheDocument();
+    await router.navigate({ to: "/" });
+    await user.click(await screen.findByRole("button", { name: "Herunterladen" }));
+    expect(backend.state.openedUrls).toEqual(["https://github.com/firsttris/keybund/releases/latest"]);
+    // Other changes refresh everything, but do not ask GitHub again.
+    await router.navigate({ to: "/settings" });
+    await user.selectOptions(await screen.findByLabelText("Key für Repos außerhalb deiner Git-Ordner"), "acme");
+    await waitFor(() => expect(backend.state.defaultProfile).toBe("acme"));
+    expect(backend.state.updateChecks).toBe(1);
+  });
+
   it("leaves out the Dolphin switch on macOS", async () => {
     const { user } = await renderApp("/settings", (b) => {
       b.state.platform = "macos";

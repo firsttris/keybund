@@ -99,6 +99,7 @@ used.)
 | `projects_dir` | `~/dev` | Where Git folders are suggested for a key (`~/dev/<id>/`). |
 | `keys_dir` | `~/.ssh` | Where new keys are created (`<keys_dir>/<id>_ed25519`). |
 | `known_hosts_per_profile` | `true` | Host keys of each key's servers go to `~/.ssh/known_hosts.d/<id>` (servers only; GitHub & co. stay in `~/.ssh/known_hosts`). |
+| `check_updates` | `false` | The app looks once a day whether there is a new version (`git ls-remote` on the public repository). |
 | `absolute_ssh_include` | `false` | Write the include in `~/.ssh/config` with the full path instead of `~` – for Dolphin/KIO with libssh before 0.10.2. |
 
 Only values that differ from the default are written. Change them in the app (**Settings**) or

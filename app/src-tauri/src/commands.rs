@@ -203,6 +203,12 @@ pub async fn change_passphrase(state: State<'_, AppState>, id: String, old: Stri
 }
 
 #[tauri::command]
+pub async fn check_update(state: State<'_, AppState>) -> CmdResult<Option<String>> {
+    let env = state.env.clone();
+    blocking(move || api::check_update(&env)).await
+}
+
+#[tauri::command]
 pub async fn rotate_start(state: State<'_, AppState>, id: String, passphrase: Option<String>) -> CmdResult<()> {
     let env = state.env.clone();
     blocking(move || api::rotate_start(&env, &id, passphrase)).await

@@ -94,6 +94,9 @@ On macOS you need the Xcode Command Line Tools, Rust, Bun and `just`; then
 
 ## Updating
 
+**Settings → About Keybund → Tell me about new versions** shows new releases on the overview; it is off by
+default, because Keybund makes no connection you did not ask for.
+
 Download the new AppImage, `.deb`, `.dmg` or CLI and replace the old one. Keybund keeps its data in
 `~/.config/keybund/profiles.toml`; a new version reads the old file and keeps settings it does not
 know yet. After an update, open the app once or run `keybund apply` so the generated files follow
