@@ -136,6 +136,7 @@ pub fn cancel(env: &Env, config: &mut Config, id: &str) -> Result<()> {
     *config = after;
     history::forget(env, &next.id)?;
     if !archive::is_used(env, config, &env.expand(&next.key.path)) {
+        archive::drop_from_agent(env, &next.key.path);
         remove_pair(env, &next.key.path);
     }
     Ok(())
