@@ -140,8 +140,8 @@ the overview offers **Take over**. In the app it is one click (**Take over 2 key
 3. The taken-over blocks are removed from `~/.ssh/config`, after a backup to
    `~/.ssh/config.keybund-backup`. You can untick this, but it is recommended: as long as an
    `IdentityFile` for github.com is still there, ssh offers that key *in addition* to Keybund's, and
-   a login can succeed with the wrong key. Blocks with more than Keybund handles (`ProxyJump`,
-   `LocalForward`, several `IdentityFile` lines …) are always kept, and the card says which options
+   a login can succeed with the wrong key. Blocks with more than Keybund handles
+   (`LocalForward`, `ProxyCommand`, several `IdentityFile` lines …) are always kept, and the card says which options
    those are.
 
 `Host` lines with several names or wildcards (`Host web1 web2`, `Host *.lan`) and `Match` blocks

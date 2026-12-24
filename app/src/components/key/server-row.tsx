@@ -40,7 +40,12 @@ export function ServerRow({
       title={rich(m.server_title, {
         name: <span className="font-mono font-normal text-secondary-foreground">{name}</span>,
       })}
-      detail={profile.archived ? target : m.server_detail({ name, target })}
+      detail={
+        <>
+          {profile.archived ? target : m.server_detail({ name, target })}
+          {host.proxy_jump && ` ${m.server_via({ jump: host.proxy_jump })}`}
+        </>
+      }
       actions={
         !profile.archived && (
           <>

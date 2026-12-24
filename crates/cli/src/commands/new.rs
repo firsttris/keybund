@@ -36,6 +36,9 @@ pub struct NewArgs {
     user: Option<String>,
     #[arg(long)]
     port: Option<u16>,
+    /// Reach the server through another one: an alias or user@host:port
+    #[arg(long, value_name = "HOST")]
+    proxy_jump: Option<String>,
     /// Git folder (created if missing)
     #[arg(long)]
     folder: Vec<String>,
@@ -120,6 +123,7 @@ pub fn new(env: &Env, args: NewArgs) -> Result<ExitCode> {
         hostname: hostname.to_lowercase(),
         user,
         port: args.port,
+        proxy_jump: args.proxy_jump.clone(),
         provider,
     };
 

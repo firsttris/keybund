@@ -23,8 +23,9 @@ pub struct HostBlock {
     pub hostname: Option<String>,
     pub user: Option<String>,
     pub port: Option<u16>,
+    pub proxy_jump: Option<String>,
     pub identity_files: Vec<String>,
-    /// Directives Keybund does not carry over as written, e.g. `ProxyJump`, `LocalForward`.
+    /// Directives Keybund does not carry over as written, e.g. `ProxyCommand`, `LocalForward`.
     pub other: Vec<String>,
     /// Comment line directly above the block, e.g. `Privater Account`.
     pub comment: Option<String>,
@@ -147,6 +148,7 @@ pub fn parse_ssh_config(text: &str) -> Vec<HostBlock> {
             hostname: None,
             user: None,
             port: None,
+            proxy_jump: None,
             identity_files: Vec::new(),
             other: Vec::new(),
             comment,
@@ -159,6 +161,7 @@ pub fn parse_ssh_config(text: &str) -> Vec<HostBlock> {
                 Some((k, v)) if k == "user" => block.user = Some(v),
                 Some((k, v)) if k == "port" => block.port = v.parse().ok(),
                 Some((k, v)) if k == "identityfile" => block.identity_files.push(v),
+                Some((k, v)) if k == "proxyjump" && store::is_valid_jump(&v) => block.proxy_jump = Some(v),
                 // Implied by Keybund's own Host block.
                 Some((k, _)) if k == "identitiesonly" || k == "addkeystoagent" => {}
                 Some(_) => {
@@ -275,7 +278,14 @@ pub fn proposals(env: &Env, config: &Config, ssh_config: &str) -> Vec<ImportProp
                     Some(b.pattern.clone())
                 };
                 let user = b.user.clone().filter(|u| !(provider.is_git_host() && u == "git"));
-                HostEntry { alias, hostname, user, port: b.port.filter(|p| *p != 22), provider }
+                HostEntry {
+                    alias,
+                    hostname,
+                    user,
+                    port: b.port.filter(|p| *p != 22),
+                    proxy_jump: b.proxy_jump.clone(),
+                    provider,
+                }
             })
             .collect();
         if needs_folder {
@@ -347,7 +357,7 @@ pub fn import(env: &Env, chosen: &[ImportProposal]) -> Result<Vec<String>> {
 }
 
 /// Blocks of `ssh_config` that a profile now covers with the same key.
-/// Blocks with more than Keybund writes (ProxyJump, forwards, a second
+/// Blocks with more than Keybund writes (forwards, a second
 /// IdentityFile …) stay: removing them would lose those settings, and their
 /// key is the profile's own anyway.
 pub fn migrated_blocks<'a>(env: &Env, config: &Config, blocks: &'a [HostBlock]) -> Vec<&'a HostBlock> {
@@ -411,9 +421,10 @@ mod tests {
     #[test]
     fn keeps_blocks_with_settings_keybund_does_not_write() {
         let env = Env::with_home("/home/t");
-        let text = "Host srv\n  HostName 1.2.3.4\n  IdentityFile ~/.ssh/k\n  ProxyJump bastion\n\nHost plain\n  HostName 5.6.7.8\n  IdentityFile ~/.ssh/k\n  IdentitiesOnly yes\n";
+        let text = "Host srv\n  HostName 1.2.3.4\n  IdentityFile ~/.ssh/k\n  ProxyJump bastion\n  LocalForward 8080 localhost:80\n\nHost plain\n  HostName 5.6.7.8\n  IdentityFile ~/.ssh/k\n  IdentitiesOnly yes\n";
         let blocks = parse_ssh_config(text);
-        assert_eq!(blocks[0].other, ["ProxyJump"]);
+        assert_eq!(blocks[0].other, ["LocalForward"]);
+        assert_eq!(blocks[0].proxy_jump.as_deref(), Some("bastion"));
         assert!(blocks[1].other.is_empty());
         let mut config = Config::default();
         config.profiles.push(Profile {
@@ -428,7 +439,7 @@ mod tests {
         });
         let migrated = migrated_blocks(&env, &config, &blocks);
         assert_eq!(migrated.iter().map(|b| b.pattern.as_str()).collect::<Vec<_>>(), ["plain"]);
-        assert!(without_blocks(text, &migrated).contains("ProxyJump bastion"));
+        assert!(without_blocks(text, &migrated).contains("LocalForward 8080"));
     }
 
     #[test]

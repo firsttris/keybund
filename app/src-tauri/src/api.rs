@@ -214,6 +214,8 @@ fn normalized(env: &Env, mut profile: Profile) -> Profile {
         // names are stored in lower case so `ssh nas` and `ssh NAS.local` agree.
         h.hostname = h.hostname.trim().to_lowercase();
         h.alias = h.alias.take().map(|a| a.trim().to_lowercase()).filter(|a| !a.is_empty());
+        // Written without the blanks people put after the commas; ssh would not accept them.
+        h.proxy_jump = h.proxy_jump.take().map(|j| j.split_whitespace().collect()).filter(|j: &String| !j.is_empty());
         h.user = h.user.take().map(|u| u.trim().to_string()).filter(|u| !u.is_empty());
     }
     profile

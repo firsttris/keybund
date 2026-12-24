@@ -31,6 +31,14 @@ export function useProfile(id: string) {
   return { ...query, data: query.data?.profiles.find((p) => p.profile.id === id) };
 }
 
+/** The names ssh knows servers by (alias or address), of all active keys. */
+export function useServerNames(): string[] {
+  const active = useProfiles().data?.profiles.filter((v) => !v.profile.archived) ?? [];
+  return active.flatMap((v) =>
+    v.profile.hosts.filter((h) => h.provider === "generic").map((h) => h.alias ?? h.hostname),
+  );
+}
+
 export function usePlan() {
   return useQuery({ queryKey: keys.plan, queryFn: () => api.planChanges() });
 }

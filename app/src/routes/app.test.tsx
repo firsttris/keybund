@@ -128,7 +128,9 @@ describe("sidebar and home", () => {
         folders: [],
         archived: false,
         next_key: null,
-        hosts: [{ provider: "generic", hostname: "5.6.7.8", alias: "hetzner", user: "root", port: 2222 }],
+        hosts: [
+          { provider: "generic", hostname: "5.6.7.8", alias: "hetzner", user: "root", port: 2222, proxy_jump: null },
+        ],
       });
       b.state.profiles.push({
         id: "leer",

@@ -79,6 +79,9 @@ pub fn ssh_config(config: &Config, platform: Platform) -> String {
             if let Some(port) = h.port {
                 let _ = writeln!(out, "    Port {port}");
             }
+            if let Some(jump) = &h.proxy_jump {
+                let _ = writeln!(out, "    ProxyJump {jump}");
+            }
             let _ = writeln!(out, "    IdentityFile {}", ssh_path(&p.key.path));
             let _ = writeln!(out, "    IdentitiesOnly yes");
             let _ = writeln!(out, "    AddKeysToAgent yes");
@@ -271,6 +274,7 @@ mod tests {
             hostname: "1.2.3.4".into(),
             user: Some("tristan".into()),
             port: Some(22),
+            proxy_jump: None,
             provider: Provider::Generic,
         });
         let mut a = profile("kunde-a", "Kunde A", "~/dev/kunde-a/", false);

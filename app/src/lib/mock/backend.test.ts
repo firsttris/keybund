@@ -18,7 +18,7 @@ const project = (id: string, folder = `~/dev/${id}`): NewProject => ({
     folders: [folder],
     archived: false,
     next_key: null,
-    hosts: [{ alias: null, hostname: "github.com", user: null, port: null, provider: "github" }],
+    hosts: [{ alias: null, hostname: "github.com", user: null, port: null, proxy_jump: null, provider: "github" }],
   },
   key: { type: "generate", comment: id, passphrase: null },
   make_default: false,
@@ -69,7 +69,14 @@ describe("mock backend contract", () => {
       kind: "default_profile_missing",
     });
     const p = b.state.profiles[0];
-    const host = { alias: "  ", hostname: " example.org ", user: " git ", port: null, provider: "generic" as const };
+    const host = {
+      alias: "  ",
+      hostname: " example.org ",
+      user: " git ",
+      port: null,
+      proxy_jump: null,
+      provider: "generic" as const,
+    };
     await b.invoke("update_profile", { profile: { ...p, name: " Privat ", hosts: [host] } as Profile });
     expect(b.state.profiles[0].name).toBe("Privat");
     expect(b.state.profiles[0].hosts[0]).toMatchObject({ alias: null, hostname: "example.org", user: "git" });
@@ -100,7 +107,14 @@ describe("mock backend contract", () => {
   it("pins provider host keys only on port 22", async () => {
     const b = backend();
     const p = b.state.profiles[0];
-    const host = { alias: null, hostname: "github.com", user: null, port: 443, provider: "github" as const };
+    const host = {
+      alias: null,
+      hostname: "github.com",
+      user: null,
+      port: 443,
+      proxy_jump: null,
+      provider: "github" as const,
+    };
     await b.invoke("update_profile", { profile: { ...p, hosts: [host] } as Profile });
     const result = (await b.invoke("test_connection", { id: p.id, host: null })) as {
       success: boolean;
@@ -205,7 +219,17 @@ describe("mock backend contract", () => {
     const update = (patch: Partial<Profile>) => b.invoke("update_profile", { profile: { ...p, ...patch } as Profile });
     const withHost = (host: Partial<Profile["hosts"][number]>) =>
       update({
-        hosts: [{ alias: null, hostname: "example.org", user: null, port: null, provider: "generic", ...host }],
+        hosts: [
+          {
+            alias: null,
+            hostname: "example.org",
+            user: null,
+            port: null,
+            proxy_jump: null,
+            provider: "generic",
+            ...host,
+          },
+        ],
       });
     await expect(b.invoke("create_project", { project: project("Kunde C") })).rejects.toMatchObject({
       kind: "invalid_id",
@@ -256,7 +280,14 @@ describe("mock backend contract", () => {
 
   it("rejects the same host twice in one key and aliases that differ only in case", async () => {
     const b = backend();
-    const github = { alias: null, hostname: "github.com", user: null, port: null, provider: "github" as const };
+    const github = {
+      alias: null,
+      hostname: "github.com",
+      user: null,
+      port: null,
+      proxy_jump: null,
+      provider: "github" as const,
+    };
     await expect(
       b.invoke("add_host", { id: "privat", host: { ...github, hostname: "GitHub.com" } }),
     ).rejects.toMatchObject({
@@ -275,7 +306,14 @@ describe("mock backend contract", () => {
 
   it("stores host names in lower case and trims them", async () => {
     const b = backend();
-    const host = { alias: " NAS ", hostname: "Nas.Local", user: " Root ", port: null, provider: "generic" as const };
+    const host = {
+      alias: " NAS ",
+      hostname: "Nas.Local",
+      user: " Root ",
+      port: null,
+      proxy_jump: null,
+      provider: "generic" as const,
+    };
     await b.invoke("add_host", { id: "kunde-b", host });
     expect(b.state.profiles[2].hosts[1]).toMatchObject({ alias: "nas", hostname: "nas.local", user: "Root" });
     const p = b.state.profiles[0];
@@ -332,7 +370,7 @@ describe("mock backend contract", () => {
       void b
         .invoke("add_host", {
           id: "kunde-b",
-          host: { alias: null, hostname: "10.0.0.1", user: null, port: null, provider: "generic" },
+          host: { alias: null, hostname: "10.0.0.1", user: null, port: null, proxy_jump: null, provider: "generic" },
         })
         .then(() => done++);
       void b.invoke("host_key_check", { id: "privat", host: null }).then(() => done++);

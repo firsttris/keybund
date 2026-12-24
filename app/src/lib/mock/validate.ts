@@ -104,6 +104,8 @@ function checkValues(p: Profile) {
     token("hostname", h.hostname);
     if (h.alias != null) token("alias", h.alias);
     if (h.user != null) token("user", h.user);
+    if (h.proxy_jump != null && !h.proxy_jump.split(",").every((hop) => /^(?!-)[a-zA-Z0-9._@:[\]/-]+$/.test(hop)))
+      throw invalidValue("proxyJump", h.proxy_jump);
     // Port 0 is no port: ssh would silently use 22.
     if (h.port === 0) throw invalidValue("port", "0");
     // The same account or server twice in one key: two identical blocks, two identical rows.
@@ -161,6 +163,7 @@ export function normalized(profile: Profile): Profile {
   for (const h of p.hosts) {
     h.hostname = h.hostname.trim().toLowerCase();
     h.alias = h.alias?.trim().toLowerCase() || null;
+    h.proxy_jump = h.proxy_jump?.replace(/\s+/g, "") || null;
     h.user = h.user?.trim() || null;
   }
   return p;

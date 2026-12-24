@@ -164,6 +164,10 @@ pub fn ssh_args(profile: &Profile, host: &HostEntry) -> Vec<String> {
             args.push(port.to_string());
         }
     }
+    // Also in the Host block; here in case the configs are not written yet.
+    if let Some(jump) = &host.proxy_jump {
+        args.extend(["-J".into(), jump.clone()]);
+    }
     // Git hosts only accept their own user ("git"); without it ssh would
     // log in with the local user name, also through an alias.
     let user = host.user.as_deref().or(host.provider.git_user());

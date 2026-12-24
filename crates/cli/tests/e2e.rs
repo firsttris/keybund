@@ -312,6 +312,54 @@ fn a_server_from_first_contact_to_git_over_ssh() {
     sb.cmd().args(["test", "nas"]).assert().success();
 }
 
+/// A server only reachable through another one: ssh-keyscan cannot get there, so the host key comes
+/// through the jump host – and is still confirmed before anything connects.
+#[test]
+#[cfg(unix)]
+fn a_server_behind_a_jump_host() {
+    use common::{sshd_path, start_sshd, user};
+    if !has_tools() {
+        return;
+    }
+    let Some(sshd) = sshd_path() else { return };
+    let sb = Sandbox::new();
+    sb.ssh_shim();
+    sb.real_keyscan();
+    let me = user();
+    let start = |name: &str| {
+        let dir = sb.dir.path().join(name);
+        fs::create_dir_all(&dir).unwrap();
+        let authorized = dir.join("authorized_keys");
+        fs::write(&authorized, "").unwrap();
+        (start_sshd(&sshd, &dir, &authorized), authorized)
+    };
+    let ((_bastion, bastion_port), bastion_keys) = start("bastion");
+    let ((_inner, inner_port), inner_keys) = start("inner");
+    let add = |name: &str, host: &str, port: u16, extra: &[&str]| {
+        let port = port.to_string();
+        let args =
+            ["--provider", "generic", "--host", host, "--alias", name, "--user", &me, "--port", &port, "--no-browser"];
+        sb.new_profile(name, &[&args[..], extra].concat());
+    };
+    add("bastion", "127.0.0.1", bastion_port, &[]);
+    add("inner", "localhost", inner_port, &["--proxy-jump", "bastion"]);
+    fs::write(&bastion_keys, sb.read(".ssh/bastion_ed25519.pub")).unwrap();
+    fs::write(&inner_keys, sb.read(".ssh/inner_ed25519.pub")).unwrap();
+    assert!(sb.ssh_g("inner").contains("\nproxyjump bastion\n"));
+
+    sb.cmd().args(["trust", "bastion", "--yes"]).assert().success();
+    sb.cmd().args(["test", "inner"]).assert().code(1).stderr(predicate::str::contains("keybund trust inner"));
+    sb.cmd().args(["trust", "inner", "--yes"]).assert().success().stdout(predicate::str::contains("SHA256:"));
+    let host_key = fs::read_to_string(sb.dir.path().join("inner/host_ed25519.pub")).unwrap();
+    let blob = host_key.split_whitespace().nth(1).unwrap();
+    assert_eq!(sb.read(".ssh/known_hosts.d/inner"), format!("[localhost]:{inner_port} ssh-ed25519 {blob}\n"));
+    sb.cmd().args(["test", "inner"]).assert().success();
+
+    sb.cmd().args(["edit", "inner", "--edit-host", "inner", "--proxy-jump", "x;y", "--yes"]).assert().failure();
+    sb.cmd().args(["edit", "inner", "--edit-host", "inner", "--proxy-jump", "", "--yes"]).assert().success();
+    assert!(!sb.read(".ssh/config.d/keybund.conf").contains("ProxyJump"));
+}
+
 /// The app and the CLI, or a setup script and the user, writing at the same
 /// time: every profile survives and every config is written (a file lock
 /// serializes load → change → save → apply across processes).

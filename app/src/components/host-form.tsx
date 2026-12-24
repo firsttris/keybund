@@ -5,6 +5,7 @@ import { FieldHint, Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import type { HostEntry, Provider } from "@/lib/bindings";
+import { useServerNames } from "@/lib/queries";
 import { defaultHostname, GIT_PROVIDERS, providerLabel } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -32,6 +33,8 @@ export function HostForm({
   const [alias, setAlias] = useState(initial?.alias ?? "");
   const [user, setUser] = useState(initial?.user ?? "");
   const [port, setPort] = useState(initial?.port ? String(initial.port) : "");
+  const [jump, setJump] = useState(initial?.proxy_jump ?? "");
+  const others = useServerNames().filter((n) => n !== initial?.alias && n !== initial?.hostname);
   const id = useId();
   const label = initial
     ? m.hostForm_edit({ name: initial.alias ?? initial.hostname })
@@ -52,6 +55,7 @@ export function HostForm({
           // Accounts have no field for it; one from profiles.toml is kept.
           user: user.trim() || null,
           port: port ? Number(port) : null,
+          proxy_jump: jump.trim() || null,
         });
       }}
     >
@@ -118,6 +122,27 @@ export function HostForm({
             placeholder="22"
           />
         </div>
+        {server && (
+          <div className="col-span-2 flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-jump`}>
+              {m.hostForm_jump()} <span className="font-normal text-muted-foreground">{m.hostForm_optional()}</span>
+            </Label>
+            <Input
+              id={`${id}-jump`}
+              className={mono}
+              value={jump}
+              onChange={(e) => setJump(e.target.value)}
+              placeholder="bastion"
+              list={`${id}-servers`}
+            />
+            <datalist id={`${id}-servers`}>
+              {others.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+            <FieldHint>{m.hostForm_jumpHint()}</FieldHint>
+          </div>
+        )}
       </div>
       <FieldHint>{server ? m.hostForm_serverAliasHint() : m.hostForm_accountAliasHint()}</FieldHint>
       <div className="flex justify-end gap-2">

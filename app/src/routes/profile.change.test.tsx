@@ -32,7 +32,7 @@ describe("changing what a key is used for", () => {
     expect(screen.queryByRole("form", { name: "meinserver bearbeiten" })).not.toBeInTheDocument();
     const hosts = backend.state.profiles.find((p) => p.id === "privat")!.hosts;
     expect(hosts.filter((h) => h.provider === "generic")).toEqual([
-      { provider: "generic", hostname: "5.6.7.8", alias: "meinserver", user: "tristan", port: 2200 },
+      { provider: "generic", hostname: "5.6.7.8", alias: "meinserver", user: "tristan", port: 2200, proxy_jump: null },
     ]);
     expect(backend.state.lastTests.has("privat/meinserver")).toBe(false);
   });
@@ -63,7 +63,7 @@ describe("changing what a key is used for", () => {
     await user.click(within(form).getByRole("button", { name: "Konto speichern" }));
     expect(await screen.findByRole("button", { name: "Konto github-b entfernen" })).toBeInTheDocument();
     expect(backend.state.profiles.find((p) => p.id === "kunde-b")!.hosts).toEqual([
-      { provider: "github", hostname: "github.com", alias: "github-b", user: "git", port: null },
+      { provider: "github", hostname: "github.com", alias: "github-b", user: "git", port: null, proxy_jump: null },
     ]);
   });
 

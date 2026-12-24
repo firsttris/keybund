@@ -57,6 +57,9 @@ pub struct EditArgs {
     user: Option<String>,
     #[arg(long, requires = "host_target")]
     port: Option<u16>,
+    /// Reach the host through another one (alias or user@host:port); with --edit-host "" removes it
+    #[arg(long, value_name = "HOST", requires = "host_target")]
+    proxy_jump: Option<String>,
     #[arg(long, value_enum, requires = "host_target")]
     provider: Option<ProviderArg>,
     /// Remove a host (alias or hostname)
@@ -161,6 +164,7 @@ pub fn edit(env: &Env, args: EditArgs) -> Result<ExitCode> {
             hostname: hostname.trim().to_lowercase(),
             user: args.user.as_deref().map(|u| u.trim().to_string()).filter(|u| !u.is_empty()),
             port: args.port,
+            proxy_jump: args.proxy_jump.clone().filter(|j| !j.is_empty()),
             provider,
         };
         changes.push(format!("+ Host {}", host_label(&host)));
@@ -179,6 +183,9 @@ pub fn edit(env: &Env, args: EditArgs) -> Result<ExitCode> {
             host.user = Some(user.trim().to_string()).filter(|u| !u.is_empty());
         }
         host.port = args.port.or(host.port);
+        if let Some(jump) = &args.proxy_jump {
+            host.proxy_jump = Some(jump.trim().to_string()).filter(|j| !j.is_empty());
+        }
         host.provider = args.provider.map(Into::into).unwrap_or(host.provider);
         changes.push(format!("Host {old} → {}", host_label(host)));
     }

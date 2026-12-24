@@ -111,6 +111,9 @@ pub fn ssh_args(env: &Env, host: &HostEntry) -> Vec<String> {
         args.push("-p".into());
         args.push(port.to_string());
     }
+    if let Some(jump) = &host.proxy_jump {
+        args.extend(["-J".into(), jump.clone()]);
+    }
     let name = match &host.alias {
         Some(alias) if user_has_block(env, alias) => {
             args.push("-o".into());
@@ -245,6 +248,7 @@ mod tests {
             hostname: "192.168.1.5".into(),
             user: Some("admin".into()),
             port: Some(2222),
+            proxy_jump: None,
             provider: Provider::Generic,
         }
     }

@@ -22,8 +22,22 @@ const view = (patch: Partial<ProfileView["profile"]>, isDefault = false): Profil
 describe("usageParts", () => {
   it("says in short words what a key is used for", () => {
     expect(usageParts(view({}))).toEqual([]);
-    const gh = { provider: "github" as const, hostname: "github.com", alias: null, user: null, port: null };
-    const srv = { provider: "generic" as const, hostname: "1.2.3.4", alias: "nas", user: null, port: null };
+    const gh = {
+      provider: "github" as const,
+      hostname: "github.com",
+      alias: null,
+      user: null,
+      port: null,
+      proxy_jump: null,
+    };
+    const srv = {
+      provider: "generic" as const,
+      hostname: "1.2.3.4",
+      alias: "nas",
+      user: null,
+      port: null,
+      proxy_jump: null,
+    };
     expect(usageParts(view({ folders: ["~/dev/a/"], hosts: [gh, gh, srv] }, true))).toEqual([
       "Standard",
       "~/dev/a/",

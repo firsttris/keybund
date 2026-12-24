@@ -59,6 +59,7 @@ fn setup() -> (tempfile::TempDir, Env, Config) {
         hostname: "1.2.3.4".into(),
         user: Some("tristan".into()),
         port: Some(2222),
+        proxy_jump: None,
         provider: Provider::Generic,
     }];
     let config = Config { default_profile: Some("privat".into()), profiles, ..Default::default() };

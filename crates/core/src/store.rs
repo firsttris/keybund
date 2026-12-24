@@ -111,6 +111,8 @@ struct TomlHost {
     user: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     port: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    proxy_jump: Option<String>,
     #[serde(default)]
     provider: Provider,
 }
@@ -134,6 +136,7 @@ impl From<TomlProfile> for Profile {
                     hostname: h.hostname,
                     user: h.user,
                     port: h.port,
+                    proxy_jump: h.proxy_jump,
                     provider: h.provider,
                 })
                 .collect(),
@@ -160,6 +163,7 @@ impl From<Profile> for TomlProfile {
                     hostname: h.hostname,
                     user: h.user,
                     port: h.port,
+                    proxy_jump: h.proxy_jump,
                     provider: h.provider,
                 })
                 .collect(),
@@ -292,6 +296,17 @@ fn keep_unknown(new_text: &str, old_text: &str) -> String {
     }
 }
 
+/// `ProxyJump` as ssh reads it (ssh_config(5)): hosts separated by commas, each an alias,
+/// `[user@]host[:port]` or an `ssh://` URI. ssh puts the host into a command line it runs with a
+/// shell (`ProxyCommand ssh -W … host`), so only characters these forms need are allowed.
+pub(crate) fn is_valid_jump(value: &str) -> bool {
+    value.split(',').all(|hop| {
+        !hop.is_empty()
+            && !hop.starts_with('-')
+            && hop.chars().all(|c| c.is_ascii_alphanumeric() || "._-@:[]/".contains(c))
+    })
+}
+
 /// Values end up verbatim in ssh and git configs: a line break would add
 /// directives, a wildcard or space in a Host pattern would match other hosts.
 fn check_values(p: &Profile) -> Result<()> {
@@ -353,6 +368,9 @@ fn check_values(p: &Profile) -> Result<()> {
         }
         if let Some(u) = &h.user {
             token("user", u)?;
+        }
+        if let Some(jump) = h.proxy_jump.as_deref().filter(|j| !is_valid_jump(j)) {
+            return Err(invalid("proxyJump", jump));
         }
         // Port 0 is no port: ssh would silently use 22.
         if h.port == Some(0) {
@@ -533,6 +551,17 @@ pub fn normalize_folder(env: &Env, input: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ssh runs the jump host through a shell (`ProxyCommand`): nothing of a shell may get in.
+    #[test]
+    fn a_jump_host_is_an_address_and_nothing_else() {
+        for ok in ["bastion", "me@10.0.0.1:2222", "a,b@c", "ssh://me@host:22", "[::1]:22"] {
+            assert!(is_valid_jump(ok), "{ok}");
+        }
+        for bad in ["", "a,", "-oProxyCommand=x", "a;reboot", "$(id)", "a b", "`id`", "a|b", "%h", "a\nHost *"] {
+            assert!(!is_valid_jump(bad), "{bad}");
+        }
+    }
 
     #[test]
     fn settings_are_written_only_when_changed() {

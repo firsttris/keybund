@@ -20,6 +20,7 @@ export function forgetChangedHosts(state: MockState, before: Profile, after: Pro
         x.alias === h.alias &&
         x.user === h.user &&
         x.port === h.port &&
+        x.proxy_jump === h.proxy_jump &&
         x.provider === h.provider,
     );
     if (kept) continue;

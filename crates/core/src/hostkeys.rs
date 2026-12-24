@@ -162,8 +162,51 @@ pub fn parse_scan(output: &str) -> Vec<(HostKey, String)> {
 /// ordering in sshconnect2.c) and learns the others via `UpdateHostKeys`.
 const SCAN_ROUNDS: [&str; 2] = ["ed25519", "ecdsa,rsa"];
 
+/// Asks a host behind a jump host for its key. ssh-keyscan connects directly only, so ssh itself
+/// does it: it stores the key it sees in a file of its own, and offers no login.
+fn scan_through(env: &Env, host: &HostEntry, jump: &str) -> Result<Vec<(HostKey, String)>> {
+    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    fsutil::ensure_dir(&env.config_dir, Some(0o700))?;
+    let file = env.config_dir.join(format!(".hostkey-{}-{n}", std::process::id()));
+    let mut cmd = env.command("ssh");
+    if let Some(config) = &env.ssh_config_override {
+        cmd.arg("-F").arg(config);
+    }
+    cmd.args(["-T", "-J", jump]);
+    // The file is empty, so whatever the host shows is new and gets stored for the user to compare.
+    let file_option = format!("UserKnownHostsFile=\"{}\"", file.display());
+    for option in [
+        file_option.as_str(),
+        "GlobalKnownHostsFile=none",
+        "StrictHostKeyChecking=accept-new",
+        "HashKnownHosts=no",
+        "UpdateHostKeys=no",
+        "PreferredAuthentications=none",
+        "ControlPath=none",
+        "ConnectTimeout=10",
+    ] {
+        cmd.args(["-o", option]);
+    }
+    if let Some(port) = host.port {
+        cmd.arg("-p").arg(port.to_string());
+    }
+    cmd.arg("--").arg(&host.hostname).arg("true");
+    // The login on the jump host may need a passphrase; the app has no terminal to ask on.
+    if !std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+        crate::probe::detach(env, &mut cmd);
+    }
+    let result = process::output_timeout(cmd, std::time::Duration::from_secs(60));
+    let keys = parse_scan(&std::fs::read_to_string(&file).unwrap_or_default());
+    let _ = std::fs::remove_file(&file);
+    result.map(|_| keys)
+}
+
 /// Asks the host for its keys (`ssh-keyscan`).
 pub fn scan(env: &Env, host: &HostEntry) -> Result<Vec<(HostKey, String)>> {
+    if let Some(jump) = &host.proxy_jump {
+        return scan_through(env, host, jump);
+    }
     for types in SCAN_ROUNDS {
         let mut cmd = env.command("ssh-keyscan");
         cmd.args(["-T", "5", "-t", types]);

@@ -279,6 +279,11 @@ export type HostEntry_Deserialize = {
 	hostname: string,
 	user?: string | null,
 	port?: number | null,
+	/**
+	 *  Reach the host through another one (`ProxyJump`): an alias or `[user@]host[:port]`, several
+	 *  separated by commas.
+	 */
+	proxy_jump?: string | null,
 	provider: Provider,
 };
 
@@ -291,6 +296,11 @@ export type HostEntry_Serialize = {
 	hostname: string,
 	user: string | null,
 	port: number | null,
+	/**
+	 *  Reach the host through another one (`ProxyJump`): an alias or `[user@]host[:port]`, several
+	 *  separated by commas.
+	 */
+	proxy_jump: string | null,
 	provider: Provider,
 };
 

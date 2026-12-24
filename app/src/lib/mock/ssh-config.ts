@@ -63,7 +63,7 @@ export function proposals(state: MockState): ImportProposal[] {
           id,
           name: b.comment ?? b.pattern,
           key: { path: b.identity, comment: null },
-          hosts: [host(b.hostname, provider, { alias: noAlias ? null : b.pattern })],
+          hosts: [host(b.hostname, provider, { alias: noAlias ? null : b.pattern, proxy_jump: b.proxyJump ?? null })],
         }),
         make_default: asDefault,
         blocks: [b.pattern],

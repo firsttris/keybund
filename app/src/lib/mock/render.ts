@@ -46,6 +46,7 @@ export function sshHostBlocks(p: Profile, settings?: Settings): string {
       const user = h.user ?? (h.provider === "generic" ? null : "git");
       if (user) block += `    User ${user}\n`;
       if (h.port != null) block += `    Port ${h.port}\n`;
+      if (h.proxy_jump) block += `    ProxyJump ${h.proxy_jump}\n`;
       block += `    IdentityFile ${p.key.path}\n    IdentitiesOnly yes\n    AddKeysToAgent yes\n`;
       if (settings?.known_hosts_per_profile && h.provider === "generic") {
         block += `    UserKnownHostsFile ~/.ssh/known_hosts.d/${p.id} ~/.ssh/known_hosts\n    UpdateHostKeys yes\n`;

@@ -15,7 +15,7 @@ pub enum Error {
     MissingName(String),
     SignWithoutEmail(String),
     /// `field` is a field id (`name`, `key`, `gitName`, `gitEmail`, `folder`,
-    /// `hostname`, `alias`, `user`), shown through the message `field_<id>`.
+    /// `hostname`, `alias`, `user`, `proxyJump`), shown through the message `field_<id>`.
     InvalidValue {
         field: String,
         value: String,

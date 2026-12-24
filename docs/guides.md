@@ -95,6 +95,14 @@ into its own file `~/.ssh/known_hosts.d/nas` and leaves with the key when you ar
     do not understand `~` in `Include`. The doctor detects this and offers **Include with the full
     path**.
 
+### Behind a jump host
+
+If a server can only be reached through another one, enter that one under **Through another server** (or
+`--proxy-jump bastion`): the alias of a server in Keybund, or `user@host:port`. Keybund writes `ProxyJump`
+into the `Host` block, so `ssh`, `scp`, `git` and the connection test all take that way, and each of the two
+servers gets its own key. Test the jump host first: its host key has to be confirmed before anything goes
+through it.
+
 ## A self-hosted GitLab (or Gitea, Forgejo)
 
 **Git account** → provider GitLab, hostname `gitlab.company.com` (port if it is not 22). Combined with a

@@ -152,6 +152,7 @@ fn passphrase_is_asked_once_then_the_agent_holds_the_key() {
         hostname: "127.0.0.1".into(),
         user: Some(user()),
         port: Some(port),
+        proxy_jump: None,
         provider: Provider::Generic,
     };
     let profile = Profile {
@@ -272,6 +273,7 @@ fn connection_test_detects_a_login_with_another_key() {
         hostname: "127.0.0.1".into(),
         user: Some(user()),
         port: Some(port),
+        proxy_jump: None,
         provider: Provider::Generic,
     };
     let profile = Profile {
@@ -355,6 +357,7 @@ fn installs_the_profile_key_on_a_server() {
         hostname: "127.0.0.1".into(),
         user: Some(user()),
         port: Some(port),
+        proxy_jump: None,
         provider: Provider::Generic,
     };
     let profile = Profile {

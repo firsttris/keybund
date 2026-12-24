@@ -43,7 +43,7 @@ export const PROVIDER_NAME: Record<Provider, string> = {
 };
 
 export function host(hostname: string, provider: Provider, extra: Partial<HostEntry> = {}): HostEntry {
-  return { alias: null, hostname, user: null, port: null, provider, ...extra };
+  return { alias: null, hostname, user: null, port: null, proxy_jump: null, provider, ...extra };
 }
 
 export function profile(p: Partial<Profile> & Pick<Profile, "id" | "name">): Profile {
@@ -147,6 +147,7 @@ export interface SshBlock {
   comment: string | null;
   /** Options Keybund does not carry over (`HostBlock::other`); such a block stays. */
   other?: string[];
+  proxyJump?: string;
 }
 
 const EXPORT_FILE = "/home/tristan/keybund-export.toml";

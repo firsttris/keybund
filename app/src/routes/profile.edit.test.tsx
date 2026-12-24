@@ -71,7 +71,7 @@ describe("key page", () => {
     const { user, backend } = await renderApp("/profile/neu", (b) => {
       b.state.profiles.push({
         ...structuredClone(emptyKey),
-        hosts: [{ provider: "github", hostname: "github.com", alias: null, user: null, port: null }],
+        hosts: [{ provider: "github", hostname: "github.com", alias: null, user: null, port: null, proxy_jump: null }],
       });
     });
     await user.click(within(await usage()).getByRole("button", { name: /^Git-Ordner/ }));
@@ -175,6 +175,7 @@ describe("key page", () => {
       alias: "srv",
       user: "root",
       port: 2200,
+      proxy_jump: null,
     });
 
     // First contact: the host key is shown; declining stops everything.
@@ -211,8 +212,8 @@ describe("key page", () => {
       b.state.profiles
         .find((p) => p.id === "privat")!
         .hosts.push(
-          { provider: "generic", hostname: "10.0.0.1", alias: "alpha", user: null, port: null },
-          { provider: "generic", hostname: "10.0.0.2", alias: "beta", user: null, port: null },
+          { provider: "generic", hostname: "10.0.0.1", alias: "alpha", user: null, port: null, proxy_jump: null },
+          { provider: "generic", hostname: "10.0.0.2", alias: "beta", user: null, port: null, proxy_jump: null },
         );
     });
     const alpha = await row("Server alpha");
@@ -236,7 +237,14 @@ describe("key page", () => {
     const { user, backend } = await renderApp("/profile/privat", (b) => {
       b.state.profiles
         .find((p) => p.id === "privat")!
-        .hosts.push({ provider: "generic", hostname: "10.0.0.3", alias: "gamma", user: null, port: null });
+        .hosts.push({
+          provider: "generic",
+          hostname: "10.0.0.3",
+          alias: "gamma",
+          user: null,
+          port: null,
+          proxy_jump: null,
+        });
     });
     const gamma = await row("Server gamma");
     await user.click(within(gamma).getByRole("button", { name: "Testen" }));
@@ -390,7 +398,9 @@ describe("key page", () => {
         id: "pflege",
         name: "Nebenjob",
         key: { path: "~/.ssh/nebenjob/id_ed25519", comment: null },
-        hosts: [{ provider: "github", hostname: "github.com", alias: "nebenjob", user: null, port: null }],
+        hosts: [
+          { provider: "github", hostname: "github.com", alias: "nebenjob", user: null, port: null, proxy_jump: null },
+        ],
       });
     });
     expect(await row("GitHub-Konto nebenjob")).toHaveTextContent(
@@ -405,7 +415,7 @@ describe("key page", () => {
         id: "hetzner",
         name: "Hetzner",
         key: { path: "~/.ssh/hetzner_ed25519", comment: null },
-        hosts: [{ provider: "generic", hostname: "5.6.7.8", alias: null, user: "root", port: null }],
+        hosts: [{ provider: "generic", hostname: "5.6.7.8", alias: null, user: "root", port: null, proxy_jump: null }],
       });
     });
     expect(await screen.findByRole("heading", { level: 1, name: "Hetzner" })).toBeInTheDocument();
@@ -476,7 +486,14 @@ describe("key page", () => {
     const { user } = await renderApp("/profile/kunde-b", (b) => {
       b.state.profiles
         .find((p) => p.id === "kunde-b")!
-        .hosts.push({ provider: "generic", hostname: "1.2.3.4", alias: "nas", user: null, port: null });
+        .hosts.push({
+          provider: "generic",
+          hostname: "1.2.3.4",
+          alias: "nas",
+          user: null,
+          port: null,
+          proxy_jump: null,
+        });
       b.state.knownHosts.push("1.2.3.4");
     });
     const github = await row("GitHub-Konto");
@@ -503,7 +520,14 @@ describe("key page", () => {
     const { user, backend } = await renderApp("/profile/kunde-b", (b) => {
       b.state.profiles
         .find((p) => p.id === "kunde-b")!
-        .hosts.push({ provider: "generic", hostname: "10.0.0.9", alias: "build", user: "ci", port: null });
+        .hosts.push({
+          provider: "generic",
+          hostname: "10.0.0.9",
+          alias: "build",
+          user: "ci",
+          port: null,
+          proxy_jump: null,
+        });
       b.state.knownHosts.push("10.0.0.9");
     });
     const server = await row("Server build");
@@ -558,6 +582,7 @@ describe("key page", () => {
         alias: null,
         user: null,
         port: null,
+        proxy_jump: null,
       };
     });
     const card = await row(/GitHub-Konto/);
@@ -637,4 +662,18 @@ describe("archived key", () => {
     await waitFor(() => expect(backend.state.profiles.some((x) => x.id === "altprojekt")).toBe(false));
     expect(await screen.findByRole("heading", { name: "Übersicht" })).toBeInTheDocument();
   });
+});
+
+it("a server behind another one gets its jump host", async () => {
+  const { user, backend } = await renderApp("/profile/kunde-b");
+  await user.click(await screen.findByRole("button", { name: "Server" }));
+  await user.type(screen.getByLabelText("Hostname oder IP"), "10.0.0.5");
+  await user.type(screen.getByLabelText(/Über einen anderen Server/), "meinserver; reboot");
+  await user.click(screen.getByRole("button", { name: "Server speichern" }));
+  expect((await screen.findAllByText(/Sprungserver/)).length).toBeGreaterThan(0);
+  await user.clear(screen.getByLabelText(/Über einen anderen Server/));
+  await user.type(screen.getByLabelText(/Über einen anderen Server/), "meinserver");
+  await user.click(screen.getByRole("button", { name: "Server speichern" }));
+  expect(await screen.findByText(/Über meinserver\./)).toBeInTheDocument();
+  expect(backend.state.applied.get("~/.ssh/config.d/keybund.conf")).toContain("ProxyJump meinserver");
 });

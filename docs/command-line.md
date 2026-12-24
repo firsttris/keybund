@@ -74,6 +74,7 @@ passphrase, provider and host, Git folder and identity. With options it runs wit
 | `--host HOST` | hostname, e.g. `github.com`, `gitlab.company.com`, `192.168.1.20` |
 | `--alias ALIAS` | SSH alias for a server (`nas`) or a second account (`github-work`) |
 | `--user USER`, `--port PORT` | login user and port of a server |
+| `--proxy-jump HOST` | reach the server through another one: an alias or `user@host:port` |
 | `--folder DIR` | Git folder (repeatable; created if missing) |
 | `--git-name`, `--git-email` | identity for commits in the folders; empty: as in `~/.gitconfig` |
 | `--sign` | sign commits with this key |
@@ -104,8 +105,8 @@ Changes an existing key. Everything not given stays as it is.
 | `--add-folder DIR`, `--remove-folder DIR` | Git folders (repeatable) |
 | `--git-name`, `--git-email` | identity for commits |
 | `--sign`, `--no-sign` | commit signing on or off |
-| `--add-host HOST` with `--alias`, `--user`, `--port`, `--provider` | add a Git account or server |
-| `--edit-host HOST` with `--hostname`, `--alias`, `--user`, `--port`, `--provider` | change a host (alias or hostname); what is not given stays, `--alias ""` and `--user ""` remove the value |
+| `--add-host HOST` with `--alias`, `--user`, `--port`, `--proxy-jump`, `--provider` | add a Git account or server |
+| `--edit-host HOST` with `--hostname`, `--alias`, `--user`, `--port`, `--proxy-jump`, `--provider` | change a host (alias or hostname); what is not given stays, `--alias ""`, `--user ""` and `--proxy-jump ""` remove the value |
 | `--remove-host HOST` | remove a host (alias or hostname; repeatable) |
 | `--key PATH` | use another existing key file |
 | `--no-apply` | only change `profiles.toml` |

@@ -64,6 +64,9 @@ pub struct HostEntry {
     pub hostname: String,
     pub user: Option<String>,
     pub port: Option<u16>,
+    /// Reach the host through another one (`ProxyJump`): an alias or `[user@]host[:port]`, several
+    /// separated by commas.
+    pub proxy_jump: Option<String>,
     pub provider: Provider,
 }
 

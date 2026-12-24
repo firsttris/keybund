@@ -81,6 +81,7 @@ used.)
 | `alias` | string, optional | SSH alias: `nas`, or `github-work` for a second account on the same provider. A host with an alias gets its own `Host` block. |
 | `user` | string, optional | Login user. Git providers default to `git`. |
 | `port` | integer, optional | SSH port, if not 22. |
+| `proxy_jump` | string, optional | Jump host (`ProxyJump`): an alias or `[user@]host[:port]`, several separated by commas. |
 | `provider` | string | `github`, `gitlab`, `bitbucket` or `generic` (a server). Decides the default user, the page for adding the key, the pinned host keys and whether a `Host` block is written without an alias. |
 
 **How a host turns into SSH configuration:**
@@ -125,6 +126,8 @@ the doctor reports – anything that could change their meaning:
 - Key paths must be absolute or start with `~/` (ssh resolves a relative `IdentityFile` against
   the directory it runs in) and must not contain `"`, `%`, `${` or `\` (ssh expands or swallows
   those). A path with a space or `'` is quoted in the generated files.
+- A jump host may only contain letters, digits and `. _ - @ : [ ] /`, with commas between several: ssh
+  runs it through a shell.
 - A port must not be `0` (ssh would silently use 22).
 - No value may contain a line break or another control character.
 - A key that signs commits needs its own e-mail, without spaces or `, * ? !` (it is the principal

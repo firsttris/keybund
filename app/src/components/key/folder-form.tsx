@@ -47,7 +47,7 @@ export function FolderForm({ profile, initial, onDone }: { profile: Profile; ini
       needsIdentity && !sameAsGlobal ? { name: gitName.trim(), email: gitEmail.trim(), sign: false } : null;
     const account: HostEntry | null =
       needsAccount && provider
-        ? { provider, hostname: defaultHostname(provider), alias: null, user: null, port: null }
+        ? { provider, hostname: defaultHostname(provider), alias: null, user: null, port: null, proxy_jump: null }
         : null;
     update.mutate(
       (p) => ({
