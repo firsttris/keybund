@@ -158,6 +158,9 @@ changes) so the generated files follow.
 | `askpass-macos` | macOS only: the password dialog (`osascript`) the app gives ssh as `SSH_ASKPASS`, so a test or “add key” can ask for a passphrase or a server password |
 | `.lock` | held while a process changes `profiles.toml` and the generated files |
 
+The desktop app also keeps the size and position of its window, in `.window-state.json` in
+`~/.config/de.firsttris.keybund/` (macOS: `~/Library/Application Support/de.firsttris.keybund/`).
+
 Keybund does not use environment variables of its own. It respects `HOME`, `XDG_CONFIG_HOME` and
 `SSH_ASKPASS`, and it warns when `GIT_SSH_COMMAND` or `GIT_CONFIG_GLOBAL` are set, because those
 switch off the configuration it writes (see [Troubleshooting](troubleshooting.md)).
