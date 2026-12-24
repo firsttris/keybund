@@ -292,6 +292,13 @@ pub fn start_sshd_with(sshd: &Path, dir: &Path, authorized: &Path, extra: &str) 
     if std::process::Command::new("id").arg("-u").output().map(|o| o.stdout.starts_with(b"0")).unwrap_or(false) {
         let _ = fs::create_dir_all("/run/sshd");
     }
+    // Since 9.8 sshd locks out an address after a few refused logins (servconf.c: 5 s each, from 15 s
+    // on), and a test that checks refusals would run into it. Older ones do not know the option.
+    let plain = fs::read_to_string(&config).unwrap();
+    fs::write(&config, format!("PerSourcePenalties no\n{plain}")).unwrap();
+    if !std::process::Command::new(sshd).arg("-t").arg("-f").arg(&config).output().unwrap().status.success() {
+        fs::write(&config, plain).unwrap();
+    }
     let child = std::process::Command::new(sshd)
         .arg("-D")
         .arg("-e")
