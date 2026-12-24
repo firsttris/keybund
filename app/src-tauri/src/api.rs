@@ -14,6 +14,7 @@ use keybund_core::hostkeys::{self, HostKeyCheck};
 use keybund_core::import::{self, ImportProposal, SkippedBlock};
 use keybund_core::keygen::{self, GenerateOptions, ImportCandidate, KeyInfo};
 use keybund_core::model::{Config, HostEntry, KeyRef, Profile, Provider, Settings};
+use keybund_core::remotes::{self, HttpsRepo, RepoRemote};
 use keybund_core::transfer::{self, TransferItem, Transferred};
 use keybund_core::uninstall::{self, UninstallOptions, UninstallPreview};
 use keybund_core::{archive, msg, provider, store, Env, Error, Msg};
@@ -484,6 +485,15 @@ pub fn clone_repo(env: &Env, url: &str, profile_id: &str, target: Option<String>
     let target = target.filter(|t| !t.trim().is_empty()).map(|t| env.expand(t.trim()));
     let path = clone::clone(env, profile, url, target)?;
     Ok(env.contract(&path))
+}
+
+pub fn https_repos(env: &Env, id: &str) -> CmdResult<Vec<HttpsRepo>> {
+    Ok(remotes::https_repos(env, store::load(env)?.profile(id)?))
+}
+
+/// Changes the repositories' own config, not Keybund's files: no write lock needed.
+pub fn switch_to_ssh(env: &Env, id: &str, chosen: &[RepoRemote]) -> CmdResult<Vec<HttpsRepo>> {
+    Ok(remotes::switch_to_ssh(env, store::load(env)?.profile(id)?, chosen)?)
 }
 
 pub fn archive_profile(env: &Env, id: &str) -> CmdResult<archive::ArchiveResult> {

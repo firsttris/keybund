@@ -556,6 +556,30 @@
   "usage_accountTile": "GitHub, GitLab oder Bitbucket – Keybund kopiert den Pubkey und öffnet die Seite, auf der du ihn einträgst.",
   "usage_serverTile": "ssh, scp und sftp zu einem Rechner oder einer IP – auch in sftp-Programmen und Dateimanagern.",
   "usage_orDefault": "Oder: als Standard für Git benutzen (überall, wo kein anderer Key gilt)",
+  "https_title": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} Repo nutzt HTTPS statt SSH",
+        "nPlural=other": "{n} Repos nutzen HTTPS statt SSH"
+      }
+    }
+  ],
+  "https_text": "Dort meldet sich Git mit Benutzername und Token an, dieser Key ist nicht beteiligt.",
+  "https_switch": "Auf SSH umstellen",
+  "https_details": "Welche Repos?",
+  "https_switched": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} Remote umgestellt",
+        "nPlural=other": "{n} Remotes umgestellt"
+      }
+    }
+  ],
+  "https_switchedDetail": "Git benutzt dort ab sofort diesen Key.",
   "test_running": "Teste Verbindung",
   "test_close": "Testergebnis schließen",
   "test_last": "Zuletzt getestet {when}: {result}",

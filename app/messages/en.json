@@ -556,6 +556,30 @@
   "usage_accountTile": "GitHub, GitLab or Bitbucket – Keybund copies the public key and opens the page where you add it.",
   "usage_serverTile": "ssh, scp and sftp to a computer or an IP – also in sftp clients and file managers.",
   "usage_orDefault": "Or: use it as the default for Git (wherever no other key applies)",
+  "https_title": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} repository uses HTTPS instead of SSH",
+        "nPlural=other": "{n} repositories use HTTPS instead of SSH"
+      }
+    }
+  ],
+  "https_text": "Git logs in with a user name and token there, this key takes no part.",
+  "https_switch": "Switch to SSH",
+  "https_details": "Which repositories?",
+  "https_switched": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} remote switched",
+        "nPlural=other": "{n} remotes switched"
+      }
+    }
+  ],
+  "https_switchedDetail": "Git uses this key there from now on.",
   "test_running": "Testing the connection",
   "test_close": "Close the test result",
   "test_last": "Last tested {when}: {result}",

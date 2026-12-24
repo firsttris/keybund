@@ -86,6 +86,15 @@ enum Command {
         #[arg(long)]
         dest: Option<PathBuf>,
     },
+    /// Find repositories with HTTPS remotes in the Git folders and switch them to ssh
+    Remotes {
+        /// Only the folders of this key; default: all keys
+        #[arg(value_name = "KEY")]
+        profile: Option<String>,
+        /// Switch without asking
+        #[arg(long, short)]
+        yes: bool,
+    },
     /// Show the changes to the configuration as a diff and write them
     Apply {
         /// Only show the diff
@@ -217,6 +226,7 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Command::InstallKey { profile, host } => commands::install_key(&env, &profile, host.as_deref()),
         Command::Which { target } => commands::which(&env, target.as_deref()),
         Command::Clone { url, profile, dest } => commands::clone(&env, &url, profile.as_deref(), dest),
+        Command::Remotes { profile, yes } => commands::remotes(&env, profile.as_deref(), yes),
         Command::Apply { dry_run, yes } => commands::apply(&env, dry_run, yes),
         Command::Doctor { fix } => commands::doctor(&env, fix),
         Command::Keys => commands::keys(&env),

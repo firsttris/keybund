@@ -135,7 +135,9 @@ stored in the Keychain afterwards; you are not asked again.
 ### Git asks for a user name and password
 
 The repository's remote is `https://…`: no SSH key takes part there. **Which key?** says so for the
-repository's folder. Switch it with `git remote set-url origin git@github.com:org/repo.git`.
+repository's folder. The key's page lists such repositories in its Git folders and switches them with
+one click; by hand it is `git remote set-url origin git@github.com:org/repo.git`, on the command line
+`keybund remotes <KEY>`.
 
 ### Dolphin: `sftp://nas` asks for a password or does not find the host
 

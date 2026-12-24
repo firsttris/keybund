@@ -55,7 +55,7 @@ temporary home directory in tests.
 |---|---|
 | `which` | “Which key is used here?”: folders through `git config --show-origin` (including worktrees via `git rev-parse --absolute-git-dir`), hosts through `ssh -G`, plus agent status and notes. |
 | `doctor` | All [health checks](troubleshooting.md#doctor-checks) and their fixes (`Fix::Permissions`, `MoveSshInclude`, `Apply`, `CleanupSshConfig`, `AbsoluteSshInclude`), including the libssh version check for Dolphin. |
-| `remotes` | Remotes over HTTPS in a repository, where no SSH key takes part. |
+| `remotes` | Remotes over HTTPS, where no SSH key takes part: finds them in a repository or in all of a key's Git folders, and switches them to ssh. |
 | `gitenv` | Finds `GIT_SSH_COMMAND` and `GIT_CONFIG_GLOBAL` in the process, the login shell (asked once, the answer is kept until a shell config file changes or a minute has passed) and shell config files; reads the global Git identity. |
 | `import` | Parsing an existing `~/.ssh/config` into `Host` blocks, proposals for keys, importing them, and the cleanup that removes migrated blocks (keeping blocks with extra directives). |
 | `clone` | Parsing and checking repository URLs, finding the keys for a host, the target folder, `git -c core.sshCommand=… clone --`. |
@@ -68,7 +68,7 @@ temporary home directory in tests.
 | File | Responsibility |
 |---|---|
 | `main.rs` | The command line definition with `clap` (commands, options, help texts) and dispatch. Errors end with exit code 2. |
-| `commands/` | One function per command, a file per topic (`new.rs`, `edit.rs`, `list.rs`, `connect.rs`, `host_key.rs`, `setup.rs`, `repo.rs`, `import.rs`, `transfer.rs`; shared helpers in `mod.rs`): asks the missing questions (`dialoguer`), calls the core, prints results and diffs, decides the exit code. Refuses to ask without a terminal. |
+| `commands/` | One function per command, a file per topic (`new.rs`, `edit.rs`, `list.rs`, `connect.rs`, `host_key.rs`, `setup.rs`, `repo.rs`, `remotes.rs`, `import.rs`, `transfer.rs`; shared helpers in `mod.rs`): asks the missing questions (`dialoguer`), calls the core, prints results and diffs, decides the exit code. Refuses to ask without a terminal. |
 | `skill.rs`, `skill/SKILL.md` | The instructions for AI agents, compiled into the binary, and their installation. A test parses every example with `clap`. |
 | `ui.rs` | Consistent output: headings, rows, success/warning/error lines, hints. |
 | `system.rs` | Clipboard (`wl-copy`, `xclip`, `xsel`) and browser access for the CLI. |
@@ -103,7 +103,7 @@ temporary home directory in tests.
 | `lib/host-keys.ts` | Asks for host key confirmation before a test or key installation. |
 | `lib/categories.ts`, `lib/utils.ts` | Presentation helpers: what a key is used for, labels, colours, dates, plurals, slug. |
 | `lib/open.ts`, `lib/tauri.ts` | Opening links (with a copyable fallback) and the folder picker. |
-| `lib/mock/` | The in-memory backend for browser preview and tests: `backend.ts` dispatches, `commands-*.ts` implement every command, `state.ts` holds state and demo data, the other files mirror one module of the core each (`render.ts`, `ssh-config.ts`, `validate.ts`, `doctor.ts`, `which.ts`, `transfer.ts`); `install.ts` routes Tauri's IPC to it. |
+| `lib/mock/` | The in-memory backend for browser preview and tests: `backend.ts` dispatches, `commands-*.ts` implement every command, `state.ts` holds state and demo data, the other files mirror one module of the core each (`render.ts`, `ssh-config.ts`, `validate.ts`, `doctor.ts`, `which.ts`, `remotes.ts`, `transfer.ts`); `install.ts` routes Tauri's IPC to it. |
 | `test/` | Vitest setup and a render helper with router and query client. |
 
 ## How a click travels

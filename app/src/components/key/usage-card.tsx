@@ -3,6 +3,7 @@ import { useState } from "react";
 import { HostForm } from "@/components/host-form";
 import { AccountRow } from "@/components/key/account-row";
 import { FolderForm } from "@/components/key/folder-form";
+import { HttpsRepos } from "@/components/key/https-repos";
 import { ServerRow } from "@/components/key/server-row";
 import { lastTestOf } from "@/components/key/test-result";
 import { EditButton, UsageRow } from "@/components/key/usage-row";
@@ -160,6 +161,8 @@ export function UsageCard({ view }: { view: ProfileView }) {
           )}
         </ul>
       )}
+
+      <HttpsRepos view={view} />
 
       {adding === "folder" && <FolderForm profile={profile} onDone={() => setAdding(null)} />}
       {adding === "git" && (

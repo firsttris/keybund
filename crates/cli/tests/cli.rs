@@ -1030,3 +1030,26 @@ fn trust_shows_the_fingerprint_without_a_terminal() {
         .stderr(predicate::str::contains("is not confirmed"));
     assert!(!sb.path(".ssh/known_hosts.d/nas").exists());
 }
+
+#[test]
+fn remotes_switches_https_repositories_to_ssh() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("P", &["--host", "git.example.org", "--provider", "gitlab", "--folder", "~/dev/p"]);
+    let repo = sb.path("dev/p/app");
+    std::fs::create_dir_all(&repo).unwrap();
+    sb.git(&repo, &["init", "-q"]);
+    sb.git(&repo, &["remote", "add", "origin", "https://git.example.org/t/app.git"]);
+
+    // Listing changes nothing.
+    sb.cmd().args(["remotes", "p"]).assert().success().stdout(
+        predicate::str::contains("https://git.example.org/t/app.git → git@git.example.org:t/app.git")
+            .and(predicate::str::contains("--yes")),
+    );
+    assert_eq!(sb.git(&repo, &["config", "remote.origin.url"]), "https://git.example.org/t/app.git");
+    sb.cmd().args(["remotes", "--yes"]).assert().success().stdout(predicate::str::contains("1 remote(s) switched"));
+    assert_eq!(sb.git(&repo, &["config", "remote.origin.url"]), "git@git.example.org:t/app.git");
+    sb.cmd().arg("remotes").assert().success().stdout(predicate::str::contains("No HTTPS remotes"));
+}

@@ -9,6 +9,7 @@ import type { Commands } from "./command";
 import { connectionsCommands } from "./commands-connections";
 import { filesCommands } from "./commands-files";
 import { profilesCommands } from "./commands-profiles";
+import { remotesCommands } from "./remotes";
 import { type Args, MockError, type MockState, msg, seedState } from "./state";
 
 export { renderProfileGitconfig, sshPatterns } from "./render";
@@ -29,7 +30,13 @@ const pluginCommands: Commands = {
   },
 };
 
-const commands: Commands = { ...profilesCommands, ...connectionsCommands, ...filesCommands, ...pluginCommands };
+const commands: Commands = {
+  ...profilesCommands,
+  ...connectionsCommands,
+  ...filesCommands,
+  ...remotesCommands,
+  ...pluginCommands,
+};
 
 export function createMockBackend(state: MockState = seedState()) {
   async function handle(cmd: string, args: Args): Promise<unknown> {

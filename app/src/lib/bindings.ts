@@ -43,6 +43,8 @@ export const commands = {
 	scanKeys: (options?: InvokeOptions) => typedError<ImportCandidate_Serialize[], CmdError>(__TAURI_INVOKE("scan_keys", undefined, options)),
 	clonePreview: (url: string, options?: InvokeOptions) => typedError<ClonePreview_Serialize, CmdError>(__TAURI_INVOKE("clone_preview", { url }, options)),
 	cloneRepo: (url: string, profileId: string, target: string | null, options?: InvokeOptions) => typedError<string, CmdError>(__TAURI_INVOKE("clone_repo", { url, profileId, target }, options)),
+	httpsRepos: (id: string, options?: InvokeOptions) => typedError<HttpsRepo[], CmdError>(__TAURI_INVOKE("https_repos", { id }, options)),
+	switchToSsh: (id: string, repos: RepoRemote[], options?: InvokeOptions) => typedError<HttpsRepo[], CmdError>(__TAURI_INVOKE("switch_to_ssh", { id, repos }, options)),
 	archiveProfile: (id: string, options?: InvokeOptions) => typedError<ArchiveResult, CmdError>(__TAURI_INVOKE("archive_profile", { id }, options)),
 	generatedConfig: (id: string, options?: InvokeOptions) => typedError<GeneratedFile[], CmdError>(__TAURI_INVOKE("generated_config", { id }, options)),
 	importProposals: (options?: InvokeOptions) => typedError<ImportProposal_Serialize[], CmdError>(__TAURI_INVOKE("import_proposals", undefined, options)),
@@ -303,6 +305,16 @@ export type HostLink = {
 	host: string,
 	provider: Provider,
 	url: string,
+};
+
+/**  A repository in a key's Git folders whose remote could use the key, but goes over HTTPS. */
+export type HttpsRepo = {
+	/**  The repository, e.g. `~/dev/acme/app`. */
+	path: string,
+	remote: string,
+	/**  Without user name and token. */
+	url: string,
+	ssh_url: string,
 };
 
 /**  A key pair found in `~/.ssh` that could be imported. */
@@ -687,6 +699,12 @@ export type ProfilesView_Serialize = {
 };
 
 export type Provider = "github" | "gitlab" | "bitbucket" | "generic";
+
+/**  Which remote to switch; the URLs are read again, never taken from the caller. */
+export type RepoRemote = {
+	path: string,
+	remote: string,
+};
 
 export type RepoUrl = {
 	host: string,

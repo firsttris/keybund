@@ -11,6 +11,7 @@ use keybund_core::doctor::{self, Fix, Report};
 use keybund_core::keygen::ImportCandidate;
 use keybund_core::model::Profile;
 use keybund_core::probe::{self, ProbeResult};
+use keybund_core::remotes::{HttpsRepo, RepoRemote};
 use keybund_core::which::{self, WhichResult};
 use keybund_core::{history, store, Env};
 
@@ -284,6 +285,22 @@ pub async fn clone_repo(
 ) -> CmdResult<String> {
     let env = state.env.clone();
     blocking(move || api::clone_repo(&env, &url, &profile_id, target)).await
+}
+
+#[tauri::command]
+pub async fn https_repos(state: State<'_, AppState>, id: String) -> CmdResult<Vec<HttpsRepo>> {
+    let env = state.env.clone();
+    blocking(move || api::https_repos(&env, &id)).await
+}
+
+#[tauri::command]
+pub async fn switch_to_ssh(
+    state: State<'_, AppState>,
+    id: String,
+    repos: Vec<RepoRemote>,
+) -> CmdResult<Vec<HttpsRepo>> {
+    let env = state.env.clone();
+    blocking(move || api::switch_to_ssh(&env, &id, &repos)).await
 }
 
 #[tauri::command]

@@ -93,7 +93,7 @@ export interface MockState {
   openTabs: boolean;
   clipboard: string | null;
   cloned: string[];
-  /** Repositories with an HTTPS remote: folder → URL of `origin` (`remotes::https_remotes`). */
+  /** Repositories whose `origin` goes over HTTPS: folder → URL (`remotes`). */
   httpsRepos: Map<string, string>;
   /** Artificial latency for slow commands (ms). */
   latency: number;

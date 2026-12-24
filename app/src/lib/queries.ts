@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { m } from "@/paraglide/messages";
 import { ApiError, api, errorMessage } from "./api";
-import type { Fix, ImportProposal, NewProject, OpenServer, Profile, Settings } from "./bindings";
+import type { Fix, ImportProposal, NewProject, OpenServer, Profile, RepoRemote, Settings } from "./bindings";
 import { ensureHostKey } from "./host-keys";
 import { t } from "./i18n";
 
@@ -11,6 +11,7 @@ export const keys = {
   plan: ["plan"] as const,
   doctor: ["doctor"] as const,
   generated: (id: string) => ["generated", id] as const,
+  httpsRepos: (id: string) => ["https-repos", id] as const,
   which: (q: string) => ["which", q] as const,
   keys: ["keys"] as const,
   paths: ["paths"] as const,
@@ -197,6 +198,21 @@ export function useArchiveProfile() {
     scope: writes,
     onSettled: invalidate,
     onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useHttpsRepos(id: string, enabled: boolean) {
+  return useQuery({ queryKey: keys.httpsRepos(id), queryFn: () => api.httpsRepos(id), enabled });
+}
+
+/** Points remotes at ssh, so git uses the key there. */
+export function useSwitchToSsh(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (repos: RepoRemote[]) => api.switchToSsh(id, repos),
+    onSuccess: (done) => toast.success(m.https_switched({ n: done.length }), { description: m.https_switchedDetail() }),
+    onError: (e) => toast.error(errorMessage(e)),
+    onSettled: () => client.invalidateQueries({ queryKey: keys.httpsRepos(id) }),
   });
 }
 

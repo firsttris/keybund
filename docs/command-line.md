@@ -15,6 +15,7 @@ keybund trust <KEY> [--host H] [--yes]     check and confirm the host keys of a 
 keybund test <KEY> [--host H]              connection test
 keybund which [PATH|HOST]                  which key is used here – and why?
 keybund clone <URL> [--key KEY] [--dest D] clone into the Git folder of the matching key
+keybund remotes [KEY] [--yes]              find repositories with HTTPS remotes in the Git folders, switch them to ssh
 keybund apply [--dry-run] [--yes]          show the diff of the generated files and write them
 keybund doctor [--fix]                     run all checks, optionally fix what can be fixed
 keybund keys                               key pairs in ~/.ssh
@@ -186,6 +187,13 @@ Clones with the key that has the URL's host – asking if several keys fit, or u
 `<Git folder>/<repository name>` (or `--dest`). The key is passed with
 `git -c core.sshCommand=… clone`, so it is not stored in the repository; from then on the folder rule
 applies.
+
+### `keybund remotes [KEY] [--yes]`
+
+Lists repositories in the Git folders (of one key, or of all) whose remote reaches an account of the
+key over `https://` – no SSH key takes part there – and offers to switch them:
+`https://github.com/org/app.git` becomes `git@github.com:org/app.git`. This runs
+`git remote set-url` in those repositories; other hosts are left alone.
 
 ## Configuration files
 

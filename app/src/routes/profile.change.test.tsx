@@ -170,3 +170,13 @@ it("an archived key shows its uses as history", async () => {
   expect(card).not.toHaveTextContent("nutzen diesen Key");
   expect(screen.queryByText(/rotieren/)).not.toBeInTheDocument();
 });
+
+it("switches repositories in the key's folder from HTTPS to SSH", async () => {
+  const { user, backend } = await renderApp("/profile/acme");
+  const note = await screen.findByRole("region", { name: "1 Repo nutzt HTTPS statt SSH" });
+  expect(note).toHaveTextContent("~/dev/acme/altes-repo (origin)");
+  expect(note).toHaveTextContent("git@gitlab.kunde.de:team/altes-repo.git");
+  await user.click(within(note).getByRole("button", { name: "Auf SSH umstellen" }));
+  await waitFor(() => expect(note).not.toBeInTheDocument());
+  expect(backend.state.httpsRepos.size).toBe(0);
+});

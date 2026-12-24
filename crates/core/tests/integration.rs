@@ -310,6 +310,51 @@ fn which_says_when_a_repository_does_not_use_ssh() {
 }
 
 #[test]
+fn https_remotes_in_a_git_folder_switch_to_ssh() {
+    use keybund_core::remotes::{https_repos, switch_to_ssh, RepoRemote};
+    if !has("git") || !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    let p = config.profile_mut("kunde-b").unwrap();
+    p.hosts[0].hostname = "git.example.org".into();
+    let p = p.clone();
+    let repo = |path: &str, url: &str| {
+        let dir = env.home.join(path);
+        fs::create_dir_all(&dir).unwrap();
+        git(&env, &dir, &["init", "-q"]);
+        git(&env, &dir, &["remote", "add", "origin", url]);
+        dir
+    };
+    let a = repo("dev/kunde-b/a", "https://me:token@git.example.org/b/a.git");
+    let split = repo("dev/kunde-b/team/split", "https://git.example.org/b/split.git");
+    git(&env, &split, &["remote", "set-url", "--push", "origin", "https://git.example.org/b/split-push.git"]);
+    repo("dev/kunde-b/ssh", "git@git.example.org:b/ssh.git");
+    repo("dev/kunde-b/foreign", "https://codeberg.org/b/x.git");
+    repo("dev/kunde-b/node_modules/dep", "https://git.example.org/b/dep.git");
+    repo("dev/kunde-a/other", "https://git.example.org/b/other.git");
+
+    let url =
+        |dir: &Path, key: &str| String::from_utf8(git(&env, dir, &["config", key]).stdout).unwrap().trim().to_string();
+    let found = https_repos(&env, &p);
+    let paths: Vec<&str> = found.iter().map(|r| r.path.as_str()).collect();
+    assert_eq!(paths, ["~/dev/kunde-b/a", "~/dev/kunde-b/team/split"]);
+    assert_eq!(found[0].url, "https://git.example.org/b/a.git", "the token stays out of sight");
+
+    // Only what was chosen, and nothing outside the key's folders.
+    let pick = |path: &str| RepoRemote { path: path.into(), remote: "origin".into() };
+    let done = switch_to_ssh(&env, &p, &[pick("~/dev/kunde-b/a"), pick("~/dev/kunde-a/other")]).unwrap();
+    assert_eq!(done.len(), 1);
+    assert_eq!(url(&a, "remote.origin.url"), "git@git.example.org:b/a.git");
+    assert_eq!(https_repos(&env, &p).len(), 1);
+
+    switch_to_ssh(&env, &p, &[pick("~/dev/kunde-b/team/split")]).unwrap();
+    assert!(https_repos(&env, &p).is_empty());
+    assert_eq!(url(&split, "remote.origin.pushurl"), "git@git.example.org:b/split-push.git");
+    assert_eq!(url(&split, "remote.origin.url"), "https://git.example.org/b/split.git");
+}
+
+#[test]
 fn which_host_lists_profiles_sharing_it() {
     if !has("ssh") || !has("ssh-keygen") {
         return;

@@ -59,7 +59,10 @@ terminal is the one of `xdg-terminal-exec` or `x-terminal-emulator`, else the fi
 (Konsole, Ptyxis, GNOME Terminal, kitty …). On macOS **Files** needs an sftp client such as
 Cyberduck, Finder has no sftp.
 
-**Add:** **Git folder**, **Git account**, **Server**. A test result stays under its row until you close it with ×, like the hint after **Add key** – and on the next visit the row still says how its last test went (also a test from the command line). The sidebar and the overview sum it up per key: if any of its hosts failed, the key shows the failure. **Details:
+**Add:** **Git folder**, **Git account**, **Server**. If repositories in the key's Git folders reach one of its
+accounts over `https://`, a note says so: Git logs in with a user name and token there, the key takes
+no part. **Switch to SSH** changes their remotes; **Which repositories?** shows the old and new address
+of each first. A test result stays under its row until you close it with ×, like the hint after **Add key** – and on the next visit the row still says how its last test went (also a test from the command line). The sidebar and the overview sum it up per key: if any of its hosts failed, the key shows the failure. **Details:
 what happened during the test** explains each step of the ssh connection, shows the command to run
 it yourself and, on request, ssh's complete output.
 

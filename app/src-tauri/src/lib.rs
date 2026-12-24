@@ -37,6 +37,8 @@ macro_rules! keybund_commands {
             scan_keys,
             clone_preview,
             clone_repo,
+            https_repos,
+            switch_to_ssh,
             archive_profile,
             generated_config,
             import_proposals,

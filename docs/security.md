@@ -93,6 +93,9 @@ quoted where needed. Hostnames and URLs are passed to `ssh`, `ssh-keyscan` and `
 - The doctor reports a group- or world-writable `~/.ssh` and private keys readable by others, and
   `keybund doctor --fix` corrects them (`700` for `~/.ssh`, `600` for keys).
 - Your `~/.ssh/config` and `~/.gitconfig` get a backup before the first change.
+- A repository's own `.git/config` is changed only when you press **Switch to SSH** on a key's page or
+  confirm `keybund remotes`: Git itself (`git remote set-url`) then replaces the address of the remotes
+  listed there.
 
 ## Network
 
