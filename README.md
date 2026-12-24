@@ -86,7 +86,7 @@ that can restore them.
 
 | | | Notes |
 |---|---|---|
-| ✅ | Linux x86_64 with glibc 2.35 or newer: Ubuntu 22.04+, Debian 12+, Fedora, Bazzite, Arch, openSUSE … | KDE, GNOME and others, Wayland and X11 |
+| ✅ | Linux x86_64 (ARM64 from the next release) with glibc 2.35 or newer: Ubuntu 22.04+, Debian 12+, Fedora, Bazzite, Arch, openSUSE … | KDE, GNOME and others, Wayland and X11 |
 | ✅ | macOS 11 or newer, Apple Silicon and Intel | passphrases in the Keychain, own password dialog |
 | ✅ | GitHub, GitLab (also self-hosted), Bitbucket | “add key” opens the right page, tests show the logged-in account |
 | ✅ | Any SSH server, NAS, Raspberry Pi, Gitea, Forgejo | adds the key like `ssh-copy-id` |
