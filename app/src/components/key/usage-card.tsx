@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { Folder, GitBranch, Server, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { HostForm } from "@/components/host-form";
@@ -29,7 +30,13 @@ export function UsageCard({ view, add }: { view: ProfileView; add?: Purpose }) {
   const { profile } = view;
   const update = useUpdateProfile(profile.id);
   const setDefault = useSetDefault();
-  const [adding, setAdding] = useState<Adding>(view.profile.archived ? null : (add ?? null));
+  const navigate = useNavigate();
+  const [adding, showForm] = useState<Adding>(view.profile.archived ? null : (add ?? null));
+  const setAdding = (next: Adding) => {
+    showForm(next);
+    // Changing the tab mounts this card anew: an `add` left in the address would open the form again.
+    if (add) void navigate({ to: ".", search: {}, replace: true });
+  };
   /** The folder or host whose row is a form right now. */
   const [editing, setEditing] = useState<string | HostEntry | null>(null);
   const accounts = gitAccounts(profile);
