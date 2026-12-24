@@ -90,7 +90,8 @@ used.)
   `Host nas 192.168.1.20`.
 - A **Git account** gets a `Host` block **only with an alias** (`Host github-work`, `HostName
   github.com`). Without an alias it is reached through the key's Git folders (or the default key) –
-  a `Host github.com` block would apply to every key on github.com at once.
+  a `Host github.com` block would apply to every key on github.com at once. With a jump host it gets a
+  block that holds only the `ProxyJump`: the way there is the same for every key.
 
 ## Settings
 

@@ -60,13 +60,18 @@ pub fn adds_keys_to_agent(command: &str) -> bool {
 
 /// `~/.ssh/config.d/keybund.conf`: a `Host` block for every server (by
 /// alias and hostname/IP) and every aliased git host, each pinned to the
-/// profile's key.
+/// profile's key. A Git account without alias only gets its `ProxyJump`.
 pub fn ssh_config(config: &Config, platform: Platform) -> String {
     let mut out = format!("{MANAGED}\n# Included from the top of ~/.ssh/config.\n");
     for p in config.active_profiles() {
         for h in p.hosts.iter() {
             let patterns = h.ssh_patterns();
             if patterns.is_empty() {
+                // The jump host is needed whatever key git picks (from the folder), so no IdentityFile:
+                // it would apply to every key on this host.
+                if let Some(jump) = &h.proxy_jump {
+                    let _ = writeln!(out, "\n# Key: {}\nHost {}\n    ProxyJump {jump}", p.name, h.hostname);
+                }
                 continue;
             }
             let _ = writeln!(out, "\n# Key: {}", p.name);

@@ -40,8 +40,10 @@ export function sshPatterns(h: HostEntry): string[] {
 
 export function sshHostBlocks(p: Profile, settings?: Settings): string {
   return p.hosts
-    .filter((h) => sshPatterns(h).length > 0)
+    .filter((h) => sshPatterns(h).length > 0 || h.proxy_jump)
     .map((h) => {
+      // Without alias: only the way there, the key comes from the folder.
+      if (!sshPatterns(h).length) return `# Key: ${p.name}\nHost ${h.hostname}\n    ProxyJump ${h.proxy_jump}\n`;
       let block = `# Key: ${p.name}\nHost ${sshPatterns(h).join(" ")}\n    HostName ${h.hostname}\n`;
       const user = h.user ?? (h.provider === "generic" ? null : "git");
       if (user) block += `    User ${user}\n`;
