@@ -7,6 +7,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import { AppShell } from "./components/app-shell";
+import { PURPOSES, type Purpose } from "./lib/categories";
 import { ApplyPage } from "./routes/apply";
 import { ClonePage } from "./routes/clone";
 import { DoctorPage } from "./routes/doctor";
@@ -28,9 +29,15 @@ const homeRoute = createRoute({ getParentRoute: () => shell, path: "/", componen
 const profileRoute = createRoute({
   getParentRoute: () => shell,
   path: "/profile/$id",
+  // `add` opens the form for a new use right away ("Neuer Key" → "Server").
+  validateSearch: (search: Record<string, unknown>): { add?: Purpose } => {
+    const add = PURPOSES.find((p) => p === search.add);
+    return add ? { add } : {};
+  },
   component: function Profile() {
     const { id } = profileRoute.useParams();
-    return <ProfilePage id={id} />;
+    const { add } = profileRoute.useSearch();
+    return <ProfilePage id={id} add={add} />;
   },
 });
 

@@ -12,24 +12,24 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/label";
 import { errorMessage } from "@/lib/api";
 import type { HostEntry, ProfileView } from "@/lib/bindings";
-import { gitAccounts, servers } from "@/lib/categories";
+import { gitAccounts, type Purpose, servers } from "@/lib/categories";
 import { useRemoveUse, useSetDefault, useUpdateProfile } from "@/lib/queries";
 import { insertAt } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 const mono = "font-mono text-[13px]";
 
-type Adding = "folder" | "git" | "server" | null;
+type Adding = Purpose | null;
 
 const sameHost = (a: HostEntry, b: HostEntry) =>
   a.provider === b.provider && a.hostname === b.hostname && a.alias === b.alias;
 
 /** The heart of the page: everything this key is used for, in one list. */
-export function UsageCard({ view }: { view: ProfileView }) {
+export function UsageCard({ view, add }: { view: ProfileView; add?: Purpose }) {
   const { profile } = view;
   const update = useUpdateProfile(profile.id);
   const setDefault = useSetDefault();
-  const [adding, setAdding] = useState<Adding>(null);
+  const [adding, setAdding] = useState<Adding>(view.profile.archived ? null : (add ?? null));
   /** The folder or host whose row is a form right now. */
   const [editing, setEditing] = useState<string | HostEntry | null>(null);
   const accounts = gitAccounts(profile);

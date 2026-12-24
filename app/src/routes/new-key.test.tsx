@@ -35,6 +35,19 @@ describe("new key", () => {
     ).toBeInTheDocument();
   });
 
+  it("goes on with the form for the chosen purpose", async () => {
+    const { user, backend, router } = await renderApp("/new");
+    await user.type(screen.getByLabelText("Name"), "NAS");
+    await user.click(screen.getByRole("radio", { name: /^Server/ }));
+    await user.click(screen.getByRole("button", { name: /Key anlegen/ }));
+    const form = await screen.findByRole("form", { name: "Server hinzufügen" });
+    expect(router.state.location.href).toBe("/profile/nas?add=server");
+    await user.type(within(form).getByLabelText("Hostname oder IP"), "192.168.1.20");
+    await user.click(within(form).getByRole("button", { name: "Server speichern" }));
+    expect(await screen.findByText(/ssh 192\.168\.1\.20 verbindet/)).toBeInTheDocument();
+    expect(backend.state.profiles.find((p) => p.id === "nas")!.hosts).toHaveLength(1);
+  });
+
   it("refuses a name that is taken", async () => {
     const { user } = await renderApp("/new");
     await user.type(screen.getByLabelText("Name"), "Kunde B");

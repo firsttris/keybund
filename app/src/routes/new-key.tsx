@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ErrorSlot, FieldHint, Label } from "@/components/ui/label";
+import { RadioCards } from "@/components/ui/radio-cards";
 import { Spinner } from "@/components/ui/spinner";
 import { api, errorMessage } from "@/lib/api";
 import type { NewProject } from "@/lib/bindings";
+import type { Purpose } from "@/lib/categories";
 import { useCreateProject, useProfiles, useScanKeys } from "@/lib/queries";
 import { cn, PROFILE_COLORS, slugify } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -22,8 +24,8 @@ function nextColor(used: (string | null)[]): string {
 }
 
 /**
- * Creating a key takes one short form: a name and where the key comes from.
- * What it is used for (folders, GitHub, servers) is set on the key's page.
+ * Creating a key takes one short form: a name, where the key comes from and what it is for.
+ * The details of the purpose (which folder, which server) are asked on the key's page.
  */
 export function NewKeyPage({ existingKey }: { existingKey?: string }) {
   const navigate = useNavigate();
@@ -35,6 +37,7 @@ export function NewKeyPage({ existingKey }: { existingKey?: string }) {
   const [existingPath, setExistingPath] = useState(existingKey ?? "");
   const [passphrase, setPassphrase] = useState("");
   const [comment, setComment] = useState<string | null>(null);
+  const [purpose, setPurpose] = useState<Purpose | "later">("later");
   const [submitted, setSubmitted] = useState(false);
 
   const trimmed = name.trim();
@@ -83,7 +86,15 @@ export function NewKeyPage({ existingKey }: { existingKey?: string }) {
     };
     create.mutate(
       { project, openPage: false },
-      { onSuccess: (created) => navigate({ to: "/profile/$id", params: { id: created.profile.profile.id } }) },
+      {
+        onSuccess: (created) =>
+          navigate({
+            to: "/profile/$id",
+            params: { id: created.profile.profile.id },
+            // The key's page goes on with the form for the purpose.
+            search: purpose === "later" ? {} : { add: purpose },
+          }),
+      },
     );
   };
 
@@ -113,53 +124,20 @@ export function NewKeyPage({ existingKey }: { existingKey?: string }) {
             />
           </div>
 
-          <div
-            role="radiogroup"
-            aria-label={m.newKey_key()}
-            className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3"
-          >
-            {(
-              [
-                {
-                  value: "generate",
-                  title: m.newKey_generate(),
-                  text: id ? `ed25519 · ${keyPath}` : m.newKey_generateHint(),
-                },
-                { value: "existing", title: m.newKey_existing(), text: m.newKey_existingHint() },
-              ] as const
-            ).map((o) => (
-              // biome-ignore lint/a11y/useSemanticElements: a card that acts as a radio button, styled as a whole
-              <button
-                key={o.value}
-                type="button"
-                role="radio"
-                aria-checked={mode === o.value}
-                onClick={() => setMode(o.value)}
-                className={cn(
-                  "flex gap-3 rounded-[10px] border p-4 text-left",
-                  mode === o.value ? "border-foreground bg-muted" : "border-border bg-transparent",
-                )}
-              >
-                <span
-                  className={cn(
-                    "mt-px size-[18px] shrink-0 rounded-full border",
-                    mode === o.value ? "border-[5px] border-foreground" : "border-zinc-400 dark:border-zinc-600",
-                  )}
-                />
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="font-medium">{o.title}</span>
-                  <span
-                    className={cn(
-                      "text-[12.5px] break-all text-muted-foreground",
-                      o.value === "generate" && id && "font-mono",
-                    )}
-                  >
-                    {o.text}
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
+          <RadioCards
+            label={m.newKey_key()}
+            value={mode}
+            onChange={setMode}
+            options={[
+              {
+                value: "generate",
+                title: m.newKey_generate(),
+                text: id ? `ed25519 · ${keyPath}` : m.newKey_generateHint(),
+                mono: !!id,
+              },
+              { value: "existing", title: m.newKey_existing(), text: m.newKey_existingHint() },
+            ]}
+          />
 
           {mode === "generate" ? (
             <div className="flex flex-col gap-3">
@@ -223,6 +201,23 @@ export function NewKeyPage({ existingKey }: { existingKey?: string }) {
               ))}
             </fieldset>
           )}
+
+          <div className="flex flex-col gap-2">
+            <span aria-hidden className="text-[13px] font-medium">
+              {m.newKey_purpose()}
+            </span>
+            <RadioCards
+              label={m.newKey_purpose()}
+              value={purpose}
+              onChange={setPurpose}
+              options={[
+                { value: "folder", title: m.usage_folder(), text: m.usage_folderTile() },
+                { value: "git", title: m.usage_account(), text: m.usage_accountTile() },
+                { value: "server", title: m.usage_server(), text: m.usage_serverTile() },
+                { value: "later", title: m.newKey_later(), text: m.newKey_laterHint() },
+              ]}
+            />
+          </div>
 
           <ErrorSlot message={(submitted && error) || (create.isError && errorMessage(create.error))} />
           <Button type="submit" size="lg" className="self-end" disabled={create.isPending}>

@@ -112,8 +112,9 @@ what each file is for.
 ![New key](screenshot-new-key.png)
 
 A single short form: **Name**, **Generate a new key** (Ed25519) or **Use an existing key** (from
-`~/.ssh`), an optional **Passphrase** and, under **More options**, the comment. After **Create key** the
-key page opens, where you say what the key is for.
+`~/.ssh`), an optional **Passphrase**, under **More options**, the comment, and
+**What is it for?** – Git folder, Git account, server or later. After **Create key** the key page opens with
+the form for that purpose.
 
 ## Which key?
 

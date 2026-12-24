@@ -18,12 +18,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { errorMessage } from "@/lib/api";
 import type { ProfileView } from "@/lib/bindings";
-import { gitAccounts } from "@/lib/categories";
+import { gitAccounts, type Purpose } from "@/lib/categories";
 import { useCopyPublicKey, useProfile } from "@/lib/queries";
 import { formatAge } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-export function ProfilePage({ id }: { id: string }) {
+export function ProfilePage({ id, add }: { id: string; add?: Purpose }) {
   const { data: view, isPending, error } = useProfile(id);
   if (isPending) return <Spinner />;
   if (error) return <p role="alert">{errorMessage(error)}</p>;
@@ -35,10 +35,10 @@ export function ProfilePage({ id }: { id: string }) {
       </div>
     );
   }
-  return <KeyDetail key={view.profile.id} view={view} />;
+  return <KeyDetail key={view.profile.id} view={view} add={add} />;
 }
 
-function KeyDetail({ view }: { view: ProfileView }) {
+function KeyDetail({ view, add }: { view: ProfileView; add?: Purpose }) {
   const { profile, key } = view;
   const copy = useCopyPublicKey();
   const [copied, setCopied] = useState(false);
@@ -100,7 +100,7 @@ function KeyDetail({ view }: { view: ProfileView }) {
         <TabsContent value="overview">
           <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-4 max-[640px]:grid-cols-1">
             <RotationCard view={view} />
-            <UsageCard view={view} />
+            <UsageCard view={view} add={add} />
             <KeyCard view={view} onCopy={onCopy} />
             {/* A stored identity stays visible (and clearable) even without folders. */}
             {profile.folders.length > 0 || profile.git ? (
