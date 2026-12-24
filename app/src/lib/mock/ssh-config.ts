@@ -1,4 +1,4 @@
-import type { Check, ImportProposal, Plan, Provider } from "../bindings";
+import type { Check, HostEntry, ImportProposal, Plan, Provider } from "../bindings";
 import { slugify } from "../utils";
 import { lineDiff } from "./render";
 import { host, type MockState, msg, profile, type SshBlock } from "./state";
@@ -15,18 +15,19 @@ export function renderSshConfig(blocks: SshBlock[]): string {
   return `Include ~/.ssh/config.d/keybund.conf\n${body ? `\n${body}` : ""}`;
 }
 
+function coveringHosts(state: MockState, b: SshBlock): HostEntry[] {
+  return state.profiles
+    .filter((p) => !p.archived && p.key.path === b.identity)
+    .flatMap((p) => p.hosts.filter((h) => h.alias === b.pattern || (!h.alias && h.hostname === b.pattern)));
+}
+
 export function covered(state: MockState, b: SshBlock): boolean {
-  return state.profiles.some(
-    (p) =>
-      !p.archived &&
-      p.key.path === b.identity &&
-      p.hosts.some((h) => h.alias === b.pattern || (!h.alias && h.hostname === b.pattern)),
-  );
+  return coveringHosts(state, b).length > 0;
 }
 
 /** Covered and with nothing Keybund would lose: the cleanup takes it out (`import::migrated_blocks`). */
 export function removable(state: MockState, b: SshBlock): boolean {
-  return covered(state, b) && !b.other?.length;
+  return !b.other?.length && coveringHosts(state, b).some((h) => !b.proxyJump || h.proxy_jump);
 }
 
 export function detectProvider(hostname: string): Provider {

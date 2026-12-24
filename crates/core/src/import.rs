@@ -359,7 +359,8 @@ pub fn import(env: &Env, chosen: &[ImportProposal]) -> Result<Vec<String>> {
 /// Blocks of `ssh_config` that a profile now covers with the same key.
 /// Blocks with more than Keybund writes (forwards, a second
 /// IdentityFile …) stay: removing them would lose those settings, and their
-/// key is the profile's own anyway.
+/// key is the profile's own anyway. So does a block with a ProxyJump the host
+/// does not have: it was imported before Keybund knew that option.
 pub fn migrated_blocks<'a>(env: &Env, config: &Config, blocks: &'a [HostBlock]) -> Vec<&'a HostBlock> {
     blocks
         .iter()
@@ -368,7 +369,7 @@ pub fn migrated_blocks<'a>(env: &Env, config: &Config, blocks: &'a [HostBlock]) 
             let Some(identity) = b.identity_files.first() else { return false };
             config.active_profiles().any(|p| {
                 env.expand(&p.key.path) == env.expand(identity)
-                    && p.hosts.iter().any(|h| {
+                    && p.hosts.iter().filter(|h| b.proxy_jump.is_none() || h.proxy_jump.is_some()).any(|h| {
                         h.ssh_patterns().iter().any(|s| s.eq_ignore_ascii_case(&b.pattern))
                             || (h.alias.is_none() && h.hostname.eq_ignore_ascii_case(&b.pattern))
                     })
