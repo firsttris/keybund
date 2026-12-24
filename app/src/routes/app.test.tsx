@@ -72,7 +72,7 @@ describe("sidebar and home", () => {
     expect(rest.map((l) => l.textContent)).toEqual(["Acme~/dev/acme/ · GitLab", "Kunde B~/dev/kunde-b/ · GitHub"]);
     expect(within(screen.getByRole("navigation", { name: "Archiv" })).getByText("Altprojekt")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: /Doctor.*1 Hinweis/ })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Welcher Key?" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Welcher Key?" })).toBeInTheDocument();
   });
 
   it("shows what needs attention on the home page", async () => {

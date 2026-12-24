@@ -210,6 +210,8 @@
   "sidebar_whichFor": "Which key applies to “{query}”?",
   "sidebar_archive": "Archive",
   "sidebar_tools": "Tools",
+  "sidebar_whichHint": "Shows which key Git or ssh uses for a folder or server",
+  "usage_introArchived": "What the key was for before you archived it. Git and ssh no longer use it.",
   "sidebar_cloneHint": "Clones a repository straight into the folder of the matching key",
   "sidebar_clone": "Clone repository",
   "sidebar_doctorHint": "Checks that ssh and Git are set up correctly",

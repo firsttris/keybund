@@ -67,7 +67,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="flex flex-[1_1_248px] flex-col gap-5 border-r border-border bg-card px-3 py-4 max-[808px]:border-r-0 max-[808px]:border-b min-[809px]:sticky min-[809px]:top-0 min-[809px]:h-screen min-[809px]:self-start min-[809px]:overflow-y-auto">
+    <aside className="flex shrink-0 flex-col gap-5 border-r border-border bg-card px-3 py-4 max-[699px]:border-r-0 max-[699px]:border-b min-[700px]:sticky min-[700px]:w-[248px] min-[700px]:top-0 min-[700px]:h-screen min-[700px]:self-start min-[700px]:overflow-y-auto">
       <Link to="/" className="flex items-center gap-2.5 px-2 py-1 text-foreground no-underline">
         <span className="flex size-[30px] items-center justify-center rounded-lg bg-primary text-background">
           <KeyRound aria-hidden className="size-4" strokeWidth={2.2} />
@@ -143,6 +143,10 @@ export function Sidebar() {
       )}
 
       <nav aria-label={m.sidebar_tools()} className="mt-auto flex flex-col gap-0.5 border-t border-border pt-3.5">
+        <Link to="/which" className={navItem} title={m.sidebar_whichHint()}>
+          <Crosshair aria-hidden />
+          {m.which_title()}
+        </Link>
         <Link to="/clone" className={navItem} title={m.sidebar_cloneHint()}>
           <Download aria-hidden />
           {m.sidebar_clone()}
