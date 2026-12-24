@@ -149,6 +149,11 @@ pub fn delete(env: &Env, config: &mut Config, id: &str) -> Result<()> {
     Ok(())
 }
 
+/// An entry of `config` has this key file, however its path is written.
+pub(crate) fn is_used(env: &Env, config: &Config, file: &Path) -> bool {
+    config.profiles.iter().any(|p| std::iter::once(&p.key).chain(&p.next_key).any(|k| env.expand(&k.path) == file))
+}
+
 /// Where the key pair goes in the archive, and the moves of the files that exist. Refuses to
 /// overwrite what is there already.
 pub(crate) fn moves_into_archive(env: &Env, key: &KeyRef) -> Result<(String, Vec<Move>)> {

@@ -84,7 +84,7 @@ pub fn start(env: &Env, config: &mut Config, id: &str, passphrase: Option<String
     Ok(())
 }
 
-/// Gives up: the new key, which nothing depends on, is deleted again.
+/// Gives up: the new key is deleted again, unless another entry has taken it over meanwhile.
 pub fn cancel(env: &Env, config: &mut Config, id: &str) -> Result<()> {
     let next = next_profile(config.profile(id)?)?;
     let mut after = config.clone();
@@ -92,7 +92,9 @@ pub fn cancel(env: &Env, config: &mut Config, id: &str) -> Result<()> {
     store::save(env, &after)?;
     *config = after;
     history::forget(env, &next.id)?;
-    remove_pair(env, &next.key.path);
+    if !archive::is_used(env, config, &env.expand(&next.key.path)) {
+        remove_pair(env, &next.key.path);
+    }
     Ok(())
 }
 
