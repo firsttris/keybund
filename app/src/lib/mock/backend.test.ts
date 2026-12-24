@@ -47,6 +47,21 @@ describe("mock backend contract", () => {
     await expect(b.invoke("create_project", { project: project("c") })).rejects.toMatchObject({ kind: "duplicate_id" });
   });
 
+  it("lets archived entries follow the key file they share", async () => {
+    const b = backend();
+    const twin = { ...structuredClone(b.state.profiles[1]), id: "twin", folders: [], hosts: [] };
+    b.state.profiles.push(twin);
+    const path = () => b.state.profiles.find((p) => p.id === "twin")!.key.path;
+    await b.invoke("archive_profile", { id: "twin" });
+    await b.invoke("archive_profile", { id: "acme" });
+    expect(path()).toBe("~/.ssh/archive/acme_ed25519");
+    await b.invoke("restore_profile", { id: "acme" });
+    expect(path()).toBe("~/.ssh/acme_ed25519");
+    await b.invoke("rotate_start", { id: "acme", passphrase: null });
+    await b.invoke("rotate_finish", { id: "acme" });
+    expect(path()).toBe("~/.ssh/archive/acme_ed25519");
+  });
+
   it("rejects nested folders", async () => {
     const b = backend();
     await expect(b.invoke("preview_new_project", { project: project("x", "~/dev/privat/x") })).rejects.toMatchObject({

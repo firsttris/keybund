@@ -922,6 +922,33 @@ fn deleting_an_archived_key_never_leaves_the_archive() {
     assert!(env.ssh_dir().join("id_ed25519").exists());
 }
 
+/// Two entries with one key file: whichever move the file makes, an archived entry still finds it.
+#[test]
+fn archived_entries_follow_the_key_file_they_share() {
+    use keybund_core::rotate;
+    if !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    let mut twin = config.profile("kunde-a").unwrap().clone();
+    (twin.id, twin.folders, twin.hosts) = ("twin".into(), vec![], vec![]);
+    config.profiles.push(twin);
+    let found = |config: &Config, id: &str| env.expand(&config.profile(id).unwrap().key.path).exists();
+
+    // The file stays for kunde-a, then goes into the archive with it.
+    archive::archive(&env, &mut config, "twin").unwrap();
+    archive::archive(&env, &mut config, "kunde-a").unwrap();
+    assert!(found(&config, "twin"), "archive");
+    archive::restore(&env, &mut config, "kunde-a").unwrap();
+    assert!(found(&config, "twin"), "restore");
+    rotate::start(&env, &mut config, "kunde-a", None).unwrap();
+    rotate::finish(&env, &mut config, "kunde-a").unwrap();
+    assert!(found(&config, "twin"), "rotate");
+    assert_eq!(store::load(&env).unwrap(), config);
+    archive::restore(&env, &mut config, "twin").unwrap();
+    assert_eq!(config.profile("twin").unwrap().key.path, "~/.ssh/kunde-a_ed25519");
+}
+
 /// The archive keeps what is there: a stale `.pub` in it blocks the move
 /// as much as a stale private key.
 #[test]
