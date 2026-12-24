@@ -16,6 +16,7 @@ import { ImportPage } from "./routes/import";
 import { NewKeyPage } from "./routes/new-key";
 import { ProfilePage } from "./routes/profile";
 import { SettingsPage } from "./routes/settings";
+import { SshKeysPage } from "./routes/ssh-keys";
 import { TransferPage } from "./routes/transfer";
 import { UninstallPage } from "./routes/uninstall";
 import { WhichPage } from "./routes/which";
@@ -45,6 +46,7 @@ const applyRoute = createRoute({ getParentRoute: () => shell, path: "/apply", co
 const cloneRoute = createRoute({ getParentRoute: () => shell, path: "/clone", component: ClonePage });
 const doctorRoute = createRoute({ getParentRoute: () => shell, path: "/doctor", component: DoctorPage });
 const settingsRoute = createRoute({ getParentRoute: () => shell, path: "/settings", component: SettingsPage });
+const sshKeysRoute = createRoute({ getParentRoute: () => shell, path: "/ssh-keys", component: SshKeysPage });
 const importRoute = createRoute({ getParentRoute: () => shell, path: "/import", component: ImportPage });
 const transferRoute = createRoute({ getParentRoute: () => shell, path: "/transfer", component: TransferPage });
 const uninstallRoute = createRoute({ getParentRoute: () => shell, path: "/uninstall", component: UninstallPage });
@@ -82,6 +84,7 @@ const routeTree = rootRoute.addChildren([
     cloneRoute,
     doctorRoute,
     settingsRoute,
+    sshKeysRoute,
     importRoute,
     transferRoute,
     uninstallRoute,

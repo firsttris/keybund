@@ -36,7 +36,7 @@ export function HomePage() {
               {m.sidebar_newKey()}
             </Link>
             <Link
-              to={data.import_available > 0 ? "/import" : "/settings"}
+              to={data.import_available > 0 ? "/import" : "/ssh-keys"}
               className={cn(buttonVariants({ variant: "outline" }), "no-underline")}
             >
               {m.home_takeOver()}

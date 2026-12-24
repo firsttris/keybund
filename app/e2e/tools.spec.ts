@@ -73,15 +73,26 @@ test("changes the default profile", async ({ app }) => {
 });
 
 test("lists existing keys with their usage", async ({ app }) => {
-  await app.goto("/#/settings");
+  await app.goto("/#/ssh-keys");
   await expect(app.getByText("~/.ssh/id_ed25519", { exact: true })).toBeVisible();
   await expect(app.getByRole("link", { name: "genutzt von Acme" })).toBeVisible();
+  await app.goto("/#/settings");
   await app.getByText("Erweitert").click();
   await expect(app.getByText("~/.config/keybund/profiles.toml")).toBeVisible();
 });
 
 test("layout has no horizontal scrolling", async ({ app }) => {
-  for (const route of ["/", "/profile/privat", "/new", "/which", "/clone", "/apply", "/settings", "/doctor"]) {
+  for (const route of [
+    "/",
+    "/profile/privat",
+    "/new",
+    "/which",
+    "/clone",
+    "/apply",
+    "/settings",
+    "/ssh-keys",
+    "/doctor",
+  ]) {
     await app.goto(`/#${route}`);
     await app.waitForLoadState("networkidle");
     const overflow = await app.evaluate(

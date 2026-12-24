@@ -160,7 +160,7 @@ option to remove the old entries afterwards (with a backup). Details in
 
 ## Settings
 
-![Settings: default key, folders for new repositories and keys, language, appearance, keys in ~/.ssh](screenshot-settings.png)
+![Settings: default key, folders for new repositories and keys, language, appearance](screenshot-settings.png)
 
 - **Default key for Git** – the default key, or **None – ssh chooses itself**.
 - **New keys** – **Folder for Git repositories** (where Git folders are suggested, `~/dev`) and
@@ -172,8 +172,9 @@ option to remove the old entries afterwards (with a backup). Details in
   reads it on the other computer: every entry with its state (new, already here, different here), then
   the ones you choose. An entry that differs is replaced only if you tick it. SSH keys are not in the
   file; see [Moving to another computer](guides.md#moving-to-another-computer).
-- **Keys in ~/.ssh** – every key pair in `~/.ssh` with fingerprint, comment and age; keys Keybund does
-  not know yet can be taken over with **Take over as key**.
+- **Keys in ~/.ssh** – **Show keys** opens a page with every key pair in `~/.ssh`, its fingerprint,
+  comment and age; keys Keybund does not know yet can be taken over with **Take over as key**.
+- **About Keybund** – version, license and source code.
 - **Advanced**:
     - **Server fingerprints per key (known_hosts)** – keep the host keys of each key's servers in
       `~/.ssh/known_hosts.d/<key>` (on by default);
@@ -181,7 +182,6 @@ option to remove the old entries afterwards (with a backup). Details in
       of `~`, for Dolphin with an old libssh;
     - **Paths** – where Keybund keeps its files;
     - **Remove Keybund** – takes back everything Keybund wrote, with a preview.
-- **About Keybund** – version, license and source code.
 
 ## Without the desktop: the browser preview
 

@@ -64,7 +64,7 @@ describe("clone", () => {
 });
 
 describe("settings", () => {
-  it("changes the default profile and lists keys", async () => {
+  it("changes the default profile and shows the paths", async () => {
     const { user, backend } = await renderApp("/settings");
     const select = await screen.findByLabelText("Key für Repos außerhalb deiner Git-Ordner");
     await screen.findByRole("option", { name: "Acme" });
@@ -73,17 +73,22 @@ describe("settings", () => {
     await user.selectOptions(select, "");
     expect(backend.state.defaultProfile).toBeNull();
 
-    expect(await screen.findByText("~/.ssh/id_ed25519")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "genutzt von Privat" })).toBeInTheDocument();
+    expect(screen.getByText("~/.config/keybund/profiles.toml")).toBeInTheDocument();
+    expect(await screen.findByText(/Keybund 0\.1\.0 by Tristan Teufel/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Quellcode auf GitHub" }));
+    expect(backend.state.openedUrls).toEqual(["https://github.com/firsttris/keybund"]);
+  });
+
+  it("lists the keys in ~/.ssh on a page of their own", async () => {
+    const { user } = await renderApp("/settings");
+    await user.click(await screen.findByRole("link", { name: "Keys anzeigen" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Keys in ~/.ssh" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "genutzt von Privat" })).toBeInTheDocument();
     const row = screen.getByText("~/.ssh/id_ed25519").closest("li")!;
     expect(within(row).getByRole("link", { name: "Als Key übernehmen" })).toHaveAttribute(
       "href",
       "/new?key=%7E%2F.ssh%2Fid_ed25519",
     );
-    expect(screen.getByText("~/.config/keybund/profiles.toml")).toBeInTheDocument();
-    expect(await screen.findByText(/Keybund 0\.1\.0 by Tristan Teufel/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Quellcode auf GitHub" }));
-    expect(backend.state.openedUrls).toEqual(["https://github.com/firsttris/keybund"]);
   });
 
   it("changes the folders for new keys", async () => {
