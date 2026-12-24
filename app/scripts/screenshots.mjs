@@ -75,7 +75,10 @@ async function takeAll(colorScheme, suffix) {
   await page.evaluate(() => document.activeElement?.blur());
   await shot(page, "new-key");
 
-  await open("/which?q=~/dev/acme/app");
+  // Typed, not as `?q=` in the address: the hash history would append `?load=…` to it.
+  await open("/which");
+  await page.getByLabel("Folder or host").fill("~/dev/acme/app");
+  await page.getByRole("button", { name: "Resolve" }).click();
   await page.getByText("acme_ed25519").first().waitFor();
   await shot(page, "which");
 
