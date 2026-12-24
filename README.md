@@ -62,7 +62,7 @@ Briefly per area; the details are on the linked page of the [documentation](http
 
 | Area | What Keybund does |
 |---|---|
-| 🔑 [Keys](https://firsttris.github.io/keybund/getting-started.html) | Create Ed25519 keys (with an optional passphrase) or take over existing ones from `~/.ssh`, nothing is moved; an optional default key for every repository outside your Git folders |
+| 🔑 [Keys](https://firsttris.github.io/keybund/getting-started.html) | Create Ed25519 keys (with an optional passphrase, which can also be set or changed later) or take over existing ones from `~/.ssh`, nothing is moved; an optional default key for every repository outside your Git folders |
 | 📁 [Git folders and accounts](https://firsttris.github.io/keybund/guides.html#two-github-accounts-on-one-computer) | Every repository below `~/dev/client-a/` pushes with that client's key and commits with its e-mail, with the normal `git@github.com:…` URL (remotes over HTTPS are found and switched with one click); two or ten GitHub, GitLab or Bitbucket accounts by folder or by alias (`git@github-work:org/repo.git`) |
 | 🔄 [Replace a key](https://firsttris.github.io/keybund/guides.html#replacing-an-old-or-leaked-key) | A new key next to the old one, added to every account and server and tested, before anything switches over |
 | 🖥️ [Servers](https://firsttris.github.io/keybund/guides.html#a-server-a-nas-or-a-raspberry-pi) | `ssh nas`, `ssh 192.168.1.20`, `scp`, `rsync` and `sftp://nas` all use the right key; servers behind a jump host (`ProxyJump`) too; “add key” works like `ssh-copy-id`, and one click opens the server in your terminal or file manager |
@@ -145,7 +145,7 @@ calls them. Why each line is there, how the includes are ordered and how backups
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-doctor.png"><img src="docs/screenshot-doctor-light.png" alt="Doctor: the Include is not at the top of ~/.ssh/config, with a fix button; all other checks fine"></picture><br><sub><b>Doctor</b>: finds the classic traps, fixes them</sub></td>
   </tr>
   <tr>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-new-key.png"><img src="docs/screenshot-new-key-light.png" alt="New key: name, generate or take an existing key, optional passphrase"></picture><br><sub><b>New key</b>: a name, that's it</sub></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-new-key.png"><img src="docs/screenshot-new-key-light.png" alt="New key: name, generate or take an existing key, optional passphrase, what it is for"></picture><br><sub><b>New key</b>: a name and what it is for</sub></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-clone.png"><img src="docs/screenshot-clone-light.png" alt="Clone helper: repository URL, matching keys, target folder"></picture><br><sub><b>Clone</b>: right folder, right key</sub></td>
   </tr>
 </table>

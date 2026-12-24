@@ -65,7 +65,10 @@ The public key then has to be added at the other end:
 - Server: `keybund install-key nas` works without a terminal only if another key logs in already. If
   the server wants a password, let the user run it.
 
-Then check with `keybund test acme`.
+Then check with `keybund test acme` (`keybund test --all` for every key). A server that can only be
+reached through another one gets `--proxy-jump bastion` in `new` or `edit`.
+
+To set or change a passphrase, let the user run `keybund passphrase acme` in their terminal.
 
 Which key is used, and what is wrong:
 
