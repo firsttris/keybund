@@ -504,6 +504,22 @@ pub fn archive_profile(env: &Env, id: &str) -> CmdResult<archive::ArchiveResult>
     Ok(result)
 }
 
+/// Returns the key's new path.
+pub fn restore_profile(env: &Env, id: &str) -> CmdResult<String> {
+    let _write = writing(env)?;
+    let mut config = store::load(env)?;
+    let path = archive::restore(env, &mut config, id)?;
+    apply::apply_config(env, &config)?;
+    Ok(path)
+}
+
+/// An archived key generates nothing, so no config changes.
+pub fn delete_profile(env: &Env, id: &str) -> CmdResult<()> {
+    let _write = writing(env)?;
+    let mut config = store::load(env)?;
+    Ok(archive::delete(env, &mut config, id)?)
+}
+
 pub fn import_proposals(env: &Env) -> CmdResult<Vec<ImportProposal>> {
     Ok(import::proposals_for(env)?)
 }

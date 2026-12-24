@@ -117,6 +117,6 @@ Keybund can take back everything it wrote **before** you delete the program:
     keybund uninstall --purge            # also deletes ~/.config/keybund/profiles.toml
     ```
 
-Your keys are never deleted – neither the ones Keybund created nor archived ones in
+Uninstalling never deletes your keys – neither the ones Keybund created nor archived ones in
 `~/.ssh/archive/`. Then remove the AppImage (or `sudo apt remove keybund`) and the CLI binary. With
 `just install` from source, `just uninstall` removes the binaries and the menu entry.

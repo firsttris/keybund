@@ -149,7 +149,8 @@ are not sure which folder a repository belongs to.
 On the key's page, **Archive** moves the key pair to `~/.ssh/archive/`, removes its Git
 folders and `Host` blocks from the generated files and moves its known_hosts file along. The app (or
 `keybund archive client-c`) then lists the pages where you should delete the key at GitHub, GitLab
-or Bitbucket. Archived keys stay visible under **Archive** in the sidebar.
+or Bitbucket. Archived keys stay visible under **Archive** in the sidebar: if the client comes back,
+**Reactivate** on the key's page restores everything; when you are sure, **Delete for good** removes the key.
 
 ## Moving to another computer
 

@@ -26,6 +26,8 @@ keybund default <KEY> | --unset            set or remove the default key
 keybund config [NAME] [VALUE]              show or change settings
 keybund skill [install] [--dir DIR]        instructions for AI agents
 keybund archive <KEY> [--yes]              move a key to ~/.ssh/archive, remove its configuration
+keybund restore <KEY>                      bring an archived key back
+keybund delete <KEY> [--yes]               delete an archived key for good
 keybund uninstall [--restore-backups] [--purge] [--yes]   remove everything Keybund wrote
 ```
 
@@ -134,6 +136,13 @@ so ssh chooses on its own there again. The doctor warns if a default key would o
 Moves the key pair to `~/.ssh/archive/`, removes the key's Git folders and `Host` blocks from the
 generated files, moves its known_hosts file along and prints the pages where you should remove the
 key at the provider. A key file that another active key still uses stays where it is.
+
+### `keybund restore <KEY>` / `keybund delete <KEY> [--yes]`
+
+For archived keys only. `restore` moves the key files back into the folder for new keys and writes its
+configuration again, with every folder, account and server it had. It refuses if another key took one
+of the folders or aliases meanwhile. `delete` removes the entry and its files in `~/.ssh/archive/` for
+good; without a terminal it needs `--yes`.
 
 ## Connections
 

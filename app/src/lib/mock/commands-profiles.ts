@@ -171,6 +171,31 @@ export const profilesCommands: Commands = {
     };
     return result;
   },
+  restore_profile: ({ state, args }) => {
+    const p = find(state, String(args.id));
+    if (!p.archived) throw new MockError("not_archived", msg("error_notArchived", { id: p.id }));
+    const key = state.keys.get(p.key.path);
+    if (!key) throw new MockError("key_missing", msg("error_keyMissing", { path: p.key.path }));
+    const inArchive = p.key.path.startsWith("~/.ssh/archive/");
+    const path = inArchive ? `${state.settings.keys_dir}/${p.key.path.split("/").pop()}` : p.key.path;
+    if (inArchive && state.keys.has(path)) throw new MockError("key_exists", msg("error_keyExists", { path }));
+    const next = { ...structuredClone(p), archived: false, key: { ...p.key, path } };
+    const profiles = state.profiles.map((x) => (x.id === p.id ? next : x));
+    validate(profiles, state.defaultProfile);
+    state.keys.delete(p.key.path);
+    state.keys.set(path, key);
+    state.profiles = profiles;
+    applyConfigs(state);
+    return path;
+  },
+  delete_profile: ({ state, args }) => {
+    const p = find(state, String(args.id));
+    if (!p.archived) throw new MockError("not_archived", msg("error_notArchived", { id: p.id }));
+    state.profiles = state.profiles.filter((x) => x.id !== p.id);
+    const shared = state.profiles.some((x) => x.key.path === p.key.path);
+    if (p.key.path.startsWith("~/.ssh/archive/") && !shared) state.keys.delete(p.key.path);
+    return null;
+  },
   generated_config: ({ state, args }) => {
     const p = find(state, String(args.id));
     const files: GeneratedFile[] = [

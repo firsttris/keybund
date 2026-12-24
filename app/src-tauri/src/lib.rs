@@ -40,6 +40,8 @@ macro_rules! keybund_commands {
             https_repos,
             switch_to_ssh,
             archive_profile,
+            restore_profile,
+            delete_profile,
             generated_config,
             import_proposals,
             import_skipped,

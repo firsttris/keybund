@@ -1,4 +1,4 @@
-//! The state on this computer: `config`, `apply`, `doctor`, `default`, `archive`, `uninstall`.
+//! The state on this computer: `config`, `apply`, `doctor`, `default`, `archive`, `restore`, `delete`, `uninstall`.
 
 use std::process::ExitCode;
 
@@ -149,6 +149,34 @@ pub fn archive(env: &Env, id: &str, yes: bool) -> Result<ExitCode> {
     for url in &result.remove_key_urls {
         ui::hint(&format!("Remove the key at the provider: {url}"));
     }
+    Ok(ExitCode::SUCCESS)
+}
+
+pub fn restore(env: &Env, id: &str) -> Result<ExitCode> {
+    let mut config = store::load(env)?;
+    let path = archive_mod::restore(env, &mut config, id)?;
+    ui::success(&format!("“{}” is active again, the key is at {path}", config.profile(id)?.name));
+    let plan = apply::plan(env, &config)?;
+    confirm_and_apply(env, &plan, true)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+pub fn delete(env: &Env, id: &str, yes: bool) -> Result<ExitCode> {
+    let mut config = store::load(env)?;
+    let name = config.profile(id)?.name.clone();
+    if !yes && !interactive() {
+        bail!("Without a terminal only with --yes – a deleted key cannot be recovered");
+    }
+    if !yes
+        && !Confirm::with_theme(&theme())
+            .with_prompt(format!("Delete the key “{name}” for good? It cannot be recovered"))
+            .default(false)
+            .interact()?
+    {
+        return Ok(ExitCode::SUCCESS);
+    }
+    archive_mod::delete(env, &mut config, id)?;
+    ui::success(&format!("“{name}” deleted"));
     Ok(ExitCode::SUCCESS)
 }
 

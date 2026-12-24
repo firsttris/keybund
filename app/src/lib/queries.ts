@@ -201,6 +201,26 @@ export function useArchiveProfile() {
   });
 }
 
+export function useRestoreProfile() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (id: string) => api.restoreProfile(id),
+    scope: writes,
+    onSettled: invalidate,
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useDeleteProfile() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (id: string) => api.deleteProfile(id),
+    scope: writes,
+    onSettled: invalidate,
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
 export function useHttpsRepos(id: string, enabled: boolean) {
   return useQuery({ queryKey: keys.httpsRepos(id), queryFn: () => api.httpsRepos(id), enabled });
 }

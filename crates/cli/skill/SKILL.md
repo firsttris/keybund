@@ -25,7 +25,7 @@ contain it. Do not fall back to editing `~/.ssh/config` without asking.
   or taking an existing key over creating one, and ask when it is unclear which key is meant.
 - Commands that write ask first, and you have no terminal to answer in: pass `--yes` for what the
   user asked for. `keybund apply --dry-run` shows pending changes without writing.
-- Ask the user before `archive`, `uninstall`, `import --replace`, `export --force` and `default`.
+- Ask the user before `archive`, `delete`, `uninstall`, `import --replace`, `export --force` and `default`.
 - Host keys: `test`, `trust` and `install-key` stop at a server that is not known yet and print its
   fingerprint. Show it to the user and run `keybund trust <KEY> --host <HOST> --yes` only after they
   confirmed that it is the right one. Never confirm it yourself.

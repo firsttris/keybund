@@ -89,7 +89,8 @@ identity applies. **Sign commits** signs every commit in the key's folders with 
 
 **Archive** moves the key pair to `~/.ssh/archive/`, removes everything Keybund wrote for it and lists
 the pages where you should remove the key at the provider. The page of an archived key stays, as a
-record of what it was used for.
+record of what it was used for. There, **Reactivate** brings it back with its folders, accounts and
+servers, and **Delete for good** removes the entry and the key files in the archive.
 
 ### Generated config
 

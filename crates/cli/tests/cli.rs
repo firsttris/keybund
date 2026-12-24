@@ -1053,3 +1053,23 @@ fn remotes_switches_https_repositories_to_ssh() {
     assert_eq!(sb.git(&repo, &["config", "remote.origin.url"]), "git@git.example.org:t/app.git");
     sb.cmd().arg("remotes").assert().success().stdout(predicate::str::contains("No HTTPS remotes"));
 }
+
+#[test]
+fn an_archived_key_is_restored_or_deleted() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("P", &["--host", "10.0.0.7", "--provider", "generic", "--alias", "nas"]);
+    sb.cmd().args(["delete", "p", "--yes"]).assert().failure().stderr(predicate::str::contains("not archived"));
+    sb.cmd().args(["archive", "p", "--yes"]).assert().success();
+    assert!(!sb.read(".ssh/config.d/keybund.conf").contains("nas"));
+    sb.cmd().args(["restore", "p"]).assert().success().stdout(predicate::str::contains("active again"));
+    assert!(sb.read(".ssh/config.d/keybund.conf").contains("Host nas"));
+
+    sb.cmd().args(["archive", "p", "--yes"]).assert().success();
+    sb.cmd().args(["delete", "p"]).assert().failure().stderr(predicate::str::contains("--yes"));
+    assert!(sb.path(".ssh/archive/p_ed25519").exists());
+    sb.cmd().args(["delete", "p", "--yes"]).assert().success();
+    assert!(!sb.path(".ssh/archive/p_ed25519").exists());
+}

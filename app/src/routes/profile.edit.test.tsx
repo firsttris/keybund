@@ -617,3 +617,23 @@ describe("key page", () => {
     expect(await screen.findByRole("heading", { name: "Key nicht gefunden" })).toBeInTheDocument();
   });
 });
+
+describe("archived key", () => {
+  it("comes back with its uses", async () => {
+    const { user, backend } = await renderApp("/profile/altprojekt");
+    await user.click(await screen.findByRole("button", { name: "Reaktivieren" }));
+    expect(await screen.findByRole("button", { name: "Archivieren" })).toBeInTheDocument();
+    const p = backend.state.profiles.find((x) => x.id === "altprojekt");
+    expect(p).toMatchObject({ archived: false, key: { path: expect.not.stringContaining("/archive/") } });
+  });
+
+  it("is deleted only after a confirmation", async () => {
+    const { user, backend } = await renderApp("/profile/altprojekt");
+    await user.click(await screen.findByRole("button", { name: "Endgültig löschen" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(backend.state.profiles.some((x) => x.id === "altprojekt")).toBe(true);
+    await user.click(within(dialog).getByRole("button", { name: "Endgültig löschen" }));
+    await waitFor(() => expect(backend.state.profiles.some((x) => x.id === "altprojekt")).toBe(false));
+    expect(await screen.findByRole("heading", { name: "Übersicht" })).toBeInTheDocument();
+  });
+});

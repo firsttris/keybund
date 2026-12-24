@@ -361,6 +361,22 @@ describe("mock backend contract", () => {
     expect(b.state.defaultProfile).toBeNull();
   });
 
+  it("restores and deletes archived keys only", async () => {
+    const b = createMockBackend();
+    for (const cmd of ["restore_profile", "delete_profile"])
+      await expect(b.invoke(cmd, { id: "acme" })).rejects.toMatchObject({ kind: "not_archived" });
+    await b.invoke("archive_profile", { id: "acme" });
+    const taken = b.state.profiles.find((p) => p.id === "kunde-b")!;
+    const { folders } = taken;
+    taken.folders = ["~/dev/acme/"];
+    await expect(b.invoke("restore_profile", { id: "acme" })).rejects.toMatchObject({ kind: "nested_folders" });
+    taken.folders = folders;
+    expect(await b.invoke("restore_profile", { id: "acme" })).toBe("~/.ssh/acme_ed25519");
+    await b.invoke("archive_profile", { id: "acme" });
+    await b.invoke("delete_profile", { id: "acme" });
+    expect([...b.state.keys.keys()].filter((k) => k.includes("acme"))).toEqual([]);
+  });
+
   it("refuses to archive over an archived key and forgets the last test", async () => {
     const b = backend();
     b.state.keys.set("~/.ssh/archive/acme_ed25519", { ageDays: 1, comment: "alt" });

@@ -18,7 +18,8 @@ what OpenSSH already does well. This page lists what it does, what it never does
   `AddKeysToAgent yes` you type it once per session and `ssh-agent` keeps the unlocked key in memory;
   the doctor checks that an agent is reachable.
 - **Archiving moves, never deletes.** Archived keys go to `~/.ssh/archive/` (mode `700`) with their
-  public key and known_hosts file; uninstalling never touches keys.
+  public key and known_hosts file; uninstalling never touches keys. The only way to delete a key is
+  **Delete for good** on an archived one, after a confirmation.
 
 ## Only the right key is offered
 

@@ -165,6 +165,19 @@ enum Command {
         #[command(subcommand)]
         action: Option<SkillAction>,
     },
+    /// Bring an archived key back, with everything it was used for
+    Restore {
+        #[arg(value_name = "KEY")]
+        profile: String,
+    },
+    /// Delete an archived key for good, with its files
+    Delete {
+        #[arg(value_name = "KEY")]
+        profile: String,
+        /// Delete without asking
+        #[arg(long, short)]
+        yes: bool,
+    },
     /// Archive a key: move it to ~/.ssh/archive, remove its configuration
     Archive {
         #[arg(value_name = "KEY")]
@@ -241,6 +254,8 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Command::Skill { action: None } => skill::print(),
         Command::Skill { action: Some(SkillAction::Install { dir }) } => skill::install(&env, dir.as_deref()),
         Command::Archive { profile, yes } => commands::archive(&env, &profile, yes),
+        Command::Restore { profile } => commands::restore(&env, &profile),
+        Command::Delete { profile, yes } => commands::delete(&env, &profile, yes),
     }
 }
 

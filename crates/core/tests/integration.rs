@@ -764,6 +764,56 @@ fn a_restored_backup_is_not_restored_twice() {
     assert!(preview.plan.changes.is_empty());
 }
 
+#[test]
+fn an_archived_key_comes_back_with_its_uses() {
+    if !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    let before = config.clone();
+    let known_hosts = env.expand("~/.ssh/known_hosts.d/kunde-a");
+    fs::create_dir_all(known_hosts.parent().unwrap()).unwrap();
+    fs::write(&known_hosts, "nas ssh-ed25519 AAAA\n").unwrap();
+    assert_eq!(archive::restore(&env, &mut config, "kunde-a").unwrap_err().kind(), "not_archived");
+    archive::archive(&env, &mut config, "kunde-a").unwrap();
+
+    // Another key took its alias meanwhile: refused, nothing moves.
+    let mut taken = config.clone();
+    let alias = before.profile("kunde-a").unwrap().folders[0].clone();
+    taken.profile_mut("kunde-b").unwrap().folders.push(alias);
+    assert_eq!(archive::restore(&env, &mut taken, "kunde-a").unwrap_err().kind(), "nested_folders");
+    assert!(env.home.join(".ssh/archive/kunde-a_ed25519").exists());
+
+    assert_eq!(archive::restore(&env, &mut config, "kunde-a").unwrap(), "~/.ssh/kunde-a_ed25519");
+    assert_eq!(config.profile("kunde-a").unwrap(), before.profile("kunde-a").unwrap());
+    assert!(env.home.join(".ssh/kunde-a_ed25519.pub").exists());
+    assert!(known_hosts.exists());
+    assert_eq!(store::load(&env).unwrap(), config);
+}
+
+#[test]
+fn only_an_archived_key_can_be_deleted() {
+    if !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    assert_eq!(archive::delete(&env, &mut config, "kunde-a").unwrap_err().kind(), "not_archived");
+    assert!(env.home.join(".ssh/kunde-a_ed25519").exists());
+
+    // A second entry with the same file keeps it.
+    let mut twin = config.profile("kunde-a").unwrap().clone();
+    (twin.id, twin.folders, twin.hosts) = ("twin".into(), vec![], vec![]);
+    config.profiles.push(twin);
+    archive::archive(&env, &mut config, "twin").unwrap();
+    archive::delete(&env, &mut config, "twin").unwrap();
+    assert!(env.home.join(".ssh/kunde-a_ed25519").exists());
+
+    archive::archive(&env, &mut config, "kunde-a").unwrap();
+    archive::delete(&env, &mut config, "kunde-a").unwrap();
+    assert_eq!(fs::read_dir(env.ssh_archive_dir()).unwrap().count(), 0);
+    assert!(store::load(&env).unwrap().profile("kunde-a").is_err());
+}
+
 /// The archive keeps what is there: a stale `.pub` in it blocks the move
 /// as much as a stale private key.
 #[test]

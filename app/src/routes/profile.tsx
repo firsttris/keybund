@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { ColorDot } from "@/components/color-dot";
+import { ArchivedCard } from "@/components/key/archived-card";
 import { DangerCard } from "@/components/key/danger-card";
 import { GeneratedConfig } from "@/components/key/generated-config";
 import { GitCard, GlobalIdentityCard } from "@/components/key/git-card";
@@ -102,7 +103,7 @@ function KeyDetail({ view }: { view: ProfileView }) {
             ) : (
               usesGit && <GlobalIdentityCard />
             )}
-            {!profile.archived && <DangerCard view={view} />}
+            {profile.archived ? <ArchivedCard view={view} /> : <DangerCard view={view} />}
           </div>
         </TabsContent>
         <TabsContent value="config">

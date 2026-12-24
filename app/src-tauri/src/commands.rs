@@ -310,6 +310,18 @@ pub async fn archive_profile(state: State<'_, AppState>, id: String) -> CmdResul
 }
 
 #[tauri::command]
+pub async fn restore_profile(state: State<'_, AppState>, id: String) -> CmdResult<String> {
+    let env = state.env.clone();
+    blocking(move || api::restore_profile(&env, &id)).await
+}
+
+#[tauri::command]
+pub async fn delete_profile(state: State<'_, AppState>, id: String) -> CmdResult<()> {
+    let env = state.env.clone();
+    blocking(move || api::delete_profile(&env, &id)).await
+}
+
+#[tauri::command]
 pub async fn import_proposals(state: State<'_, AppState>) -> CmdResult<Vec<keybund_core::import::ImportProposal>> {
     let env = state.env.clone();
     blocking(move || api::import_proposals(&env)).await
