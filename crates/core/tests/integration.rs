@@ -881,6 +881,26 @@ fn a_cancelled_replacement_leaves_nothing_behind() {
     assert_eq!((files(), &config), (count, &before));
 }
 
+/// The new key may have been taken over by another entry meanwhile (`keybund new --existing-key`).
+#[test]
+fn a_cancelled_replacement_keeps_a_key_another_entry_uses() {
+    use keybund_core::rotate;
+    if !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    rotate::start(&env, &mut config, "kunde-a", None).unwrap();
+    let next = config.profile("kunde-a").unwrap().next_key.clone().unwrap();
+    let path = env.expand(&next.path);
+    // Written by hand, so not with `~`: it is the same file all the same.
+    let key = KeyRef { path: path.display().to_string(), comment: None };
+    config.profiles.push(Profile { id: "other".into(), name: "Other".into(), key, ..Default::default() });
+    store::save(&env, &config).unwrap();
+    rotate::cancel(&env, &mut config, "kunde-a").unwrap();
+    assert!(config.profile("kunde-a").unwrap().next_key.is_none());
+    assert!(path.exists(), "the key of “other” was deleted");
+}
+
 /// The archive keeps what is there: a stale `.pub` in it blocks the move
 /// as much as a stale private key.
 #[test]
