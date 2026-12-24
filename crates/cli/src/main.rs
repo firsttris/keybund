@@ -247,6 +247,10 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             | Command::Config { .. }
             | Command::Uninstall { .. }
             | Command::Archive { .. }
+            | Command::Restore { .. }
+            | Command::Delete { .. }
+            | Command::Rotate { .. }
+            | Command::Passphrase { .. }
             | Command::Trust { .. }
     );
     let _lock = if writes { Some(keybund_core::store::lock(&env)?) } else { None };
