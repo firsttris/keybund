@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ImportDone, ImportProposal, NewProject, Plan, Profile, ProfilesView } from "../bindings";
+import type { ImportCandidate, ImportDone, ImportProposal, NewProject, Plan, Profile, ProfilesView } from "../bindings";
 import { createMockBackend, normalizeFolder, seedState } from "./backend";
 
 function backend() {
@@ -73,6 +73,17 @@ describe("mock backend contract", () => {
     };
     await b.invoke("add_host", { id: "acme", host });
     expect(b.state.applied.get("~/.ssh/config.d/keybund.conf")).toContain("Host gitlab.intern\n    ProxyJump edge\n");
+  });
+
+  it("counts the new key of a replacement as used, and keeps it for another entry", async () => {
+    const b = backend();
+    await b.invoke("rotate_start", { id: "acme", passphrase: null });
+    const next = b.state.profiles[1].next_key!.path;
+    const keys = (await b.invoke("scan_keys")) as ImportCandidate[];
+    expect(keys.find((k) => k.key.path === next)?.used_by).toBe("acme");
+    b.state.profiles[2].key = { path: next, comment: null };
+    await b.invoke("rotate_cancel", { id: "acme" });
+    expect(b.state.keys.has(next)).toBe(true);
   });
 
   it("lets archived entries follow the key file they share", async () => {
