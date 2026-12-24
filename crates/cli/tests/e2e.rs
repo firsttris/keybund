@@ -443,6 +443,73 @@ fn a_new_key_is_tested_while_the_agent_holds_the_old_one() {
     cmd(&["rotate", "nas"]).success().stdout(predicate::str::contains("works everywhere"));
 }
 
+/// The jump host refuses: the server behind it never saw the key and does not need it added.
+#[test]
+#[cfg(unix)]
+fn a_refusing_jump_host_is_not_blamed_on_the_server() {
+    if !has_tools() {
+        return;
+    }
+    let Some(sshd) = common::sshd_path() else { return };
+    let sb = Sandbox::new();
+    sb.ssh_shim();
+    sb.real_keyscan();
+    let (_server, authorized) = nas(&sb, &sshd);
+    sb.cmd().args(["trust", "nas", "--yes"]).assert().success();
+    sb.new_profile(
+        "inner",
+        &["--provider", "generic", "--host", "localhost", "--alias", "inner", "--proxy-jump", "nas", "--no-browser"],
+    );
+    fs::create_dir_all(sb.path(".ssh/known_hosts.d")).unwrap();
+    let known = sb.read(".ssh/known_hosts.d/nas");
+    let key = known.split_once(' ').unwrap().1;
+    fs::write(sb.path(".ssh/known_hosts.d/inner"), format!("localhost {key}")).unwrap();
+    fs::write(&authorized, "").unwrap();
+    sb.cmd()
+        .args(["test", "inner"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("inner: The jump host nas refused the login"))
+        .stdout(predicate::str::contains("install-key inner").not());
+}
+
+/// The passphrase asked for the jump host says nothing about the key the server behind it refuses.
+#[test]
+#[cfg(unix)]
+fn a_passphrase_for_the_jump_host_does_not_hide_a_refusal() {
+    if !has_tools() {
+        return;
+    }
+    let Some(sshd) = common::sshd_path() else { return };
+    let sb = Sandbox::new();
+    sb.ssh_shim();
+    sb.real_keyscan();
+    let (_server, _) = nas(&sb, &sshd);
+    let change = ["-q", "-p", "-P", "", "-N", "secret", "-f"];
+    let key = sb.path(".ssh/nas_ed25519");
+    assert!(std::process::Command::new("ssh-keygen").args(change).arg(key).status().unwrap().success());
+    let dir = sb.dir.path().join("inner");
+    fs::create_dir_all(&dir).unwrap();
+    let authorized = dir.join("authorized_keys");
+    fs::write(&authorized, "").unwrap();
+    let (_inner, port) = common::start_sshd(&sshd, &dir, &authorized);
+    let port = port.to_string();
+    let host = ["--provider", "generic", "--host", "localhost", "--alias", "inner", "--port", &port];
+    sb.new_profile("inner", &[&host[..], &["--proxy-jump", "nas"]].concat());
+    sb.script("askpass", "#!/bin/sh\necho secret\n");
+    let cmd = |args: &[&str]| {
+        let mut cmd = sb.cmd();
+        cmd.env("SSH_ASKPASS", sb.bin.join("askpass")).env("SSH_ASKPASS_REQUIRE", "force").args(args);
+        cmd.assert()
+    };
+    cmd(&["trust", "nas", "--yes"]).success();
+    cmd(&["trust", "inner", "--yes"]).success();
+    cmd(&["test", "inner"])
+        .code(1)
+        .stderr(predicate::str::contains("inner: The server does not know this key"))
+        .stdout(predicate::str::contains("install-key inner"));
+}
+
 /// Everything that changes profiles.toml or moves key files waits for the app or another run.
 #[test]
 fn commands_that_write_wait_for_the_lock() {
