@@ -901,6 +901,27 @@ fn a_cancelled_replacement_keeps_a_key_another_entry_uses() {
     assert!(path.exists(), "the key of “other” was deleted");
 }
 
+/// Only what lies in the archive is deleted, however the path is written.
+#[test]
+fn deleting_an_archived_key_never_leaves_the_archive() {
+    if !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    fs::create_dir_all(env.ssh_archive_dir()).unwrap();
+    fs::write(env.ssh_dir().join("id_ed25519"), "the user's own key").unwrap();
+    config.profiles.push(Profile {
+        id: "imported".into(),
+        name: "Imported".into(),
+        key: KeyRef { path: "~/.ssh/archive/../id_ed25519".into(), comment: None },
+        archived: true,
+        ..Default::default()
+    });
+    store::save(&env, &config).unwrap();
+    archive::delete(&env, &mut config, "imported").unwrap();
+    assert!(env.ssh_dir().join("id_ed25519").exists());
+}
+
 /// The archive keeps what is there: a stale `.pub` in it blocks the move
 /// as much as a stale private key.
 #[test]
