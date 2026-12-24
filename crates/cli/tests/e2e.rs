@@ -443,6 +443,39 @@ fn a_new_key_is_tested_while_the_agent_holds_the_old_one() {
     cmd(&["rotate", "nas"]).success().stdout(predicate::str::contains("works everywhere"));
 }
 
+/// Everything that changes profiles.toml or moves key files waits for the app or another run.
+#[test]
+fn commands_that_write_wait_for_the_lock() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    for id in ["active", "old", "gone"] {
+        sb.new_profile(id, &["--provider", "github", "--host", "github.com", "--no-browser"]);
+    }
+    for id in ["old", "gone"] {
+        sb.cmd().args(["archive", id, "--yes"]).assert().success();
+    }
+    let before = sb.read(".config/keybund/profiles.toml");
+    let lock = keybund_core::store::lock(&keybund_core::Env::with_home(&sb.home)).unwrap();
+    let commands: [&[&str]; 4] =
+        [&["restore", "old"], &["delete", "gone", "--yes"], &["rotate", "active"], &["passphrase", "active"]];
+    let mut did_not_wait = Vec::new();
+    for args in commands {
+        let mut child = sb.spawnable().args(args).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(700));
+        if child.try_wait().unwrap().is_some() {
+            did_not_wait.push(args[0]);
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    assert!(did_not_wait.is_empty(), "did not wait: {did_not_wait:?}");
+    assert_eq!(sb.read(".config/keybund/profiles.toml"), before);
+    drop(lock);
+    sb.cmd().args(["restore", "old"]).assert().success();
+}
+
 /// The app and the CLI, or a setup script and the user, writing at the same
 /// time: every profile survives and every config is written (a file lock
 /// serializes load → change → save → apply across processes).
