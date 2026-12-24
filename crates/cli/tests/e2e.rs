@@ -378,6 +378,27 @@ fn nas(sb: &Sandbox, sshd: &std::path::Path) -> (common::Killed, std::path::Path
     (server, authorized)
 }
 
+/// The host key belongs to the entry, not to the new key: asked for under the entry's name and
+/// stored where its `Host` block looks.
+#[test]
+#[cfg(unix)]
+fn replacing_a_key_asks_for_the_host_key_of_the_entry() {
+    if !has_tools() {
+        return;
+    }
+    let Some(sshd) = common::sshd_path() else { return };
+    let sb = Sandbox::new();
+    sb.ssh_shim();
+    sb.real_keyscan();
+    let _server = nas(&sb, &sshd);
+    sb.cmd()
+        .args(["rotate", "nas"])
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains("New key created"))
+        .stderr(predicate::str::contains("keybund trust nas --host nas").and(predicate::str::contains("+next").not()));
+}
+
 /// An ssh-agent of the sandbox's own.
 #[cfg(unix)]
 fn agent(sb: &Sandbox) -> (common::Killed, std::path::PathBuf) {
