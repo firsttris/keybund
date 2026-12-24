@@ -82,7 +82,11 @@ export const profilesCommands: Commands = {
     const p = profiles[profiles.length - 1];
     if (project.key.type === "generate") {
       if (state.keys.has(p.key.path)) throw new MockError("key_exists", msg("error_keyExists", { path: p.key.path }));
-      state.keys.set(p.key.path, { ageDays: 0, comment: project.key.comment });
+      state.keys.set(p.key.path, {
+        ageDays: 0,
+        comment: project.key.comment,
+        passphrase: project.key.passphrase ?? "",
+      });
       p.key.comment = project.key.comment;
     } else if (!state.keys.has(p.key.path)) {
       throw new MockError("key_missing", msg("error_keyMissing", { path: p.key.path }));

@@ -1113,3 +1113,14 @@ fn test_all_covers_every_key() {
     // Forgetting the key is no silent "all".
     sb.cmd().arg("test").assert().code(2);
 }
+
+#[test]
+fn a_passphrase_is_only_changed_on_a_terminal() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("A", &[]);
+    sb.cmd().args(["passphrase", "a"]).assert().failure().stderr(predicate::str::contains("terminal"));
+    sb.cmd().args(["passphrase", "b"]).assert().failure();
+}

@@ -677,3 +677,32 @@ it("a server behind another one gets its jump host", async () => {
   expect(await screen.findByText(/Über meinserver\./)).toBeInTheDocument();
   expect(backend.state.applied.get("~/.ssh/config.d/keybund.conf")).toContain("ProxyJump meinserver");
 });
+
+it("sets, changes and removes the passphrase", async () => {
+  const { user, backend } = await renderApp("/profile/acme");
+  const fill = async (old: string, next: string, repeat = next) => {
+    await user.click(await screen.findByRole("button", { name: "Passphrase ändern …" }));
+    if (old) await user.type(screen.getByLabelText("Bisherige Passphrase"), old);
+    if (next) await user.type(screen.getByLabelText("Neue Passphrase"), next);
+    if (repeat) await user.type(screen.getByLabelText("Neue Passphrase wiederholen"), repeat);
+  };
+  const stored = () => backend.state.keys.get("~/.ssh/acme_ed25519")!.passphrase;
+
+  await fill("", "geheim", "gehiem");
+  await user.click(screen.getByRole("button", { name: "Passphrase speichern" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("nicht gleich");
+  expect(stored()).toBeUndefined();
+  await user.clear(screen.getByLabelText("Neue Passphrase wiederholen"));
+  await user.type(screen.getByLabelText("Neue Passphrase wiederholen"), "geheim");
+  await user.click(screen.getByRole("button", { name: "Passphrase speichern" }));
+  await waitFor(() => expect(stored()).toBe("geheim"));
+
+  await fill("falsch", "");
+  await user.click(screen.getByRole("button", { name: "Passphrase entfernen" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Die bisherige Passphrase");
+  await user.clear(screen.getByLabelText("Bisherige Passphrase"));
+  expect(screen.getByRole("button", { name: "Passphrase speichern" })).toBeDisabled();
+  await user.type(screen.getByLabelText("Bisherige Passphrase"), "geheim");
+  await user.click(screen.getByRole("button", { name: "Passphrase entfernen" }));
+  await waitFor(() => expect(stored()).toBe(""));
+});

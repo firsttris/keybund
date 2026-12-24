@@ -26,6 +26,8 @@ pub enum Error {
     DuplicateHost(String),
     KeyMissing(String),
     KeyExists(String),
+    /// The old passphrase of a key does not fit.
+    WrongPassphrase(String),
     InvalidPublicKey(String),
     ToolMissing(String),
     ToolFailed {
@@ -99,6 +101,7 @@ impl Error {
             Error::DuplicateHost(hostname) => msg!("error_duplicateHost", hostname = hostname),
             Error::KeyMissing(path) => msg!("error_keyMissing", path = path),
             Error::KeyExists(path) => msg!("error_keyExists", path = path),
+            Error::WrongPassphrase(path) => msg!("error_wrongPassphrase", path = path),
             Error::InvalidPublicKey(path) => msg!("error_invalidPublicKey", path = path),
             Error::ToolMissing(tool) => msg!("error_toolMissing", tool = tool),
             Error::ToolFailed { tool, message } => msg!("error_toolFailed", tool = tool, detail = message),
@@ -138,6 +141,7 @@ impl Error {
             Error::DuplicateHost(_) => "duplicate_host",
             Error::KeyMissing(_) => "key_missing",
             Error::KeyExists(_) => "key_exists",
+            Error::WrongPassphrase(_) => "wrong_passphrase",
             Error::InvalidPublicKey(_) => "invalid_public_key",
             Error::ToolMissing(_) => "tool_missing",
             Error::ToolFailed { .. } => "tool_failed",
@@ -185,6 +189,7 @@ mod tests {
             Error::DuplicateHost("a".into()),
             Error::KeyMissing("a".into()),
             Error::KeyExists("a".into()),
+            Error::WrongPassphrase("a".into()),
             Error::InvalidPublicKey("a".into()),
             Error::ToolMissing("a".into()),
             Error::ToolFailed { tool: "a".into(), message: "b".into() },

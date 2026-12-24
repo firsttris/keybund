@@ -1,4 +1,5 @@
 import { Copy, KeyRound } from "lucide-react";
+import { PassphraseForm } from "@/components/key/passphrase-form";
 import { RotateStart } from "@/components/key/rotate-start";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -88,7 +89,12 @@ export function KeyCard({ view, onCopy }: { view: ProfileView; onCopy: () => voi
           </dl>
         </div>
       </details>
-      {!archived && !view.rotation && <RotateStart id={view.profile.id} />}
+      {!archived && (
+        <div className="flex flex-wrap items-start gap-2">
+          {key.private_exists && <PassphraseForm id={view.profile.id} />}
+          {!view.rotation && <RotateStart id={view.profile.id} />}
+        </div>
+      )}
     </Card>
   );
 }

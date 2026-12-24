@@ -40,6 +40,7 @@ macro_rules! keybund_commands {
             https_repos,
             switch_to_ssh,
             archive_profile,
+            change_passphrase,
             rotate_start,
             rotate_cancel,
             rotate_finish,

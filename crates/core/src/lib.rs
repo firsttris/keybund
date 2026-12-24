@@ -23,6 +23,7 @@ pub mod import;
 pub mod keygen;
 pub mod keyinstall;
 pub mod model;
+pub mod passphrase;
 pub mod probe;
 pub mod provider;
 pub mod remotes;

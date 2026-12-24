@@ -18,12 +18,26 @@ function newKey(state: MockState, p: Profile): KeyRef {
 }
 
 export const rotateCommands: Commands = {
+  change_passphrase: ({ state, args }) => {
+    const { path } = find(state, String(args.id)).key;
+    const key = state.keys.get(path);
+    if (!key) throw new MockError("key_missing", msg("error_keyMissing", { path }));
+    // ssh-keygen asks for the old passphrase only if there is one.
+    if (key.passphrase && key.passphrase !== args.old)
+      throw new MockError("wrong_passphrase", msg("error_wrongPassphrase", { path }));
+    key.passphrase = String(args.new);
+    return null;
+  },
   rotate_start: ({ state, args }) => {
     const p = find(state, String(args.id));
     if (p.archived) throw new MockError("archived", msg("error_archived", { id: p.id }));
     if (p.next_key) throw new MockError("rotation_running", msg("error_rotationRunning", { id: p.id }));
     p.next_key = newKey(state, p);
-    state.keys.set(p.next_key.path, { ageDays: 0, comment: p.next_key.comment ?? "" });
+    state.keys.set(p.next_key.path, {
+      ageDays: 0,
+      comment: p.next_key.comment ?? "",
+      passphrase: String(args.passphrase ?? ""),
+    });
     return null;
   },
   rotate_cancel: ({ state, args }) => {

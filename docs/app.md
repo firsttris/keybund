@@ -81,6 +81,9 @@ button to add the key, or the hint that a different key was accepted (“Logged 
 The public key, the fingerprint and the file, plus badges: **Loaded in the agent** (no passphrase
 prompt), **Key file missing** or **Older than 2 years – replace**.
 
+**Change passphrase …** sets, changes or removes the passphrase of the key file (`ssh-keygen -p`). The key
+itself stays the same, nothing has to be changed at GitHub or on servers.
+
 **Replace key …** creates a new key next to the old one. A card lists every account and server where the
 new key has to go: **Copy and open page** for GitHub, GitLab and Bitbucket, **Add to server** for servers
 (the old key logs in for that), and a test with the new key. The old key stays in use until **Switch

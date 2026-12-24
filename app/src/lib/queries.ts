@@ -209,6 +209,13 @@ export function useArchiveProfile() {
   });
 }
 
+export function useChangePassphrase() {
+  return useMutation({
+    mutationFn: (p: { id: string; old: string; new: string }) => api.changePassphrase(p.id, p.old, p.new),
+    scope: writes,
+  });
+}
+
 export function useRotateStart() {
   const invalidate = useInvalidateAll();
   return useMutation({

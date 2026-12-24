@@ -19,7 +19,7 @@ use keybund_core::remotes::{self, HttpsRepo, RepoRemote};
 use keybund_core::rotate::{self, Rotation};
 use keybund_core::transfer::{self, TransferItem, Transferred};
 use keybund_core::uninstall::{self, UninstallOptions, UninstallPreview};
-use keybund_core::{archive, keyinstall, msg, provider, store, Env, Error, Msg};
+use keybund_core::{archive, keyinstall, msg, passphrase, provider, store, Env, Error, Msg};
 
 /// Error as the frontend sees it: a stable kind plus the message key the
 /// frontend translates.
@@ -512,6 +512,13 @@ pub fn archive_profile(env: &Env, id: &str) -> CmdResult<archive::ArchiveResult>
 }
 
 /// Creates the key that will replace the current one; nothing uses it yet.
+/// `old` and `new` are empty for "no passphrase".
+pub fn change_passphrase(env: &Env, id: &str, old: &str, new: &str) -> CmdResult<()> {
+    // The key must not move into the archive while ssh-keygen rewrites it.
+    let _write = writing(env)?;
+    Ok(passphrase::change(env, &store::load(env)?.profile(id)?.key, old, new)?)
+}
+
 pub fn rotate_start(env: &Env, id: &str, passphrase: Option<String>) -> CmdResult<()> {
     let _write = writing(env)?;
     let mut config = store::load(env)?;

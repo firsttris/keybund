@@ -22,7 +22,7 @@ export function RotateStart({ id }: { id: string }) {
   return (
     <form
       aria-label={m.rotate_open()}
-      className="flex flex-col gap-3 rounded-[10px] border border-border p-4"
+      className="flex w-full flex-col gap-3 rounded-[10px] border border-border p-4"
       onSubmit={(e) => {
         e.preventDefault();
         start.mutate({ id, passphrase: passphrase || null });

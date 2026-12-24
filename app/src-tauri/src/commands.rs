@@ -197,6 +197,12 @@ pub async fn install_key(
 }
 
 #[tauri::command]
+pub async fn change_passphrase(state: State<'_, AppState>, id: String, old: String, new: String) -> CmdResult<()> {
+    let env = state.env.clone();
+    blocking(move || api::change_passphrase(&env, &id, &old, &new)).await
+}
+
+#[tauri::command]
 pub async fn rotate_start(state: State<'_, AppState>, id: String, passphrase: Option<String>) -> CmdResult<()> {
     let env = state.env.clone();
     blocking(move || api::rotate_start(&env, &id, passphrase)).await

@@ -10,7 +10,7 @@ what OpenSSH already does well. This page lists what it does, what it never does
   itself.
 - **Created by `ssh-keygen`.** New keys are Ed25519 (`ssh-keygen -t ed25519`), stored with mode
   `600`.
-- **Passphrases stay off the command line.** A passphrase for a new key is handed to `ssh-keygen`
+- **Passphrases stay off the command line.** A passphrase for a key is handed to `ssh-keygen`
   through a tiny askpass helper in a private folder (mode `700`) that reads it from an environment
   variable of that one process – it never appears in the process list (`ps`) where other users could
   see it. The folder is removed right after.

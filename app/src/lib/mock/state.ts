@@ -76,7 +76,7 @@ export interface MockState {
   defaultProfile: string | null;
   profiles: Profile[];
   /** Key paths that exist, with their age in days. */
-  keys: Map<string, { ageDays: number; comment: string }>;
+  keys: Map<string, { ageDays: number; comment: string; passphrase?: string }>;
   /** Rendered file contents as last applied. */
   applied: Map<string, string>;
   lastTests: Map<string, LastTest>;

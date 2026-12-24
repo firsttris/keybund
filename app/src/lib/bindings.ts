@@ -49,6 +49,7 @@ export const commands = {
 	httpsRepos: (id: string, options?: InvokeOptions) => typedError<HttpsRepo[], CmdError>(__TAURI_INVOKE("https_repos", { id }, options)),
 	switchToSsh: (id: string, repos: RepoRemote[], options?: InvokeOptions) => typedError<HttpsRepo[], CmdError>(__TAURI_INVOKE("switch_to_ssh", { id, repos }, options)),
 	archiveProfile: (id: string, options?: InvokeOptions) => typedError<ArchiveResult, CmdError>(__TAURI_INVOKE("archive_profile", { id }, options)),
+	changePassphrase: (id: string, old: string, _new: string, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("change_passphrase", { id, old, new: _new }, options)),
 	rotateStart: (id: string, passphrase: string | null, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("rotate_start", { id, passphrase }, options)),
 	rotateCancel: (id: string, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("rotate_cancel", { id }, options)),
 	rotateFinish: (id: string, options?: InvokeOptions) => typedError<ArchiveResult, CmdError>(__TAURI_INVOKE("rotate_finish", { id }, options)),
