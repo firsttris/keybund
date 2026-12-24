@@ -442,6 +442,27 @@ mod tests {
         assert!(without_blocks(text, &migrated).contains("LocalForward 8080"));
     }
 
+    /// Taken over before Keybund knew ProxyJump: the entry has none, only the old block does.
+    #[test]
+    fn keeps_a_block_whose_jump_host_the_entry_does_not_have() {
+        let env = Env::with_home("/home/t");
+        let text = "Host nas\n  HostName 10.0.0.5\n  IdentityFile ~/.ssh/k\n  ProxyJump bastion\n";
+        let blocks = parse_ssh_config(text);
+        let mut host = HostEntry { alias: Some("nas".into()), hostname: "10.0.0.5".into(), ..Default::default() };
+        let config = |host: &HostEntry| Config {
+            profiles: vec![Profile {
+                id: "k".into(),
+                key: KeyRef { path: "~/.ssh/k".into(), comment: None },
+                hosts: vec![host.clone()],
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        assert!(migrated_blocks(&env, &config(&host), &blocks).is_empty(), "the way to the server would be lost");
+        host.proxy_jump = Some("bastion".into());
+        assert_eq!(migrated_blocks(&env, &config(&host), &blocks).len(), 1);
+    }
+
     #[test]
     fn says_what_the_import_leaves_out() {
         let text = "Host web1 web2\n  IdentityFile ~/.ssh/web\n\nHost *.lan\n  IdentityFile ~/.ssh/lan\n\nHost *\n  ServerAliveInterval 60\n\nMatch host foo\n  IdentityFile ~/.ssh/foo\n\nHost ok\n  IdentityFile ~/.ssh/ok\n  LocalForward 1 a:1\n  LocalForward 2 a:2\n";

@@ -47,6 +47,20 @@ describe("mock backend contract", () => {
     await expect(b.invoke("create_project", { project: project("c") })).rejects.toMatchObject({ kind: "duplicate_id" });
   });
 
+  it("keeps a block whose jump host the key's server does not have", async () => {
+    const b = backend();
+    b.state.sshBlocks = [
+      { pattern: "bastion", hostname: "10.0.0.5", identity: "~/.ssh/privat_ed25519", comment: null, proxyJump: "edge" },
+    ];
+    const [proposal] = (await b.invoke("import_proposals")) as ImportProposal[];
+    const { hostname, provider } = proposal.profile.hosts[0];
+    const host = { alias: "bastion", hostname, user: null, port: null, provider };
+    b.state.profiles[0].hosts.push({ ...host, proxy_jump: null });
+    expect(((await b.invoke("cleanup_preview")) as Plan).changes).toEqual([]);
+    b.state.profiles[0].hosts.at(-1)!.proxy_jump = "edge";
+    expect(((await b.invoke("cleanup_preview")) as Plan).changes).toHaveLength(1);
+  });
+
   it("lets archived entries follow the key file they share", async () => {
     const b = backend();
     const twin = { ...structuredClone(b.state.profiles[1]), id: "twin", folders: [], hosts: [] };
