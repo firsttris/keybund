@@ -13,31 +13,26 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { errorMessage } from "@/lib/api";
 import type { Settings } from "@/lib/bindings";
-import { LANGS, type Lang, rich, setLang, storedLang, systemLang } from "@/lib/i18n";
-import { openExternal } from "@/lib/open";
+import { LANGS, type Lang, setLang, storedLang, systemLang } from "@/lib/i18n";
+import { openExternal, REPO_URL } from "@/lib/open";
 import {
   toastSaved,
+  useNewVersion,
   usePaths,
   useProfiles,
-  useScanKeys,
   useSetDefault,
   useSettings,
   useUpdateSettings,
 } from "@/lib/queries";
 import { setTheme, storedTheme, systemTheme, type Theme } from "@/lib/theme";
-import { formatAge } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
-
-const REPO_URL = "https://github.com/firsttris/keybund";
 
 export function SettingsPage() {
   const profiles = useProfiles();
   const setDefault = useSetDefault();
   const paths = usePaths();
-  const keys = useScanKeys();
   const version = useQuery({ queryKey: ["version"], queryFn: () => getVersion() });
   const active = profiles.data?.profiles.filter((p) => !p.profile.archived) ?? [];
-  const names = Object.fromEntries((profiles.data?.profiles ?? []).map((p) => [p.profile.id, p.profile.name]));
 
   return (
     <>
@@ -70,43 +65,36 @@ export function SettingsPage() {
 
         <TransferCard />
 
-        <Card className="col-span-full" aria-labelledby="import-title">
-          <CardTitle id="import-title">{m.settings_keysTitle()}</CardTitle>
-          <FieldHint>
-            {rich(m.settings_keysHint, {
-              link: (
-                <Link to="/import" className="text-foreground">
-                  {m.settings_keysHintLink()}
-                </Link>
-              ),
-            })}
-          </FieldHint>
-          {keys.isPending && <Spinner />}
-          <ul className="m-0 flex list-none flex-col p-0">
-            {keys.data?.map((k) => (
-              <li
-                key={k.key.path}
-                className="flex flex-wrap items-center gap-3 border-b border-border-subtle py-3 last:border-b-0"
-              >
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="font-mono text-[13px]">{k.key.path}</span>
-                  <span className="truncate font-mono text-xs text-muted-foreground">
-                    {k.key.fingerprint} {k.key.comment ? `· ${k.key.comment}` : ""}{" "}
-                    {k.key.age_days != null ? `· ${formatAge(k.key.age_days)}` : ""}
-                  </span>
-                </div>
-                {k.used_by ? (
-                  <Link to="/profile/$id" params={{ id: k.used_by }} className="text-xs text-muted-foreground">
-                    {m.settings_usedBy({ name: names[k.used_by] ?? k.used_by })}
-                  </Link>
-                ) : (
-                  <Link to="/new" search={{ key: k.key.path }} className="text-[13px] font-medium text-foreground">
-                    {m.settings_takeOver()}
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
+        <Card aria-labelledby="ssh-keys-title">
+          <CardTitle id="ssh-keys-title">{m.settings_keysTitle()}</CardTitle>
+          <FieldHint>{m.settings_keysCard()}</FieldHint>
+          <Link to="/ssh-keys" className="self-start text-[13px] font-medium text-foreground">
+            {m.settings_keysOpen()}
+          </Link>
+        </Card>
+
+        <Card aria-labelledby="about-title">
+          <CardTitle id="about-title">{m.settings_about()}</CardTitle>
+          <p className="m-0 text-[13px] leading-relaxed text-muted-foreground">
+            Keybund {version.data ? `${version.data} ` : ""}by Tristan Teufel ·{" "}
+            <button
+              type="button"
+              className="text-foreground underline-offset-4 hover:underline"
+              onClick={() => openExternal(REPO_URL)}
+            >
+              {m.settings_source()}
+            </button>
+            <br />
+            {m.settings_license()}{" "}
+            <button
+              type="button"
+              className="text-foreground underline-offset-4 hover:underline"
+              onClick={() => openExternal("https://teufel-it.de")}
+            >
+              teufel-it.de
+            </button>
+          </p>
+          <UpdateSwitch />
         </Card>
 
         <details className="group col-span-full">
@@ -146,31 +134,32 @@ export function SettingsPage() {
             </Card>
           </div>
         </details>
-
-        <Card aria-labelledby="about-title">
-          <CardTitle id="about-title">{m.settings_about()}</CardTitle>
-          <p className="m-0 text-[13px] leading-relaxed text-muted-foreground">
-            Keybund {version.data ? `${version.data} ` : ""}by Tristan Teufel ·{" "}
-            <button
-              type="button"
-              className="text-foreground underline-offset-4 hover:underline"
-              onClick={() => openExternal(REPO_URL)}
-            >
-              {m.settings_source()}
-            </button>
-            <br />
-            {m.settings_license()}{" "}
-            <button
-              type="button"
-              className="text-foreground underline-offset-4 hover:underline"
-              onClick={() => openExternal("https://teufel-it.de")}
-            >
-              teufel-it.de
-            </button>
-          </p>
-        </Card>
       </div>
     </>
+  );
+}
+
+/** Off by default: it is the only connection Keybund would make by itself. */
+function UpdateSwitch() {
+  const settings = useSettings();
+  const update = useUpdateSettings();
+  const newVersion = useNewVersion();
+  if (!settings.data) return null;
+  return (
+    <label className="flex items-start justify-between gap-4">
+      <span className="flex flex-col gap-0.5">
+        <span className="text-[13px] font-medium">{m.settings_updates()}</span>
+        <span className="text-xs text-muted-foreground">
+          {newVersion ? m.home_newVersion({ version: newVersion }) : m.settings_updatesHint()}
+        </span>
+      </span>
+      <Switch
+        aria-label={m.settings_updates()}
+        checked={settings.data.check_updates}
+        disabled={update.isPending}
+        onCheckedChange={(v) => update.mutate({ check_updates: v }, { onError: (e) => toast.error(errorMessage(e)) })}
+      />
+    </label>
   );
 }
 
@@ -190,7 +179,6 @@ function SettingsCard() {
   const settings = useSettings();
   if (settings.error) return <LoadFailed id="settings-title" title={m.settings_newKeys()} error={settings.error} />;
   if (!settings.data) return <Spinner />;
-  // Remounts with fresh values after saving.
   // Remounts only when the folders change (not when a switch under "Erweitert" is flipped).
   return <FoldersForm key={`${settings.data.projects_dir}|${settings.data.keys_dir}`} saved={settings.data} />;
 }

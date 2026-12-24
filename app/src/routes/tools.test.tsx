@@ -64,7 +64,7 @@ describe("clone", () => {
 });
 
 describe("settings", () => {
-  it("changes the default profile and lists keys", async () => {
+  it("changes the default profile and shows the paths", async () => {
     const { user, backend } = await renderApp("/settings");
     const select = await screen.findByLabelText("Key für Repos außerhalb deiner Git-Ordner");
     await screen.findByRole("option", { name: "Acme" });
@@ -73,17 +73,22 @@ describe("settings", () => {
     await user.selectOptions(select, "");
     expect(backend.state.defaultProfile).toBeNull();
 
-    expect(await screen.findByText("~/.ssh/id_ed25519")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "genutzt von Privat" })).toBeInTheDocument();
+    expect(screen.getByText("~/.config/keybund/profiles.toml")).toBeInTheDocument();
+    expect(await screen.findByText(/Keybund 0\.1\.0 by Tristan Teufel/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Quellcode auf GitHub" }));
+    expect(backend.state.openedUrls).toEqual(["https://github.com/firsttris/keybund"]);
+  });
+
+  it("lists the keys in ~/.ssh on a page of their own", async () => {
+    const { user } = await renderApp("/settings");
+    await user.click(await screen.findByRole("link", { name: "Keys anzeigen" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Keys in ~/.ssh" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "genutzt von Privat" })).toBeInTheDocument();
     const row = screen.getByText("~/.ssh/id_ed25519").closest("li")!;
     expect(within(row).getByRole("link", { name: "Als Key übernehmen" })).toHaveAttribute(
       "href",
       "/new?key=%7E%2F.ssh%2Fid_ed25519",
     );
-    expect(screen.getByText("~/.config/keybund/profiles.toml")).toBeInTheDocument();
-    expect(await screen.findByText(/Keybund 0\.1\.0 by Tristan Teufel/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Quellcode auf GitHub" }));
-    expect(backend.state.openedUrls).toEqual(["https://github.com/firsttris/keybund"]);
   });
 
   it("changes the folders for new keys", async () => {
@@ -142,6 +147,25 @@ describe("settings", () => {
     // Written right away, nothing left to apply.
     expect(screen.queryByText(/nicht zu deinen Keys/)).not.toBeInTheDocument();
     expect(within(advanced).getByRole("link", { name: "Entfernen …" })).toBeInTheDocument();
+  });
+
+  it("tells about a new version only when asked to", async () => {
+    const { user, backend, router } = await renderApp("/settings", (b) => {
+      b.state.newestVersion = "9.9.9";
+    });
+    const toggle = await screen.findByRole("switch", { name: "Über neue Versionen informieren" });
+    expect(toggle).not.toBeChecked();
+    expect(backend.state.updateChecks).toBe(0);
+    await user.click(toggle);
+    expect(await screen.findByText("Keybund 9.9.9 ist da.")).toBeInTheDocument();
+    await router.navigate({ to: "/" });
+    await user.click(await screen.findByRole("button", { name: "Herunterladen" }));
+    expect(backend.state.openedUrls).toEqual(["https://github.com/firsttris/keybund/releases/latest"]);
+    // Other changes refresh everything, but do not ask GitHub again.
+    await router.navigate({ to: "/settings" });
+    await user.selectOptions(await screen.findByLabelText("Key für Repos außerhalb deiner Git-Ordner"), "acme");
+    await waitFor(() => expect(backend.state.defaultProfile).toBe("acme"));
+    expect(backend.state.updateChecks).toBe(1);
   });
 
   it("leaves out the Dolphin switch on macOS", async () => {

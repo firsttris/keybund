@@ -62,15 +62,16 @@ Briefly per area; the details are on the linked page of the [documentation](http
 
 | Area | What Keybund does |
 |---|---|
-| 🔑 [Keys](https://firsttris.github.io/keybund/getting-started.html) | Create Ed25519 keys (with an optional passphrase) or take over existing ones from `~/.ssh`, nothing is moved; an optional default key for every repository outside your Git folders |
-| 📁 [Git folders and accounts](https://firsttris.github.io/keybund/guides.html#two-github-accounts-on-one-computer) | Every repository below `~/dev/client-a/` pushes with that client's key and commits with its e-mail, with the normal `git@github.com:…` URL; two or ten GitHub, GitLab or Bitbucket accounts by folder or by alias (`git@github-work:org/repo.git`) |
-| 🖥️ [Servers](https://firsttris.github.io/keybund/guides.html#a-server-a-nas-or-a-raspberry-pi) | `ssh nas`, `ssh 192.168.1.20`, `scp`, `rsync` and `sftp://nas` all use the right key; “add key” works like `ssh-copy-id`, and one click opens the server in your terminal or file manager |
+| 🔑 [Keys](https://firsttris.github.io/keybund/getting-started.html) | Create Ed25519 keys (with an optional passphrase, which can also be set or changed later) or take over existing ones from `~/.ssh`, nothing is moved; an optional default key for every repository outside your Git folders |
+| 📁 [Git folders and accounts](https://firsttris.github.io/keybund/guides.html#two-github-accounts-on-one-computer) | Every repository below `~/dev/client-a/` pushes with that client's key and commits with its e-mail, with the normal `git@github.com:…` URL (remotes over HTTPS are found and switched with one click); two or ten GitHub, GitLab or Bitbucket accounts by folder or by alias (`git@github-work:org/repo.git`) |
+| 🔄 [Replace a key](https://firsttris.github.io/keybund/guides.html#replacing-an-old-or-leaked-key) | A new key next to the old one, added to every account and server and tested, before anything switches over |
+| 🖥️ [Servers](https://firsttris.github.io/keybund/guides.html#a-server-a-nas-or-a-raspberry-pi) | `ssh nas`, `ssh 192.168.1.20`, `scp`, `rsync` and `sftp://nas` all use the right key; servers behind a jump host (`ProxyJump`) too; “add key” works like `ssh-copy-id`, and one click opens the server in your terminal or file manager |
 | ✅ [Connection test](https://firsttris.github.io/keybund/app.html#where-is-this-key-used) | Step by step in plain words: connection, host key, offered key, accepted key, logged in as `@account`, and the fix when something is wrong |
 | 🔍 [Which key?](https://firsttris.github.io/keybund/app.html#which-key) | Type a folder or host: Keybund asks Git and ssh what they really use, and why |
 | 🩺 [Doctor](https://firsttris.github.io/keybund/troubleshooting.html) | Permissions, include positions, the agent, overriding environment variables, old entries, Dolphin's libssh, with one-click fixes |
 | 📥 [Take over](https://firsttris.github.io/keybund/getting-started.html#taking-over-an-existing-setup) | Existing `Host` blocks of your `~/.ssh/config` become keys in one click; old entries are removed after a backup |
 | ✍️ [Commit signing](https://firsttris.github.io/keybund/guides.html#signing-commits-with-your-ssh-key) | Sign commits with the SSH key per folder (`gpg.format=ssh`), with an allowed-signers file for local verification |
-| 📦 [Clone and archive](https://firsttris.github.io/keybund/guides.html#cloning-into-the-right-folder-with-the-right-key) | Clones into the right folder with the right key, even before `includeIf` can apply; when a project ends, the key goes to `~/.ssh/archive/` and its configuration is removed, with links to remove it at the provider |
+| 📦 [Clone and archive](https://firsttris.github.io/keybund/guides.html#cloning-into-the-right-folder-with-the-right-key) | Clones into the right folder with the right key, even before `includeIf` can apply; when a project ends, the key goes to `~/.ssh/archive/` and its configuration is removed, with links to remove it at the provider – and comes back with one click |
 | 🛡️ [Host keys](https://firsttris.github.io/keybund/security.html#host-keys) | Fingerprints confirmed before the first connection, GitHub, GitLab and Bitbucket keys pinned, known_hosts per key |
 | 💻 [Another computer](https://firsttris.github.io/keybund/guides.html#moving-to-another-computer) | Export all entries and settings to one file and import them elsewhere; the SSH keys stay out of it |
 | ⌨️ [CLI](https://firsttris.github.io/keybund/command-line.html) | Everything also as `keybund …`, scriptable with `--yes` and exit codes, on the same data as the app |
@@ -85,7 +86,7 @@ that can restore them.
 
 | | | Notes |
 |---|---|---|
-| ✅ | Linux x86_64 with glibc 2.35 or newer: Ubuntu 22.04+, Debian 12+, Fedora, Bazzite, Arch, openSUSE … | KDE, GNOME and others, Wayland and X11 |
+| ✅ | Linux x86_64 (ARM64 from the next release) with glibc 2.35 or newer: Ubuntu 22.04+, Debian 12+, Fedora, Bazzite, Arch, openSUSE … | KDE, GNOME and others, Wayland and X11 |
 | ✅ | macOS 11 or newer, Apple Silicon and Intel | passphrases in the Keychain, own password dialog |
 | ✅ | GitHub, GitLab (also self-hosted), Bitbucket | “add key” opens the right page, tests show the logged-in account |
 | ✅ | Any SSH server, NAS, Raspberry Pi, Gitea, Forgejo | adds the key like `ssh-copy-id` |
@@ -144,7 +145,7 @@ calls them. Why each line is there, how the includes are ordered and how backups
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-doctor.png"><img src="docs/screenshot-doctor-light.png" alt="Doctor: the Include is not at the top of ~/.ssh/config, with a fix button; all other checks fine"></picture><br><sub><b>Doctor</b>: finds the classic traps, fixes them</sub></td>
   </tr>
   <tr>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-new-key.png"><img src="docs/screenshot-new-key-light.png" alt="New key: name, generate or take an existing key, optional passphrase"></picture><br><sub><b>New key</b>: a name, that's it</sub></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-new-key.png"><img src="docs/screenshot-new-key-light.png" alt="New key: name, generate or take an existing key, optional passphrase, what it is for"></picture><br><sub><b>New key</b>: a name and what it is for</sub></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-clone.png"><img src="docs/screenshot-clone-light.png" alt="Clone helper: repository URL, matching keys, target folder"></picture><br><sub><b>Clone</b>: right folder, right key</sub></td>
   </tr>
 </table>
@@ -215,8 +216,8 @@ so a passphrase is typed once per session.
 <details>
 <summary><b>Does it upload my keys or need a GitHub token?</b></summary>
 
-No. Keybund makes no network connections of its own and never reads private keys. “Add key” copies
-the public key and opens the provider's page in your browser; on servers it logs in with ssh like
+No. Keybund makes no network connections of its own (looking for new versions is optional and off) and
+never reads private keys. “Add key” copies the public key and opens the provider's page in your browser; on servers it logs in with ssh like
 `ssh-copy-id`.
 </details>
 

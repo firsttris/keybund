@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::i18n::Msg;
 use crate::model::{Config, KeyRef, Profile};
 use crate::msg;
-use crate::{gitenv, keygen, process, Env, Result};
+use crate::{gitenv, keygen, process, remotes, Env, Result};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -127,6 +127,9 @@ fn which_folder(env: &Env, config: &Config, query: &str) -> Result<WhichResult> 
         if result.key_path.is_none() {
             result.notes.push(msg!("which_noSshCommand"));
         }
+        for r in remotes::https_remotes(env, &dir) {
+            result.notes.push(msg!("which_httpsRemote", remote = &r.name, url = &r.url));
+        }
     } else if let Some((p, folder)) = &folder_match {
         result.key_path = Some(p.key.path.clone());
         result.identities_only = Some(true);
@@ -156,12 +159,12 @@ fn which_folder(env: &Env, config: &Config, query: &str) -> Result<WhichResult> 
     if let Some(o) = overrides.iter().find(|o| o.name == "GIT_SSH_COMMAND") {
         result.key_path = identity_from_ssh_command(&o.value).map(|k| contract_str(env, &k));
         result.identities_only = Some(o.value.contains("IdentitiesOnly=yes"));
-        result.source = Some(o.origin.clone());
-        result.via = Some(msg!("common_text", text = "GIT_SSH_COMMAND"));
-        result.notes.insert(0, msg!("which_gitSshCommand", origin = &o.origin, value = &o.value));
+        result.source = Some("GIT_SSH_COMMAND".into());
+        result.via = Some(o.origin.clone());
+        result.notes.insert(0, msg!("which_gitSshCommand", value = &o.value).nested("origin", o.origin.clone()));
     }
     if let Some(o) = overrides.iter().find(|o| o.name == "GIT_CONFIG_GLOBAL") {
-        result.notes.insert(0, msg!("which_gitConfigGlobal", origin = &o.origin, value = &o.value));
+        result.notes.insert(0, msg!("which_gitConfigGlobal", value = &o.value).nested("origin", o.origin.clone()));
     }
 
     result.profile_id = result

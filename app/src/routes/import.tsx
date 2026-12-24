@@ -12,7 +12,14 @@ import { Spinner } from "@/components/ui/spinner";
 import { errorMessage } from "@/lib/api";
 import type { ImportDone, ImportProposal } from "@/lib/bindings";
 import { rich, t } from "@/lib/i18n";
-import { useCleanupApply, useCleanupPreview, useImportProfiles, useImportProposals, useProfiles } from "@/lib/queries";
+import {
+  useCleanupApply,
+  useCleanupPreview,
+  useImportProfiles,
+  useImportProposals,
+  useImportSkipped,
+  useProfiles,
+} from "@/lib/queries";
 import { hostLabel, providerLabel } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -39,6 +46,7 @@ export function ImportPage() {
       {cleanup.isError && <FieldError>{errorMessage(cleanup.error)}</FieldError>}
       {proposals.data && proposals.data.length > 0 && <Proposals proposals={proposals.data} onDone={setDone} />}
       {proposals.data?.length === 0 && removable.length > 0 && <Cleanup />}
+      <Skipped />
       {nothingLeft && !done && (
         <p role="status" className="m-0 flex items-center gap-2 text-success">
           <Check aria-hidden className="size-4" />
@@ -46,6 +54,30 @@ export function ImportPage() {
         </p>
       )}
     </>
+  );
+}
+
+/** Sections with a key that the import cannot read: named, so nobody thinks they came along. */
+function Skipped() {
+  const skipped = useImportSkipped().data ?? [];
+  if (skipped.length === 0) return null;
+  return (
+    <section aria-labelledby="skipped-title" className="flex flex-col gap-2">
+      <h2 id="skipped-title" className="m-0 text-[15px] font-semibold">
+        {m.import_skippedTitle()}
+      </h2>
+      <ul className="m-0 flex max-w-[720px] list-none flex-col gap-2 p-0">
+        {skipped.map((s) => (
+          <li key={s.line} className="flex flex-col gap-0.5 text-[13px]">
+            <span>
+              <span className="font-mono">{s.title}</span>{" "}
+              <span className="text-xs text-muted-foreground">{m.import_skippedLine({ line: s.line })}</span>
+            </span>
+            <span className="text-muted-foreground">{t(s.reason)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

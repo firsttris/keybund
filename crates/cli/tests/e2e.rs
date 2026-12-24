@@ -5,6 +5,7 @@
 mod common;
 
 use std::fs;
+use std::process::Stdio;
 
 use common::{has_tools, Sandbox};
 use predicates::prelude::*;
@@ -79,7 +80,7 @@ fn two_customers_on_github_full_lifecycle() {
     );
 
     // 5. doctor finds the pre-existing global github.com entry.
-    sb.cmd().arg("doctor").assert().code(1).stdout(predicate::str::contains("Globaler Eintrag für github.com"));
+    sb.cmd().arg("doctor").assert().code(1).stdout(predicate::str::contains("Global entry for github.com"));
 
     // 6. Clone into the right profile (git's insteadOf redirects to a local remote).
     let remote = sb.dir.path().join("remote");
@@ -95,7 +96,7 @@ fn two_customers_on_github_full_lifecycle() {
         .args(["clone", "git@github.com:team/portal.git"])
         .assert()
         .failure()
-        .stderr(predicate::str::contains("Mehrere Keys nutzen github.com"));
+        .stderr(predicate::str::contains("Several keys use github.com"));
     sb.cmd().args(["clone", "git@github.com:team/portal.git", "--profile", "kunde-a"]).assert().success();
     let cloned = sb.path("dev/kunde-a/portal");
     assert!(cloned.join(".git").is_dir());
@@ -111,10 +112,10 @@ fn two_customers_on_github_full_lifecycle() {
     assert!(!sb.path(".config/keybund/git/kunde-b.gitconfig").exists());
     assert!(!sb.read(".config/keybund/git/index.gitconfig").contains("kunde-b"));
     sb.cmd().arg("list").assert().success().stdout(predicate::str::contains("Kunde B").not());
-    sb.cmd().args(["list", "--all"]).assert().success().stdout(predicate::str::contains("archiviert"));
+    sb.cmd().args(["list", "--all"]).assert().success().stdout(predicate::str::contains("archived"));
 
     // 8. Everything is in sync; a second apply changes nothing.
-    sb.cmd().args(["apply", "--dry-run"]).assert().success().stdout(predicate::str::contains("Configs sind aktuell"));
+    sb.cmd().args(["apply", "--dry-run"]).assert().success().stdout(predicate::str::contains("Configs are up to date"));
 }
 
 #[test]
@@ -133,14 +134,14 @@ fn doctor_fix_repairs_permissions_and_include() {
             .unwrap();
 
         sb.cmd().arg("doctor").assert().code(1).stdout(
-            predicate::str::contains("Include steht nicht ganz oben")
-                .and(predicate::str::contains("zu offenen Rechten")),
+            predicate::str::contains("The Include is not at the top")
+                .and(predicate::str::contains("too open permissions")),
         );
         // The sandbox has no ssh-agent, so doctor still reports that one hint.
         sb.cmd().args(["doctor", "--fix"]).assert().stdout(
-            predicate::str::contains("✓ Include steht ganz oben")
-                .and(predicate::str::contains("✓ Private Keys haben Rechte 600"))
-                .and(predicate::str::contains("✓ Configs sind aktuell")),
+            predicate::str::contains("✓ The Include is at the top")
+                .and(predicate::str::contains("✓ Private keys have permissions 600"))
+                .and(predicate::str::contains("✓ Configs are up to date")),
         );
         assert_eq!(fs::metadata(sb.path(".ssh/p_ed25519")).unwrap().permissions().mode() & 0o777, 0o600);
         assert!(sb.read(".ssh/config").starts_with("Include ~/.ssh/config.d/keybund.conf\n"));
@@ -228,19 +229,19 @@ fn a_server_from_first_contact_to_git_over_ssh() {
 
     // 4. The server does not know the new key yet: the test says so and points to install-key.
     sb.cmd().args(["test", "nas"]).assert().code(1).stdout(
-        predicate::str::contains("Server kennt diesen Key nicht").and(predicate::str::contains("install-key nas")),
+        predicate::str::contains("The server does not know this key").and(predicate::str::contains("install-key nas")),
     );
 
     // 5. install-key logs in with what already works and appends the key once.
-    sb.cmd().args(["install-key", "nas"]).assert().success().stdout(predicate::str::contains("eingetragen"));
+    sb.cmd().args(["install-key", "nas"]).assert().success().stdout(predicate::str::contains("Key added on"));
     let lines: Vec<String> = fs::read_to_string(&authorized).unwrap().lines().map(String::from).collect();
     assert_eq!(lines.len(), 2, "{lines:?}");
     assert_eq!(lines[1], nas_pub.trim());
-    sb.cmd().args(["install-key", "nas"]).assert().success().stdout(predicate::str::contains("schon eingetragen"));
+    sb.cmd().args(["install-key", "nas"]).assert().success().stdout(predicate::str::contains("was already on"));
     assert_eq!(fs::read_to_string(&authorized).unwrap().lines().count(), 2);
 
     // 6. Now the connection test proves this key logs in, and remembers it.
-    sb.cmd().args(["test", "nas"]).assert().success().stdout(predicate::str::contains("Anmeldung erfolgreich"));
+    sb.cmd().args(["test", "nas"]).assert().success().stdout(predicate::str::contains("Login successful"));
     let last = sb.read(".config/keybund/last-tests.json");
     assert!(last.contains("\"nas\"") && last.contains("\"success\": true"), "{last}");
     sb.cmd().arg("list").assert().success().stdout(predicate::str::contains("nas → 127.0.0.1"));
@@ -252,7 +253,11 @@ fn a_server_from_first_contact_to_git_over_ssh() {
 
     // 8. Access revoked on the server: the test fails again instead of pretending.
     fs::write(&authorized, sb.read(".ssh/id_ed25519.pub")).unwrap();
-    sb.cmd().args(["test", "nas"]).assert().code(1).stdout(predicate::str::contains("Server kennt diesen Key nicht"));
+    sb.cmd()
+        .args(["test", "nas"])
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains("The server does not know this key"));
     assert!(sb.read(".config/keybund/last-tests.json").contains("\"success\": false"));
 
     // 9. Folder rules on a real checkout tree.
@@ -285,6 +290,281 @@ fn a_server_from_first_contact_to_git_over_ssh() {
     sb.cmd().args(["which", "nas"]).assert().success().stdout(
         predicate::str::contains("nas_ed25519").and(predicate::str::contains(format!("{me}@127.0.0.1:{port}"))),
     );
+
+    // 10. The key is replaced: the old one logs in and adds the new one, then the switch.
+    sb.cmd().args(["install-key", "nas"]).assert().success();
+    fs::remove_file(sb.path(".ssh/id_ed25519")).unwrap();
+    sb.cmd()
+        .args(["rotate", "nas"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("nas: Login successful").and(predicate::str::contains("works everywhere")));
+    assert!(sb.ssh_g("nas").contains("/nas_ed25519\n"), "the old key stays in use until the switch");
+    sb.cmd().args(["rotate", "nas", "--finish"]).assert().success();
+    assert!(sb.path(".ssh/archive/nas_ed25519").exists());
+    // Without the old line on the server only the new key can be the one that logs in.
+    let new_only: String = fs::read_to_string(&authorized)
+        .unwrap()
+        .lines()
+        .filter(|l| *l != nas_pub.trim())
+        .map(|l| format!("{l}\n"))
+        .collect();
+    fs::write(&authorized, new_only).unwrap();
+    sb.cmd().args(["test", "nas"]).assert().success();
+}
+
+/// A server only reachable through another one: ssh-keyscan cannot get there, so the host key comes
+/// through the jump host – and is still confirmed before anything connects.
+#[test]
+#[cfg(unix)]
+fn a_server_behind_a_jump_host() {
+    use common::{sshd_path, start_sshd, user};
+    if !has_tools() {
+        return;
+    }
+    let Some(sshd) = sshd_path() else { return };
+    let sb = Sandbox::new();
+    sb.ssh_shim();
+    sb.real_keyscan();
+    let me = user();
+    let start = |name: &str| {
+        let dir = sb.dir.path().join(name);
+        fs::create_dir_all(&dir).unwrap();
+        let authorized = dir.join("authorized_keys");
+        fs::write(&authorized, "").unwrap();
+        (start_sshd(&sshd, &dir, &authorized), authorized)
+    };
+    let ((_bastion, bastion_port), bastion_keys) = start("bastion");
+    let ((_inner, inner_port), inner_keys) = start("inner");
+    let add = |name: &str, host: &str, port: u16, extra: &[&str]| {
+        let port = port.to_string();
+        let args =
+            ["--provider", "generic", "--host", host, "--alias", name, "--user", &me, "--port", &port, "--no-browser"];
+        sb.new_profile(name, &[&args[..], extra].concat());
+    };
+    add("bastion", "127.0.0.1", bastion_port, &[]);
+    add("inner", "localhost", inner_port, &["--proxy-jump", "bastion"]);
+    fs::write(&bastion_keys, sb.read(".ssh/bastion_ed25519.pub")).unwrap();
+    fs::write(&inner_keys, sb.read(".ssh/inner_ed25519.pub")).unwrap();
+    assert!(sb.ssh_g("inner").contains("\nproxyjump bastion\n"));
+
+    sb.cmd().args(["trust", "bastion", "--yes"]).assert().success();
+    sb.cmd().args(["test", "inner"]).assert().code(1).stderr(predicate::str::contains("keybund trust inner"));
+    sb.cmd().args(["trust", "inner", "--yes"]).assert().success().stdout(predicate::str::contains("SHA256:"));
+    let host_key = fs::read_to_string(sb.dir.path().join("inner/host_ed25519.pub")).unwrap();
+    let blob = host_key.split_whitespace().nth(1).unwrap();
+    assert_eq!(sb.read(".ssh/known_hosts.d/inner"), format!("[localhost]:{inner_port} ssh-ed25519 {blob}\n"));
+    sb.cmd().args(["test", "inner"]).assert().success();
+
+    sb.cmd().args(["edit", "inner", "--edit-host", "inner", "--proxy-jump", "x;y", "--yes"]).assert().failure();
+    sb.cmd().args(["edit", "inner", "--edit-host", "inner", "--proxy-jump", "", "--yes"]).assert().success();
+    assert!(!sb.read(".ssh/config.d/keybund.conf").contains("ProxyJump"));
+}
+
+/// A server `nas` that lets the key of the entry `nas` in, reached by its alias.
+#[cfg(unix)]
+fn nas(sb: &Sandbox, sshd: &std::path::Path) -> (common::Killed, std::path::PathBuf) {
+    let dir = sb.dir.path().join("server");
+    fs::create_dir_all(&dir).unwrap();
+    let authorized = dir.join("authorized_keys");
+    fs::write(&authorized, "").unwrap();
+    let (server, port) = common::start_sshd(sshd, &dir, &authorized);
+    let (me, port) = (common::user(), port.to_string());
+    sb.new_profile(
+        "nas",
+        &["--provider", "generic", "--host", "127.0.0.1", "--alias", "nas", "--user", &me, "--port", &port],
+    );
+    fs::write(&authorized, sb.read(".ssh/nas_ed25519.pub")).unwrap();
+    (server, authorized)
+}
+
+/// The host key belongs to the entry, not to the new key: asked for under the entry's name and
+/// stored where its `Host` block looks.
+#[test]
+#[cfg(unix)]
+fn replacing_a_key_asks_for_the_host_key_of_the_entry() {
+    if !has_tools() {
+        return;
+    }
+    let Some(sshd) = common::sshd_path() else { return };
+    let sb = Sandbox::new();
+    sb.ssh_shim();
+    sb.real_keyscan();
+    let _server = nas(&sb, &sshd);
+    sb.cmd()
+        .args(["rotate", "nas"])
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains("New key created"))
+        .stderr(predicate::str::contains("keybund trust nas --host nas").and(predicate::str::contains("+next").not()));
+}
+
+/// An ssh-agent of the sandbox's own.
+#[cfg(unix)]
+fn agent(sb: &Sandbox) -> (common::Killed, std::path::PathBuf) {
+    let sock = sb.dir.path().join("agent");
+    let child = std::process::Command::new("ssh-agent").arg("-D").arg("-a").arg(&sock).stdout(Stdio::null()).spawn();
+    let killed = common::Killed(child.unwrap());
+    for _ in 0..250 {
+        if sock.exists() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    (killed, sock)
+}
+
+/// ssh offers the keys in the agent first, and there the old one usually is (`AddKeysToAgent`).
+#[test]
+#[cfg(unix)]
+fn a_new_key_is_tested_while_the_agent_holds_the_old_one() {
+    if !has_tools() {
+        return;
+    }
+    let Some(sshd) = common::sshd_path() else { return };
+    let sb = Sandbox::new();
+    sb.ssh_shim();
+    sb.real_keyscan();
+    let (_server, _) = nas(&sb, &sshd);
+    let (_agent, sock) = agent(&sb);
+    let cmd = |args: &[&str]| {
+        let mut cmd = sb.cmd();
+        cmd.env("SSH_AUTH_SOCK", &sock).args(args);
+        cmd.assert()
+    };
+    let loaded = || {
+        let out = std::process::Command::new("ssh-add").arg("-l").env("SSH_AUTH_SOCK", &sock).output().unwrap();
+        String::from_utf8(out.stdout).unwrap()
+    };
+    cmd(&["trust", "nas", "--yes"]).success();
+    cmd(&["test", "nas"]).success();
+    assert_eq!(loaded().matches("SHA256:").count(), 1, "{}", loaded());
+
+    cmd(&["rotate", "nas"]).success().stdout(predicate::str::contains("works everywhere"));
+}
+
+/// A test puts the new key into the agent (`AddKeysToAgent`); deleted, it must not keep logging in.
+#[test]
+#[cfg(unix)]
+fn a_cancelled_replacement_leaves_the_agent_too() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("p", &["--provider", "github", "--host", "github.com", "--no-browser"]);
+    let (_agent, sock) = agent(&sb);
+    let mut config = keybund_core::store::load(&keybund_core::Env::with_home(&sb.home)).unwrap();
+    keybund_core::rotate::start(&keybund_core::Env::with_home(&sb.home), &mut config, "p", None).unwrap();
+    let next = config.profile("p").unwrap().next_key.clone().unwrap();
+    let ssh_add = || {
+        let mut cmd = std::process::Command::new("ssh-add");
+        cmd.env("SSH_AUTH_SOCK", &sock);
+        cmd
+    };
+    assert!(ssh_add().arg("-q").arg(sb.home.join(&next.path[2..])).status().unwrap().success());
+    sb.cmd().env("SSH_AUTH_SOCK", &sock).args(["rotate", "p", "--cancel"]).assert().success();
+    let left = String::from_utf8(ssh_add().arg("-l").output().unwrap().stdout).unwrap();
+    assert!(!left.contains("SHA256:"), "still in the agent: {left}");
+}
+
+/// The jump host refuses: the server behind it never saw the key and does not need it added.
+#[test]
+#[cfg(unix)]
+fn a_refusing_jump_host_is_not_blamed_on_the_server() {
+    if !has_tools() {
+        return;
+    }
+    let Some(sshd) = common::sshd_path() else { return };
+    let sb = Sandbox::new();
+    sb.ssh_shim();
+    sb.real_keyscan();
+    let (_server, authorized) = nas(&sb, &sshd);
+    sb.cmd().args(["trust", "nas", "--yes"]).assert().success();
+    sb.new_profile(
+        "inner",
+        &["--provider", "generic", "--host", "localhost", "--alias", "inner", "--proxy-jump", "nas", "--no-browser"],
+    );
+    fs::create_dir_all(sb.path(".ssh/known_hosts.d")).unwrap();
+    let known = sb.read(".ssh/known_hosts.d/nas");
+    let key = known.split_once(' ').unwrap().1;
+    fs::write(sb.path(".ssh/known_hosts.d/inner"), format!("localhost {key}")).unwrap();
+    fs::write(&authorized, "").unwrap();
+    sb.cmd()
+        .args(["test", "inner"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("inner: The jump host nas refused the login"))
+        .stdout(predicate::str::contains("install-key inner").not());
+}
+
+/// The passphrase asked for the jump host says nothing about the key the server behind it refuses.
+#[test]
+#[cfg(unix)]
+fn a_passphrase_for_the_jump_host_does_not_hide_a_refusal() {
+    if !has_tools() {
+        return;
+    }
+    let Some(sshd) = common::sshd_path() else { return };
+    let sb = Sandbox::new();
+    sb.ssh_shim();
+    sb.real_keyscan();
+    let (_server, _) = nas(&sb, &sshd);
+    let change = ["-q", "-p", "-P", "", "-N", "secret", "-f"];
+    let key = sb.path(".ssh/nas_ed25519");
+    assert!(std::process::Command::new("ssh-keygen").args(change).arg(key).status().unwrap().success());
+    let dir = sb.dir.path().join("inner");
+    fs::create_dir_all(&dir).unwrap();
+    let authorized = dir.join("authorized_keys");
+    fs::write(&authorized, "").unwrap();
+    let (_inner, port) = common::start_sshd(&sshd, &dir, &authorized);
+    let port = port.to_string();
+    let host = ["--provider", "generic", "--host", "localhost", "--alias", "inner", "--port", &port];
+    sb.new_profile("inner", &[&host[..], &["--proxy-jump", "nas"]].concat());
+    sb.script("askpass", "#!/bin/sh\necho secret\n");
+    let cmd = |args: &[&str]| {
+        let mut cmd = sb.cmd();
+        cmd.env("SSH_ASKPASS", sb.bin.join("askpass")).env("SSH_ASKPASS_REQUIRE", "force").args(args);
+        cmd.assert()
+    };
+    cmd(&["trust", "nas", "--yes"]).success();
+    cmd(&["trust", "inner", "--yes"]).success();
+    cmd(&["test", "inner"])
+        .code(1)
+        .stderr(predicate::str::contains("inner: The server does not know this key"))
+        .stdout(predicate::str::contains("install-key inner"));
+}
+
+/// Everything that changes profiles.toml or moves key files waits for the app or another run.
+#[test]
+fn commands_that_write_wait_for_the_lock() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    for id in ["active", "old", "gone"] {
+        sb.new_profile(id, &["--provider", "github", "--host", "github.com", "--no-browser"]);
+    }
+    for id in ["old", "gone"] {
+        sb.cmd().args(["archive", id, "--yes"]).assert().success();
+    }
+    let before = sb.read(".config/keybund/profiles.toml");
+    let lock = keybund_core::store::lock(&keybund_core::Env::with_home(&sb.home)).unwrap();
+    let commands: [&[&str]; 4] =
+        [&["restore", "old"], &["delete", "gone", "--yes"], &["rotate", "active"], &["passphrase", "active"]];
+    let mut did_not_wait = Vec::new();
+    for args in commands {
+        let mut child = sb.spawnable().args(args).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(700));
+        if child.try_wait().unwrap().is_some() {
+            did_not_wait.push(args[0]);
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    assert!(did_not_wait.is_empty(), "did not wait: {did_not_wait:?}");
+    assert_eq!(sb.read(".config/keybund/profiles.toml"), before);
+    drop(lock);
+    sb.cmd().args(["restore", "old"]).assert().success();
 }
 
 /// The app and the CLI, or a setup script and the user, writing at the same
@@ -314,5 +594,5 @@ fn parallel_runs_do_not_lose_profiles() {
         assert!(sb.path(&format!(".config/keybund/git/kunde-{n}.gitconfig")).exists(), "kunde-{n}");
         assert!(sb.path(&format!(".ssh/kunde-{n}_ed25519")).exists(), "key {n}");
     }
-    sb.cmd().args(["apply", "--dry-run"]).assert().success().stdout(predicate::str::contains("Configs sind aktuell"));
+    sb.cmd().args(["apply", "--dry-run"]).assert().success().stdout(predicate::str::contains("Configs are up to date"));
 }

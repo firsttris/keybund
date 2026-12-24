@@ -20,13 +20,13 @@ fn help_lists_all_commands() {
 #[test]
 fn list_without_profiles() {
     let sb = Sandbox::new();
-    sb.cmd().arg("list").assert().success().stdout(predicate::str::contains("Noch keine Keys"));
+    sb.cmd().arg("list").assert().success().stdout(predicate::str::contains("No keys yet"));
 }
 
 #[test]
 fn new_requires_flags_without_terminal() {
     let sb = Sandbox::new();
-    sb.cmd().args(["new"]).assert().code(2).stderr(predicate::str::contains("--name fehlt"));
+    sb.cmd().args(["new"]).assert().code(2).stderr(predicate::str::contains("--name is missing"));
 }
 
 #[test]
@@ -48,12 +48,12 @@ fn new_follows_the_global_git_identity() {
         .args(["show", "privat"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("t@privat.de (aus ~/.gitconfig)"));
+        .stdout(predicate::str::contains("t@privat.de (from ~/.gitconfig)"));
     sb.cmd()
         .args(["edit", "kunde", "--sign", "--git-email", ""])
         .assert()
         .failure()
-        .stderr(predicate::str::contains("soll Commits signieren, hat aber keine eigene E-Mail"));
+        .stderr(predicate::str::contains("is to sign commits but has no e-mail of its own"));
 }
 
 #[test]
@@ -99,7 +99,7 @@ fn new_rejects_duplicate_and_nested_folders() {
         .args(args)
         .assert()
         .failure()
-        .stderr(predicate::str::contains("gibt es schon"));
+        .stderr(predicate::str::contains("There is already a key"));
     sb.cmd()
         .args([
             "new",
@@ -117,7 +117,7 @@ fn new_rejects_duplicate_and_nested_folders() {
         ])
         .assert()
         .failure()
-        .stderr(predicate::str::contains("überschneiden sich"));
+        .stderr(predicate::str::contains("Git folders overlap"));
     assert!(!sb.path("dev/a/sub").exists(), "nothing created for a rejected folder");
     assert!(!sb.path(".ssh/b_ed25519").exists(), "no key for a rejected entry");
 }
@@ -188,7 +188,7 @@ fn copy_print_outputs_public_key() {
 #[test]
 fn unknown_profile_is_a_clear_error() {
     let sb = Sandbox::new();
-    sb.cmd().args(["show", "nope"]).assert().code(2).stderr(predicate::str::contains("Key „nope“ existiert nicht"));
+    sb.cmd().args(["show", "nope"]).assert().code(2).stderr(predicate::str::contains("There is no key “nope”"));
 }
 
 #[test]
@@ -208,8 +208,8 @@ fn apply_dry_run_writes_nothing() {
         .success()
         .stdout(predicate::str::contains("+Include ~/.ssh/config.d/keybund.conf"));
     assert!(!sb.path(".ssh/config").exists());
-    sb.cmd().args(["apply", "--yes"]).assert().success().stdout(predicate::str::contains("geschrieben"));
-    sb.cmd().args(["apply", "--dry-run"]).assert().success().stdout(predicate::str::contains("Configs sind aktuell"));
+    sb.cmd().args(["apply", "--yes"]).assert().success().stdout(predicate::str::contains("written"));
+    sb.cmd().args(["apply", "--dry-run"]).assert().success().stdout(predicate::str::contains("Configs are up to date"));
 }
 
 #[test]
@@ -224,13 +224,13 @@ fn test_command_uses_exit_code_from_output() {
     {
         // GitHub exits with 1 on success.
         sb.fake_ssh("Hi octocat! You have successfully authenticated, but GitHub does not provide shell access.", 1);
-        sb.cmd().args(["test", "p"]).assert().success().stdout(predicate::str::contains("Verbunden als @octocat"));
+        sb.cmd().args(["test", "p"]).assert().success().stdout(predicate::str::contains("Connected as @octocat"));
         // The result is remembered for `show` and the app.
-        sb.cmd().args(["show", "p"]).assert().success().stdout(predicate::str::contains("Letzter Test"));
+        sb.cmd().args(["show", "p"]).assert().success().stdout(predicate::str::contains("Last test"));
         // Stored as a message key, so the app shows it in its own language.
         let stored = sb.read(".config/keybund/last-tests.json");
         assert!(stored.contains("probe_connected") && stored.contains("@octocat"), "{stored}");
-        sb.cmd().args(["show", "p"]).assert().success().stdout(predicate::str::contains("Verbunden als @octocat"));
+        sb.cmd().args(["show", "p"]).assert().success().stdout(predicate::str::contains("Connected as @octocat"));
         let log = sb.ssh_log();
         assert!(log.contains("IdentitiesOnly=yes"));
         assert!(log.contains("AddKeysToAgent=yes"));
@@ -239,7 +239,7 @@ fn test_command_uses_exit_code_from_output() {
         assert!(log.contains("git@github.com"));
 
         sb.fake_ssh("git@github.com: Permission denied (publickey).", 255);
-        sb.cmd().args(["test", "p"]).assert().code(1).stderr(predicate::str::contains("GitHub kennt diesen Key nicht"));
+        sb.cmd().args(["test", "p"]).assert().code(1).stderr(predicate::str::contains("GitHub does not know this key"));
     }
 }
 
@@ -259,7 +259,7 @@ fn default_and_keys() {
         .assert()
         .success()
         .stdout(predicate::str::contains("~/.ssh/a_ed25519").and(predicate::str::contains("[b]")));
-    sb.cmd().arg("list").assert().success().stdout(predicate::str::contains("B (b) Standard"));
+    sb.cmd().arg("list").assert().success().stdout(predicate::str::contains("B (b) default"));
 }
 
 #[test]
@@ -287,9 +287,9 @@ fn show_prints_details_and_public_key() {
     sb.cmd().args(["show", "p"]).assert().success().stdout(
         predicate::str::contains("ssh-ed25519")
             .and(predicate::str::contains("SHA256:"))
-            .and(predicate::str::contains("Git-Name       T\n"))
-            .and(predicate::str::contains("Git-E-Mail     t@p.de"))
-            .and(predicate::str::contains("Signieren      ja"))
+            .and(predicate::str::contains("Git name       T\n"))
+            .and(predicate::str::contains("Git e-mail     t@p.de"))
+            .and(predicate::str::contains("Signing        yes"))
             .and(predicate::str::contains("gitlab.kunde.de (GitLab)")),
     );
 }
@@ -310,10 +310,10 @@ fn which_host_uses_ssh_g() {
         ));
         sb.cmd().args(["which", "meinserver"]).assert().success().stdout(
             predicate::str::contains("~/.ssh/server_ed25519")
-                .and(predicate::str::contains("Key            Server"))
+                .and(predicate::str::contains("Name           Server"))
                 .and(predicate::str::contains("t@1.2.3.4:22"))
                 .and(predicate::str::contains("keybund.conf · via Host meinserver"))
-                .and(predicate::str::contains("ja, nur dieser Key wird angeboten")),
+                .and(predicate::str::contains("yes, only this key is offered")),
         );
 
         // Unknown host: ssh tries several default keys.
@@ -325,7 +325,7 @@ fn which_host_uses_ssh_g() {
             sb.path(".ssh/id_ecdsa").display()
         ));
         sb.cmd().args(["which", "example.org"]).assert().success().stdout(
-            predicate::str::contains("ssh probiert 2 Keys nacheinander durch")
+            predicate::str::contains("ssh tries 2 keys one after the other")
                 .and(predicate::str::contains("~/.ssh/id_rsa")),
         );
     }
@@ -341,22 +341,18 @@ fn test_generic_server_and_missing_host() {
     #[cfg(unix)]
     {
         sb.fake_ssh("", 0);
-        sb.cmd()
-            .args(["test", "server"])
-            .assert()
-            .success()
-            .stdout(predicate::str::contains("srv: Anmeldung erfolgreich"));
+        sb.cmd().args(["test", "server"]).assert().success().stdout(predicate::str::contains("srv: Login successful"));
         assert!(sb.ssh_log().contains("srv true"));
         sb.cmd()
             .args(["test", "server", "--host", "1.2.3.4"])
             .assert()
             .success()
-            .stdout(predicate::str::contains("srv: Anmeldung erfolgreich"));
+            .stdout(predicate::str::contains("srv: Login successful"));
         sb.cmd()
             .args(["test", "server", "--host", "nas"])
             .assert()
             .code(2)
-            .stderr(predicate::str::contains("Key „server“ hat keinen Host nas"));
+            .stderr(predicate::str::contains("Key “server” has no host nas"));
     }
 }
 
@@ -371,21 +367,25 @@ fn clone_errors_are_explained() {
         .args(["clone", "git@codeberg.org:a/b.git"])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("Kein Key hat den Host codeberg.org"));
-    sb.cmd().args(["clone", "kaputt"]).assert().code(2).stderr(predicate::str::contains("Ungültige Repo-URL"));
+        .stderr(predicate::str::contains("No key has the host codeberg.org"));
+    sb.cmd().args(["clone", "kaputt"]).assert().code(2).stderr(predicate::str::contains("Invalid repository URL"));
     std::fs::create_dir_all(sb.path("dev/p/b")).unwrap();
     sb.cmd()
         .args(["clone", "git@github.com:a/b.git"])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("Zielordner existiert bereits: ~/dev/p/b"));
+        .stderr(predicate::str::contains("Target folder already exists: ~/dev/p/b"));
 }
 
 #[test]
 fn keys_and_list_without_data() {
     let sb = Sandbox::new();
-    sb.cmd().arg("keys").assert().success().stdout(predicate::str::contains("Keine Keys"));
-    sb.cmd().args(["doctor"]).assert().code(1).stdout(predicate::str::contains("Include fehlt in ~/.ssh/config"));
+    sb.cmd().arg("keys").assert().success().stdout(predicate::str::contains("No keys found"));
+    sb.cmd()
+        .args(["doctor"])
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains("The Include is missing in ~/.ssh/config"));
 }
 
 #[test]
@@ -400,13 +400,13 @@ fn invalid_id_and_existing_key_errors() {
         .args(args)
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("Ungültige Key-ID"));
+        .stderr(predicate::str::contains("Invalid key ID"));
     sb.cmd()
         .args(["new", "--name", "X", "--key", "~/.ssh/missing", "--yes"])
         .args(args)
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("Key fehlt"));
+        .stderr(predicate::str::contains("Key missing"));
     std::fs::create_dir_all(sb.path(".ssh")).unwrap();
     std::fs::write(sb.path(".ssh/x_ed25519"), "x").unwrap();
     sb.cmd()
@@ -414,7 +414,7 @@ fn invalid_id_and_existing_key_errors() {
         .args(args)
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("Key existiert bereits"));
+        .stderr(predicate::str::contains("Key already exists"));
 }
 
 #[test]
@@ -433,13 +433,13 @@ fn without_terminal_nothing_is_removed_or_archived_without_yes() {
         .unwrap();
     sb.cmd().args(["import", "--all", "--keep-old", "--yes"]).assert().success();
     // A later plain import must not delete the user's block.
-    sb.cmd().arg("import").assert().success().stdout(predicate::str::contains("Ohne Terminal nur mit --yes"));
+    sb.cmd().arg("import").assert().success().stdout(predicate::str::contains("Without a terminal only with --yes"));
     assert!(sb.read(".ssh/config").contains("Host work"));
     sb.cmd()
         .args(["archive", "work"])
         .assert()
         .failure()
-        .stderr(predicate::str::contains("Ohne Terminal nur mit --yes"));
+        .stderr(predicate::str::contains("Without a terminal only with --yes"));
     assert!(sb.path(".ssh/work_ed25519").exists());
 }
 
@@ -465,15 +465,15 @@ fn import_takes_over_an_existing_ssh_config() {
 
     // Without --all it only lists.
     sb.cmd().arg("import").assert().success().stdout(
-        predicate::str::contains("Privater Account (privat) Default")
+        predicate::str::contains("Privater Account (privat) default")
             .and(predicate::str::contains("nebenjob → github.com"))
             .and(predicate::str::contains("keybund import --all")),
     );
     assert!(!sb.path(".config/keybund/profiles.toml").exists());
 
     sb.cmd().args(["import", "--all", "--yes"]).assert().success().stdout(
-        predicate::str::contains("2 Key(s) übernommen: privat, nebenjob")
-            .and(predicate::str::contains("Übernommene Einträge aus ~/.ssh/config entfernen"))
+        predicate::str::contains("2 key(s) taken over: privat, nebenjob")
+            .and(predicate::str::contains("Remove the entries that were taken over from ~/.ssh/config"))
             .and(
                 predicate::str::contains("-IdentityFile ~/.ssh/privat_ed25519")
                     .or(predicate::str::contains("-    IdentityFile ~/.ssh/privat_ed25519")),
@@ -482,8 +482,8 @@ fn import_takes_over_an_existing_ssh_config() {
     assert_eq!(sb.read(".ssh/config"), "Include ~/.ssh/config.d/keybund.conf\n");
     assert!(sb.read(".ssh/config.keybund-backup").contains("Privater Account"));
     assert!(sb.read(".ssh/config.d/keybund.conf").contains("Host nebenjob"));
-    sb.cmd().arg("list").assert().success().stdout(predicate::str::contains("Privater Account (privat) Standard"));
-    sb.cmd().arg("import").assert().success().stdout(predicate::str::contains("Nichts zu übernehmen"));
+    sb.cmd().arg("list").assert().success().stdout(predicate::str::contains("Privater Account (privat) default"));
+    sb.cmd().arg("import").assert().success().stdout(predicate::str::contains("Nothing to take over"));
 }
 
 #[test]
@@ -500,12 +500,12 @@ fn uninstall_and_reinstall() {
     sb.cmd().arg("uninstall").assert().code(2).stderr(predicate::str::contains("--yes"));
     sb.cmd().args(["uninstall", "--yes"]).assert().success().stdout(
         predicate::str::contains("-Include ~/.ssh/config.d/keybund.conf")
-            .and(predicate::str::contains("Keybund entfernt")),
+            .and(predicate::str::contains("Keybund removed")),
     );
     assert_eq!(sb.read(".ssh/config"), "Host nas\n    User admin\n");
     assert!(!sb.path(".ssh/config.d/keybund.conf").exists());
     assert!(sb.path(".ssh/p_ed25519").exists());
-    sb.cmd().args(["uninstall", "--yes"]).assert().success().stdout(predicate::str::contains("Nichts zu entfernen"));
+    sb.cmd().args(["uninstall", "--yes"]).assert().success().stdout(predicate::str::contains("Nothing to remove"));
 
     // The profiles survived: apply sets everything up again.
     sb.cmd().args(["apply", "--yes"]).assert().success();
@@ -524,7 +524,7 @@ fn edit_changes_folders_hosts_identity_and_key() {
     );
 
     // Without options: shows the profile.
-    sb.cmd().args(["edit", "kunde"]).assert().success().stdout(predicate::str::contains("Nichts geändert"));
+    sb.cmd().args(["edit", "kunde"]).assert().success().stdout(predicate::str::contains("Nothing changed"));
 
     sb.cmd()
         .args([
@@ -543,7 +543,7 @@ fn edit_changes_folders_hosts_identity_and_key() {
         ])
         .assert()
         .success()
-        .stdout(predicate::str::contains("+ Ordner ~/work/kunde/").and(predicate::str::contains("geschrieben")));
+        .stdout(predicate::str::contains("+ Folder ~/work/kunde/").and(predicate::str::contains("written")));
     let toml = sb.read(".config/keybund/profiles.toml");
     assert!(toml.contains("name = \"Kunde GmbH\""));
     assert!(toml.contains("\"~/work/kunde/\"") && !toml.contains("~/dev/kunde/"));
@@ -575,7 +575,7 @@ fn edit_changes_folders_hosts_identity_and_key() {
         .args(["edit", "kunde", "--edit-host", "nope", "--user", "x"])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("hat keinen Host nope"));
+        .stderr(predicate::str::contains("has no host nope"));
     // github.com twice: which one is meant has to be said.
     sb.cmd().args(["edit", "kunde", "--add-host", "github.com", "--alias", "gh-a", "--yes"]).assert().success();
     sb.cmd().args(["edit", "kunde", "--edit-host", "github.com", "--alias", "gh-b", "--yes"]).assert().success();
@@ -583,7 +583,7 @@ fn edit_changes_folders_hosts_identity_and_key() {
         .args(["edit", "kunde", "--edit-host", "github.com", "--alias", "gh-c"])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("mehrfach"));
+        .stderr(predicate::str::contains("more than one"));
     sb.cmd().args(["edit", "kunde", "--edit-host", "gh-b", "--alias", "", "--yes"]).assert().success();
     sb.cmd().args(["edit", "kunde", "--remove-host", "gh-a", "--yes"]).assert().success();
     sb.cmd().args(["edit", "kunde", "--hostname", "x"]).assert().code(2);
@@ -595,13 +595,13 @@ fn edit_changes_folders_hosts_identity_and_key() {
         .args(["edit", "kunde", "--remove-folder", "~/nope"])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("hat den Ordner ~/nope nicht"));
+        .stderr(predicate::str::contains("does not have the folder ~/nope"));
     sb.cmd().args(["edit", "kunde", "--alias", "x"]).assert().code(2).stderr(predicate::str::contains("--add-host"));
     sb.cmd()
         .args(["edit", "kunde", "--key", "~/.ssh/missing"])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("Key fehlt"));
+        .stderr(predicate::str::contains("Key missing"));
     sb.new_profile(
         "Andere",
         &["--provider", "github", "--folder", "~/dev/andere", "--git-name", "T", "--git-email", "t@a.de"],
@@ -610,7 +610,7 @@ fn edit_changes_folders_hosts_identity_and_key() {
         .args(["edit", "andere", "--add-folder", "~/work/kunde/sub", "--yes"])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("überschneiden sich"));
+        .stderr(predicate::str::contains("Git folders overlap"));
 
     // Switch to an existing key.
     sb.cmd().args(["edit", "andere", "--key", "~/.ssh/kunde_ed25519", "--yes"]).assert().success();
@@ -633,11 +633,7 @@ fn install_key_runs_ssh_with_the_key_on_stdin() {
             &format!("#!/bin/sh\necho \"$@\" > '{0}'\ncat >> '{0}'\necho KEYBUND_ADDED\n", log.display()),
         );
 
-        sb.cmd()
-            .args(["install-key", "nas"])
-            .assert()
-            .success()
-            .stdout(predicate::str::contains("Key auf nas eingetragen"));
+        sb.cmd().args(["install-key", "nas"]).assert().success().stdout(predicate::str::contains("Key added on nas"));
         let logged = std::fs::read_to_string(&log).unwrap();
         assert!(logged.contains("IdentitiesOnly=no"));
         assert!(logged.contains("admin@192.168.1.5"));
@@ -647,7 +643,7 @@ fn install_key_runs_ssh_with_the_key_on_stdin() {
             .args(["install-key", "nas", "--host", "other"])
             .assert()
             .code(2)
-            .stderr(predicate::str::contains("keinen Host other"));
+            .stderr(predicate::str::contains("has no host other"));
     }
 }
 
@@ -684,7 +680,7 @@ fn install_key_opens_the_page_for_git_hosts() {
             .success()
             .stdout(predicate::str::contains("ssh-ed25519 "))
             .stdout(predicate::str::contains(
-                "Bei GitLab als neuen SSH-Key einfügen: https://gitlab.firma.de/-/user_settings/ssh_keys",
+                "Paste it at GitLab as a new SSH key: https://gitlab.firma.de/-/user_settings/ssh_keys",
             ))
             .stdout(predicate::str::contains("keybund test firma --host gitlab.firma.de"));
         assert_eq!(std::fs::read_to_string(opened).unwrap().trim(), "https://gitlab.firma.de/-/user_settings/ssh_keys");
@@ -713,14 +709,14 @@ fn config_changes_the_defaults_for_new_profiles() {
         .args(["config", "projects-dir", "relativ"])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("Ungültiger Ordner"));
+        .stderr(predicate::str::contains("Invalid folder"));
     sb.cmd()
         .args(["config", "absolute-ssh-include", "vielleicht"])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("kein Ja/Nein-Wert"));
-    sb.cmd().args(["config", "farbe", "x"]).assert().code(2).stderr(predicate::str::contains("Unbekannte Einstellung"));
-    sb.cmd().args(["config", "keys-dir"]).assert().code(2).stderr(predicate::str::contains("Wert fehlt"));
+        .stderr(predicate::str::contains("not a yes/no value"));
+    sb.cmd().args(["config", "farbe", "x"]).assert().code(2).stderr(predicate::str::contains("Unknown setting"));
+    sb.cmd().args(["config", "keys-dir"]).assert().code(2).stderr(predicate::str::contains("Value missing"));
     let toml = sb.read(".config/keybund/profiles.toml");
     assert!(toml.contains("projects_dir = \"~/work\""), "{toml}");
     assert!(toml.contains("known_hosts_per_profile = false"), "{toml}");
@@ -749,7 +745,7 @@ fn unknown_host_keys_are_confirmed_first() {
             .args(["test", "server"])
             .assert()
             .code(1)
-            .stdout(predicate::str::contains("Erste Verbindung zu [10.1.2.3]:2222"))
+            .stdout(predicate::str::contains("First connection to [10.1.2.3]:2222"))
             .stdout(predicate::str::contains("SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU"))
             .stderr(predicate::str::contains("keybund trust server --host srv"));
         assert!(!sb.ssh_log().contains(" true"), "no connection before the key is confirmed");
@@ -758,9 +754,9 @@ fn unknown_host_keys_are_confirmed_first() {
             .args(["trust", "server", "--yes"])
             .assert()
             .success()
-            .stdout(predicate::str::contains("in ~/.ssh/known_hosts.d/server gespeichert"));
+            .stdout(predicate::str::contains("saved in ~/.ssh/known_hosts.d/server"));
         assert!(sb.read(".ssh/known_hosts.d/server").starts_with("[10.1.2.3]:2222 ssh-ed25519 AAAA"));
-        sb.cmd().args(["trust", "server"]).assert().success().stdout(predicate::str::contains("Host-Key ist bekannt"));
+        sb.cmd().args(["trust", "server"]).assert().success().stdout(predicate::str::contains("host key is known"));
         sb.cmd().args(["test", "server"]).assert().success();
         assert!(sb.ssh_log().contains("StrictHostKeyChecking=yes"));
 
@@ -788,7 +784,7 @@ fn without_a_terminal_the_users_files_need_yes() {
         .args(["new", "--name", "Foo", "--provider", "github", "--host", "github.com", "--no-browser"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("Ohne Terminal nur mit --yes"));
+        .stdout(predicate::str::contains("Without a terminal only with --yes"));
     assert!(sb.path(".ssh/foo_ed25519").exists(), "the key and the profile are created");
     assert!(sb.read(".config/keybund/profiles.toml").contains("id = \"foo\""));
     assert!(!sb.read(".ssh/config").contains("keybund"), "but nothing of the user's files is touched");
@@ -824,7 +820,7 @@ fn a_refused_key_creates_no_folders() {
         ])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("existiert bereits"));
+        .stderr(predicate::str::contains("already exists"));
     assert!(!sb.path("dev/foo").exists());
     assert!(!sb.path(".config/keybund/profiles.toml").exists());
 }
@@ -853,8 +849,8 @@ fn import_all_skips_blocks_without_a_key_file() {
         .args(["import", "--all", "--yes", "--keep-old"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("übersprungen").and(predicate::str::contains("gone_ed25519")))
-        .stdout(predicate::str::contains("1 Key(s) übernommen"));
+        .stdout(predicate::str::contains("skipped").and(predicate::str::contains("gone_ed25519")))
+        .stdout(predicate::str::contains("1 key(s) taken over"));
     assert!(sb.read(".config/keybund/profiles.toml").contains("work_ed25519"));
 }
 
@@ -876,8 +872,8 @@ fn the_last_test_is_kept_per_host() {
     let stored = sb.read(".config/keybund/last-tests.json");
     assert!(stored.contains("\"server/srv\"") && stored.contains("\"server/backup\""), "{stored}");
     sb.cmd().args(["show", "server"]).assert().success().stdout(
-        predicate::str::contains("srv: Anmeldung erfolgreich")
-            .and(predicate::str::contains("backup: Server kennt diesen Key nicht")),
+        predicate::str::contains("srv: Login successful")
+            .and(predicate::str::contains("backup: The server does not know this key")),
     );
 }
 
@@ -896,7 +892,7 @@ fn edit_saves_nothing_when_a_folder_cannot_be_created() {
         .args(["edit", "foo", "--add-folder", "~/afile/dev", "--yes"])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("Ordner ~/afile/dev kann nicht angelegt werden"));
+        .stderr(predicate::str::contains("Cannot create the folder ~/afile/dev"));
     assert_eq!(sb.read(".config/keybund/profiles.toml"), before);
 }
 
@@ -923,7 +919,7 @@ fn host_keys_are_scanned_with_as_few_connections_as_possible() {
             "echo '# 10.1.2.3:22 SSH-2.0-OpenSSH_9.9' >&2\ncase \"$*\" in *rsa*) echo '10.1.2.3 {ecdsa}';; esac"
         )),
     );
-    sb.cmd().args(["trust", "server"]).assert().stdout(predicate::str::contains("Erste Verbindung zu 10.1.2.3"));
+    sb.cmd().args(["trust", "server"]).assert().stdout(predicate::str::contains("First connection to 10.1.2.3"));
     let calls = sb.read("keyscan.log");
     let rounds: Vec<&str> = calls.lines().collect();
     assert_eq!(rounds.len(), 2, "{calls}");
@@ -957,7 +953,7 @@ fn settings_move_to_another_computer() {
     old.new_profile("NAS", &["--provider", "generic", "--host", "10.0.0.5", "--alias", "nas", "--user", "admin"]);
     let file = old.home.join("keybund.toml");
     let path = file.to_str().unwrap();
-    old.cmd().args(["export", path]).assert().success().stdout(predicate::str::contains("SSH-Keys sind nicht dabei"));
+    old.cmd().args(["export", path]).assert().success().stdout(predicate::str::contains("SSH keys are not included"));
     old.cmd().args(["export", path]).assert().code(2).stderr(predicate::str::contains("--force"));
     old.cmd().args(["export", path, "--force"]).assert().success();
     let text = std::fs::read_to_string(&file).unwrap();
@@ -972,9 +968,13 @@ fn settings_move_to_another_computer() {
         .args(["import", path, "--yes"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("importiert: nas").and(predicate::str::contains("~/.ssh/nas_ed25519")));
+        .stdout(predicate::str::contains("imported: nas").and(predicate::str::contains("~/.ssh/nas_ed25519")));
     assert_eq!(new.read(".ssh/config.d/keybund.conf"), old.read(".ssh/config.d/keybund.conf"));
-    new.cmd().args(["import", path, "--yes"]).assert().success().stdout(predicate::str::contains("Alles schon da"));
+    new.cmd()
+        .args(["import", path, "--yes"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Everything is here already"));
 
     // Changed here in the meantime: stays, unless --replace is given.
     new.cmd().args(["edit", "nas", "--edit-host", "nas", "--hostname", "10.0.0.6", "--yes"]).assert().success();
@@ -995,7 +995,7 @@ fn skill_is_printed_and_installed() {
     let file = ".claude/skills/keybund/SKILL.md";
     sb.cmd().args(["skill", "install"]).assert().success().stdout(predicate::str::contains(format!("~/{file}")));
     assert_eq!(sb.read(file), printed);
-    sb.cmd().args(["skill", "install"]).assert().success().stdout(predicate::str::contains("Skill ist aktuell"));
+    sb.cmd().args(["skill", "install"]).assert().success().stdout(predicate::str::contains("skill is up to date"));
     assert!(!sb.path(".claude/skills/keybund/SKILL.md.keybund-backup").exists());
 
     // An older or changed version is replaced, but not lost.
@@ -1027,6 +1027,100 @@ fn trust_shows_the_fingerprint_without_a_terminal() {
         .assert()
         .code(2)
         .stdout(predicate::str::contains("SHA256:"))
-        .stderr(predicate::str::contains("ist nicht bestätigt"));
+        .stderr(predicate::str::contains("is not confirmed"));
     assert!(!sb.path(".ssh/known_hosts.d/nas").exists());
+}
+
+#[test]
+fn remotes_switches_https_repositories_to_ssh() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("P", &["--host", "git.example.org", "--provider", "gitlab", "--folder", "~/dev/p"]);
+    let repo = sb.path("dev/p/app");
+    std::fs::create_dir_all(&repo).unwrap();
+    sb.git(&repo, &["init", "-q"]);
+    sb.git(&repo, &["remote", "add", "origin", "https://git.example.org/t/app.git"]);
+
+    // Listing changes nothing.
+    sb.cmd().args(["remotes", "p"]).assert().success().stdout(
+        predicate::str::contains("https://git.example.org/t/app.git → git@git.example.org:t/app.git")
+            .and(predicate::str::contains("--yes")),
+    );
+    assert_eq!(sb.git(&repo, &["config", "remote.origin.url"]), "https://git.example.org/t/app.git");
+    sb.cmd().args(["remotes", "--yes"]).assert().success().stdout(predicate::str::contains("1 remote(s) switched"));
+    assert_eq!(sb.git(&repo, &["config", "remote.origin.url"]), "git@git.example.org:t/app.git");
+    sb.cmd().arg("remotes").assert().success().stdout(predicate::str::contains("No HTTPS remotes"));
+}
+
+#[test]
+fn an_archived_key_is_restored_or_deleted() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("P", &["--host", "10.0.0.7", "--provider", "generic", "--alias", "nas"]);
+    sb.cmd().args(["delete", "p", "--yes"]).assert().failure().stderr(predicate::str::contains("not archived"));
+    sb.cmd().args(["archive", "p", "--yes"]).assert().success();
+    assert!(!sb.read(".ssh/config.d/keybund.conf").contains("nas"));
+    sb.cmd().args(["restore", "p"]).assert().success().stdout(predicate::str::contains("active again"));
+    assert!(sb.read(".ssh/config.d/keybund.conf").contains("Host nas"));
+
+    sb.cmd().args(["archive", "p", "--yes"]).assert().success();
+    sb.cmd().args(["delete", "p"]).assert().failure().stderr(predicate::str::contains("--yes"));
+    assert!(sb.path(".ssh/archive/p_ed25519").exists());
+    sb.cmd().args(["delete", "p", "--yes"]).assert().success();
+    assert!(!sb.path(".ssh/archive/p_ed25519").exists());
+}
+
+#[test]
+fn a_key_that_is_not_added_yet_is_not_switched_silently() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("P", &["--host", "github.com", "--provider", "github"]);
+    sb.fake_ssh("git@github.com: Permission denied (publickey).", 255);
+    sb.cmd()
+        .args(["rotate", "p"])
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains("ssh-ed25519 ").and(predicate::str::contains("settings/ssh/new")));
+    sb.cmd().args(["rotate", "p", "--finish"]).assert().failure().stderr(predicate::str::contains("--yes"));
+    assert!(sb.path(".ssh/p_ed25519").exists());
+    sb.cmd().args(["rotate", "p", "--cancel"]).assert().success();
+    assert!(!sb.read(".config/keybund/profiles.toml").contains("next_key"));
+    assert!(sb.path(".ssh/p_ed25519").exists());
+}
+
+#[test]
+fn test_all_covers_every_key() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("A", &["--host", "github.com", "--provider", "github"]);
+    sb.new_profile("B", &["--host", "gitlab.com", "--provider", "gitlab"]);
+    sb.fake_ssh("Hi tristan! You've successfully authenticated", 1);
+    // The fake answers like GitHub: GitLab's greeting is another one, so that test fails.
+    sb.cmd()
+        .args(["test", "--all"])
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains("github.com: Connected as @tristan"))
+        .stderr(predicate::str::contains("gitlab.com:"));
+    // Forgetting the key is no silent "all".
+    sb.cmd().arg("test").assert().code(2);
+}
+
+#[test]
+fn a_passphrase_is_only_changed_on_a_terminal() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("A", &[]);
+    sb.cmd().args(["passphrase", "a"]).assert().failure().stderr(predicate::str::contains("terminal"));
+    sb.cmd().args(["passphrase", "b"]).assert().failure();
 }

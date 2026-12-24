@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, pagePosition, test } from "./fixtures";
 
 test("resolves a folder and a host", async ({ app }) => {
   // Straight from the search: Enter asks which key applies.
@@ -73,15 +73,26 @@ test("changes the default profile", async ({ app }) => {
 });
 
 test("lists existing keys with their usage", async ({ app }) => {
-  await app.goto("/#/settings");
+  await app.goto("/#/ssh-keys");
   await expect(app.getByText("~/.ssh/id_ed25519", { exact: true })).toBeVisible();
   await expect(app.getByRole("link", { name: "genutzt von Acme" })).toBeVisible();
+  await app.goto("/#/settings");
   await app.getByText("Erweitert").click();
   await expect(app.getByText("~/.config/keybund/profiles.toml")).toBeVisible();
 });
 
 test("layout has no horizontal scrolling", async ({ app }) => {
-  for (const route of ["/", "/profile/privat", "/new", "/which", "/clone", "/apply", "/settings", "/doctor"]) {
+  for (const route of [
+    "/",
+    "/profile/privat",
+    "/new",
+    "/which",
+    "/clone",
+    "/apply",
+    "/settings",
+    "/ssh-keys",
+    "/doctor",
+  ]) {
     await app.goto(`/#${route}`);
     await app.waitForLoadState("networkidle");
     const overflow = await app.evaluate(
@@ -91,8 +102,17 @@ test("layout has no horizontal scrolling", async ({ app }) => {
   }
 });
 
-test("sidebar stays in place when switching pages", async ({ app }, testInfo) => {
-  test.skip(testInfo.project.name === "narrow", "the sidebar sits above the content on narrow screens");
+test("the content starts next to the sidebar at every window width the app allows", async ({ app }) => {
+  await app.goto("/#/profile/privat");
+  const heading = app.getByRole("heading", { level: 1, name: "Privat" });
+  // 760 is the window's minWidth (tauri.conf.json); a scroll bar takes a few pixels more.
+  for (const width of [740, 760, 800, 809, 815, 900]) {
+    await app.setViewportSize({ width, height: 600 });
+    expect((await pagePosition(heading)).y, `${width}px`).toBeLessThan(80);
+  }
+});
+
+test("sidebar stays in place when switching pages", async ({ app }) => {
   const doctor = app.getByRole("link", { name: /^Doctor/ });
   await app.goto("/#/profile/acme");
   await expect(app.getByRole("heading", { level: 1, name: "Acme" })).toBeVisible();

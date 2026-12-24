@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { msg } from "@/lib/mock/backend";
 import { renderApp } from "@/test/render";
@@ -32,7 +32,7 @@ describe("changing what a key is used for", () => {
     expect(screen.queryByRole("form", { name: "meinserver bearbeiten" })).not.toBeInTheDocument();
     const hosts = backend.state.profiles.find((p) => p.id === "privat")!.hosts;
     expect(hosts.filter((h) => h.provider === "generic")).toEqual([
-      { provider: "generic", hostname: "5.6.7.8", alias: "meinserver", user: "tristan", port: 2200 },
+      { provider: "generic", hostname: "5.6.7.8", alias: "meinserver", user: "tristan", port: 2200, proxy_jump: null },
     ]);
     expect(backend.state.lastTests.has("privat/meinserver")).toBe(false);
   });
@@ -63,7 +63,7 @@ describe("changing what a key is used for", () => {
     await user.click(within(form).getByRole("button", { name: "Konto speichern" }));
     expect(await screen.findByRole("button", { name: "Konto github-b entfernen" })).toBeInTheDocument();
     expect(backend.state.profiles.find((p) => p.id === "kunde-b")!.hosts).toEqual([
-      { provider: "github", hostname: "github.com", alias: "github-b", user: "git", port: null },
+      { provider: "github", hostname: "github.com", alias: "github-b", user: "git", port: null, proxy_jump: null },
     ]);
   });
 
@@ -132,4 +132,51 @@ describe("opening a server", () => {
     await user.click(screen.getByRole("button", { name: "Kopieren" }));
     expect(await navigator.clipboard.readText()).toBe("ssh meinserver");
   });
+});
+
+// sonner hides toasts behind each other from the pointer; in jsdom, without heights, that is every toast.
+const undo = (button: HTMLElement) => fireEvent.click(button);
+
+describe("removing a use", () => {
+  it("takes effect at once and can be undone, at the same place", async () => {
+    const { user, backend } = await renderApp("/profile/privat");
+    const hosts = () => backend.state.profiles.find((p) => p.id === "privat")!.hosts;
+    const before = structuredClone(hosts());
+    await click(user, "Konto github.com entfernen");
+    expect(await screen.findByText("Entfernt: github.com")).toBeInTheDocument();
+    expect(hosts()).toHaveLength(before.length - 1);
+    undo(await screen.findByRole("button", { name: "Rückgängig" }));
+    await waitFor(() => expect(hosts()).toEqual(before));
+  });
+
+  it("brings a folder back, but not twice", async () => {
+    const { user, backend } = await renderApp("/profile/acme");
+    const acme = () => backend.state.profiles.find((p) => p.id === "acme")!;
+    await click(user, "Ordner ~/dev/acme/ entfernen");
+    const button = await screen.findByRole("button", { name: "Rückgängig" });
+    // Meanwhile added again, e.g. from the command line.
+    acme().folders = ["~/dev/acme/"];
+    undo(button);
+    await screen.findByText("Gespeichert");
+    expect(acme().folders).toEqual(["~/dev/acme/"]);
+  });
+});
+
+it("an archived key shows its uses as history", async () => {
+  await renderApp("/profile/altprojekt");
+  const card = await usage();
+  expect(card).toHaveTextContent("Dafür war der Key da, bevor du ihn archiviert hast.");
+  expect(card).toHaveTextContent("~/dev/altprojekt/");
+  expect(card).not.toHaveTextContent("nutzen diesen Key");
+  expect(screen.queryByRole("button", { name: "Key austauschen …" })).not.toBeInTheDocument();
+});
+
+it("switches repositories in the key's folder from HTTPS to SSH", async () => {
+  const { user, backend } = await renderApp("/profile/acme");
+  const note = await screen.findByRole("region", { name: "1 Repo nutzt HTTPS statt SSH" });
+  expect(note).toHaveTextContent("~/dev/acme/altes-repo (origin)");
+  expect(note).toHaveTextContent("git@gitlab.kunde.de:team/altes-repo.git");
+  await user.click(within(note).getByRole("button", { name: "Auf SSH umstellen" }));
+  await waitFor(() => expect(note).not.toBeInTheDocument());
+  expect(backend.state.httpsRepos.size).toBe(0);
 });

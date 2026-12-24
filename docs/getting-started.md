@@ -109,11 +109,11 @@ $ cd ~/dev/client-c/app && keybund which
 ~/dev/client-c/app
   Key            ~/.ssh/client-c_ed25519
   Fingerprint    SHA256:2LX3eQAAjZ38jLPbuDwcWxLYGoRXCyA4EahseK644Yf
-  Key            Client C
-  Quelle         ~/.config/keybund/git/client-c.gitconfig · via includeIf "gitdir:~/dev/client-c/"
-  Git-Identität  Tristan <tristan@client-c.com>
-  IdentitiesOnly ja, nur dieser Key wird angeboten
-  Agent          geladen
+  Name           Client C
+  Source         ~/.config/keybund/git/client-c.gitconfig · via includeIf "gitdir:~/dev/client-c/"
+  Git identity   Tristan <tristan@client-c.com>
+  IdentitiesOnly yes, only this key is offered
+  Agent          loaded
 ```
 
 To clone a new repository into the right folder with the right key – even before `includeIf` can
@@ -140,8 +140,13 @@ the overview offers **Take over**. In the app it is one click (**Take over 2 key
 3. The taken-over blocks are removed from `~/.ssh/config`, after a backup to
    `~/.ssh/config.keybund-backup`. You can untick this, but it is recommended: as long as an
    `IdentityFile` for github.com is still there, ssh offers that key *in addition* to Keybund's, and
-   a login can succeed with the wrong key. Blocks with more than Keybund handles (`ProxyJump`,
-   `LocalForward`, several `IdentityFile` lines …) are always kept.
+   a login can succeed with the wrong key. Blocks with more than Keybund handles
+   (`LocalForward`, `ProxyCommand`, several `IdentityFile` lines …) are always kept, and the card says which options
+   those are.
+
+`Host` lines with several names or wildcards (`Host web1 web2`, `Host *.lan`) and `Match` blocks
+cannot become a key; if they have an `IdentityFile`, they are listed below the cards and stay as they
+are.
 
 ![Taking over an existing ~/.ssh/config: one card per key with name and optional Git folder](screenshot-import.png)
 

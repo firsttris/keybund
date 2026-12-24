@@ -11,10 +11,12 @@ restart. Error messages, doctor checks and connection tests follow the chosen la
 ## Layout
 
 - **Sidebar** – **New key**, a search field, **Your keys** with a coloured dot and a one-line summary
-  of where each is used, **Archive** and the tools at the bottom: **Clone repository**, **Doctor**
-  (with the number of open hints) and **Settings**.
+  of where each is used, **Archive** and the tools at the bottom: **Which key?**, **Clone
+  repository**, **Doctor** (with the number of open hints) and **Settings**.
 - **Search** – filters the keys as you type. Press <kbd>Enter</kbd> and it answers *which key applies
   here* for a folder (`~/dev/acme/app`) or a host (`nas`, `github.com`).
+- **Keyboard** – <kbd>Ctrl</kbd>+<kbd>K</kbd> goes to the search, <kbd>Ctrl</kbd>+<kbd>N</kbd> to **New
+  key** (<kbd>⌘</kbd> instead of <kbd>Ctrl</kbd> on macOS).
 - **Status line** – at the bottom of each page: **Configs up to date** with the time they were last
   written, or a yellow note if a generated file no longer matches – usually because it was edited or
   deleted by hand. **Review & rewrite** shows the diff and writes the files again.
@@ -29,7 +31,8 @@ restart. Error messages, doctor checks and connection tests follow the chosen la
   an offer to take over entries from your `~/.ssh/config` – or “All fine”;
 - **How Keybund works**: three sentences for newcomers, can be closed;
 - **Your SSH keys**: a card per key with its file, what it is used for and when it last connected
-  successfully.
+  successfully. **Test all** tests every account and server of every key, one after the other; failures
+  show up on the card and under **To do**.
 
 ## The key page
 
@@ -49,7 +52,7 @@ One row per use, each with a short explanation in plain words:
 | **GitHub / GitLab / Bitbucket account** | **Add key** (copy the public key and open the provider's page), **Test**, change, remove |
 | **Server**, e.g. `meinserver` | **Terminal**, **Files**, **Add key** (put the key into `authorized_keys`, like `ssh-copy-id`), **Test**, change, remove |
 
-The pencil turns a row into its form: a server that got a new IP keeps its key, alias and user. The
+The bin removes a use at once; **Undo** in the message at the bottom brings it back. The pencil turns a row into its form: a server that got a new IP keeps its key, alias and user. The
 last test is forgotten then, it was about the old address. Changing a Git folder moves no
 repositories, it only says where the key applies.
 
@@ -59,7 +62,10 @@ terminal is the one of `xdg-terminal-exec` or `x-terminal-emulator`, else the fi
 (Konsole, Ptyxis, GNOME Terminal, kitty …). On macOS **Files** needs an sftp client such as
 Cyberduck, Finder has no sftp.
 
-**Add:** **Git folder**, **Git account**, **Server**. A test result stays under its row until you close it with ×, like the hint after **Add key** – and on the next visit the row still says how its last test went (also a test from the command line). The sidebar and the overview sum it up per key: if any of its hosts failed, the key shows the failure. **Details:
+**Add:** **Git folder**, **Git account**, **Server**. If repositories in the key's Git folders reach one of its
+accounts over `https://`, a note says so: Git logs in with a user name and token there, the key takes
+no part. **Switch to SSH** changes their remotes; **Which repositories?** shows the old and new address
+of each first. A test result stays under its row until you close it with ×, like the hint after **Add key** – and on the next visit the row still says how its last test went (also a test from the command line). The sidebar and the overview sum it up per key: if any of its hosts failed, the key shows the failure. **Details:
 what happened during the test** explains each step of the ssh connection, shows the command to run
 it yourself and, on request, ssh's complete output.
 
@@ -73,7 +79,16 @@ button to add the key, or the hint that a different key was accepted (“Logged 
 ### The key
 
 The public key, the fingerprint and the file, plus badges: **Loaded in the agent** (no passphrase
-prompt), **Key file missing** or **Older than 2 years – rotate**.
+prompt), **Key file missing** or **Older than 2 years – replace**.
+
+**Change passphrase …** sets, changes or removes the passphrase of the key file (`ssh-keygen -p`). The key
+itself stays the same, nothing has to be changed at GitHub or on servers.
+
+**Replace key …** creates a new key next to the old one. A card lists every account and server where the
+new key has to go: **Copy and open page** for GitHub, GitLab and Bitbucket, **Add to server** for servers
+(the old key logs in for that), and a test with the new key. The old key stays in use until **Switch
+over**, which moves it to the archive; you can take days for it. **Cancel replacement** deletes the new
+key again.
 
 ### Git identity and signing
 
@@ -85,7 +100,9 @@ identity applies. **Sign commits** signs every commit in the key's folders with 
 ### Manage
 
 **Archive** moves the key pair to `~/.ssh/archive/`, removes everything Keybund wrote for it and lists
-the pages where you should remove the key at the provider.
+the pages where you should remove the key at the provider. The page of an archived key stays, as a
+record of what it was used for. There, **Reactivate** brings it back with its folders, accounts and
+servers, and **Delete for good** removes the entry and the key files in the archive.
 
 ### Generated config
 
@@ -100,8 +117,9 @@ what each file is for.
 ![New key](screenshot-new-key.png)
 
 A single short form: **Name**, **Generate a new key** (Ed25519) or **Use an existing key** (from
-`~/.ssh`), an optional **Passphrase** and, under **More options**, the comment. After **Create key** the
-key page opens, where you say what the key is for.
+`~/.ssh`), an optional **Passphrase**, under **More options**, the comment, and
+**What is it for?** – Git folder, Git account, server or later. After **Create key** the key page opens with
+the form for that purpose.
 
 ## Which key?
 
@@ -114,7 +132,8 @@ thinks they should use:
   it, and which `includeIf` brought it in (also for linked worktrees);
 - for a **host**: `ssh -G <host>` – the key, `IdentitiesOnly`, hostname, user and port;
 - for both: whether the key is loaded in the agent, and notes when something is off (a repository
-  with its own `core.sshCommand` that overrides the folder rule, a missing key file, no agent).
+  with its own `core.sshCommand` that overrides the folder rule, a remote over HTTPS, where no SSH
+  key takes part, a missing key file, no agent).
 
 ## Doctor
 
@@ -144,7 +163,7 @@ option to remove the old entries afterwards (with a backup). Details in
 
 ## Settings
 
-![Settings: default key, folders for new repositories and keys, language, appearance, keys in ~/.ssh](screenshot-settings.png)
+![Settings: default key, folders for new repositories and keys, language, appearance](screenshot-settings.png)
 
 - **Default key for Git** – the default key, or **None – ssh chooses itself**.
 - **New keys** – **Folder for Git repositories** (where Git folders are suggested, `~/dev`) and
@@ -156,8 +175,10 @@ option to remove the old entries afterwards (with a backup). Details in
   reads it on the other computer: every entry with its state (new, already here, different here), then
   the ones you choose. An entry that differs is replaced only if you tick it. SSH keys are not in the
   file; see [Moving to another computer](guides.md#moving-to-another-computer).
-- **Keys in ~/.ssh** – every key pair in `~/.ssh` with fingerprint, comment and age; keys Keybund does
-  not know yet can be taken over with **Take over as key**.
+- **Keys in ~/.ssh** – **Show keys** opens a page with every key pair in `~/.ssh`, its fingerprint,
+  comment and age; keys Keybund does not know yet can be taken over with **Take over as key**.
+- **About Keybund** – version, license and source code, and **Tell me about new versions** (off by
+  default): the app then asks GitHub once a day and shows a new release under **To do**.
 - **Advanced**:
     - **Server fingerprints per key (known_hosts)** – keep the host keys of each key's servers in
       `~/.ssh/known_hosts.d/<key>` (on by default);
@@ -165,7 +186,6 @@ option to remove the old entries afterwards (with a backup). Details in
       of `~`, for Dolphin with an old libssh;
     - **Paths** – where Keybund keeps its files;
     - **Remove Keybund** – takes back everything Keybund wrote, with a preview.
-- **About Keybund** – version, license and source code.
 
 ## Without the desktop: the browser preview
 

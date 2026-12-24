@@ -1,9 +1,8 @@
 # Command line
 
 `keybund` does everything the app does, from the terminal. It works on the same
-`~/.config/keybund/profiles.toml`, so you can switch between app and CLI at any time. Its messages
-are in German for now (the app speaks English and German); `keybund --help` and
-`keybund <command> --help` list every option.
+`~/.config/keybund/profiles.toml`, so you can switch between app and CLI at any time. It speaks
+English; `keybund --help` and `keybund <command> --help` list every option.
 
 ```text
 keybund list [--all]                       keys with fingerprint, Git folders and hosts
@@ -13,9 +12,10 @@ keybund edit <KEY> [options]               change name, folders, hosts, identity
 keybund copy <KEY> [--print]               public key to the clipboard
 keybund install-key <KEY> [--host H]       add the key: on servers like ssh-copy-id, at GitHub/GitLab/Bitbucket copy & open page
 keybund trust <KEY> [--host H] [--yes]     check and confirm the host keys of a key's servers
-keybund test <KEY> [--host H]              connection test
+keybund test <KEY> [--host H] | --all      connection test
 keybund which [PATH|HOST]                  which key is used here – and why?
 keybund clone <URL> [--key KEY] [--dest D] clone into the Git folder of the matching key
+keybund remotes [KEY] [--yes]              find repositories with HTTPS remotes in the Git folders, switch them to ssh
 keybund apply [--dry-run] [--yes]          show the diff of the generated files and write them
 keybund doctor [--fix]                     run all checks, optionally fix what can be fixed
 keybund keys                               key pairs in ~/.ssh
@@ -26,6 +26,10 @@ keybund default <KEY> | --unset            set or remove the default key
 keybund config [NAME] [VALUE]              show or change settings
 keybund skill [install] [--dir DIR]        instructions for AI agents
 keybund archive <KEY> [--yes]              move a key to ~/.ssh/archive, remove its configuration
+keybund passphrase <KEY>                  set, change or remove the passphrase of a key
+keybund rotate <KEY> [--finish|--cancel]   replace a key: new key, add it everywhere, test, switch
+keybund restore <KEY>                      bring an archived key back
+keybund delete <KEY> [--yes]               delete an archived key for good
 keybund uninstall [--restore-backups] [--purge] [--yes]   remove everything Keybund wrote
 ```
 
@@ -71,6 +75,7 @@ passphrase, provider and host, Git folder and identity. With options it runs wit
 | `--host HOST` | hostname, e.g. `github.com`, `gitlab.company.com`, `192.168.1.20` |
 | `--alias ALIAS` | SSH alias for a server (`nas`) or a second account (`github-work`) |
 | `--user USER`, `--port PORT` | login user and port of a server |
+| `--proxy-jump HOST` | reach the server through another one: an alias or `user@host:port` |
 | `--folder DIR` | Git folder (repeatable; created if missing) |
 | `--git-name`, `--git-email` | identity for commits in the folders; empty: as in `~/.gitconfig` |
 | `--sign` | sign commits with this key |
@@ -101,8 +106,8 @@ Changes an existing key. Everything not given stays as it is.
 | `--add-folder DIR`, `--remove-folder DIR` | Git folders (repeatable) |
 | `--git-name`, `--git-email` | identity for commits |
 | `--sign`, `--no-sign` | commit signing on or off |
-| `--add-host HOST` with `--alias`, `--user`, `--port`, `--provider` | add a Git account or server |
-| `--edit-host HOST` with `--hostname`, `--alias`, `--user`, `--port`, `--provider` | change a host (alias or hostname); what is not given stays, `--alias ""` and `--user ""` remove the value |
+| `--add-host HOST` with `--alias`, `--user`, `--port`, `--proxy-jump`, `--provider` | add a Git account or server |
+| `--edit-host HOST` with `--hostname`, `--alias`, `--user`, `--port`, `--proxy-jump`, `--provider` | change a host (alias or hostname); what is not given stays, `--alias ""`, `--user ""` and `--proxy-jump ""` remove the value |
 | `--remove-host HOST` | remove a host (alias or hostname; repeatable) |
 | `--key PATH` | use another existing key file |
 | `--no-apply` | only change `profiles.toml` |
@@ -135,13 +140,35 @@ Moves the key pair to `~/.ssh/archive/`, removes the key's Git folders and `Host
 generated files, moves its known_hosts file along and prints the pages where you should remove the
 key at the provider. A key file that another active key still uses stays where it is.
 
+### `keybund passphrase <KEY>`
+
+Runs `ssh-keygen -p` on the key file, which asks for the old and the new passphrase on the terminal (empty:
+none). The key itself stays the same.
+
+### `keybund rotate <KEY> [--finish [--yes] | --cancel]`
+
+Replaces a key without locking you out. The first run creates the new key (with a passphrase if you
+like; without a terminal `KEYBUND_PASSPHRASE`); every run tests it on all hosts of the key, adds it to
+servers that do not know it yet – the old key logs in – and prints the page for GitHub, GitLab and
+Bitbucket. Exit code 1 means it is still missing somewhere: add it and run the command again. The old key
+stays in use until `--finish`, which switches the configuration and moves the old key to
+`~/.ssh/archive/`; if the new key does not work everywhere yet, it asks first (`--yes` without a terminal).
+`--cancel` deletes the new key.
+
+### `keybund restore <KEY>` / `keybund delete <KEY> [--yes]`
+
+For archived keys only. `restore` moves the key files back into the folder for new keys and writes its
+configuration again, with every folder, account and server it had. It refuses if another key took one
+of the folders or aliases meanwhile. `delete` removes the entry and its files in `~/.ssh/archive/` for
+good; without a terminal it needs `--yes`.
+
 ## Connections
 
-### `keybund test <KEY> [--host H]`
+### `keybund test <KEY> [--host H]` / `keybund test --all`
 
-Tests the connection to each host of the key (or only `H`) with exactly this key
-(`IdentitiesOnly=yes`, no password login). Prints the result per host – “Verbunden als @user” on
-GitHub/GitLab/Bitbucket, “Anmeldung erfolgreich” on a server – and, on failure, the steps of the
+Tests the connection to each host of the key (only `H`, or with `--all` every host of every key) with exactly this key
+(`IdentitiesOnly=yes`, no password login). Prints the result per host – “Connected as @user” on
+GitHub/GitLab/Bitbucket, “Login successful” on a server – and, on failure, the steps of the
 connection, the command to try yourself and the next step (e.g. `keybund install-key …`). Each
 host's result is remembered (also with `--host`) and shown on its row in the app.
 
@@ -171,11 +198,11 @@ $ keybund which nas
 nas
   Key            ~/.ssh/nas_ed25519
   Fingerprint    SHA256:…
-  Key            NAS
-  Quelle         ~/.ssh/config.d/keybund.conf · via Host nas
-  Ziel           admin@192.168.1.20:22
-  IdentitiesOnly ja, nur dieser Key wird angeboten
-  Agent          geladen
+  Name           NAS
+  Source         ~/.ssh/config.d/keybund.conf · via Host nas
+  Target         admin@192.168.1.20:22
+  IdentitiesOnly yes, only this key is offered
+  Agent          loaded
 ```
 
 Without an argument it uses the current directory. Folders are resolved through `git config
@@ -187,6 +214,13 @@ Clones with the key that has the URL's host – asking if several keys fit, or u
 `<Git folder>/<repository name>` (or `--dest`). The key is passed with
 `git -c core.sshCommand=… clone`, so it is not stored in the repository; from then on the folder rule
 applies.
+
+### `keybund remotes [KEY] [--yes]`
+
+Lists repositories in the Git folders (of one key, or of all) whose remote reaches an account of the
+key over `https://` – no SSH key takes part there – and offers to switch them:
+`https://github.com/org/app.git` becomes `git@github.com:org/app.git`. This runs
+`git remote set-url` in those repositories; other hosts are left alone.
 
 ## Configuration files
 

@@ -50,6 +50,7 @@ fn setup() -> (tempfile::TempDir, Env, Config) {
             git: Some(GitIdentity { name: format!("Name {id}"), email: format!("{id}@example.org"), sign }),
             folders: vec![store::normalize_folder(&env, &format!("~/dev/{id}"))],
             archived: false,
+            next_key: None,
             hosts: vec![HostEntry { hostname: "github.com".into(), provider: Provider::Github, ..Default::default() }],
         });
     }
@@ -58,6 +59,7 @@ fn setup() -> (tempfile::TempDir, Env, Config) {
         hostname: "1.2.3.4".into(),
         user: Some("tristan".into()),
         port: Some(2222),
+        proxy_jump: None,
         provider: Provider::Generic,
     }];
     let config = Config { default_profile: Some("privat".into()), profiles, ..Default::default() };
@@ -286,6 +288,75 @@ fn which_outside_profiles_and_with_local_override() {
 }
 
 #[test]
+fn which_says_when_a_repository_does_not_use_ssh() {
+    if !has("git") || !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, config) = setup();
+    apply::apply_config(&env, &config).unwrap();
+    let repo = env.home.join("dev/kunde-b/x");
+    fs::create_dir_all(&repo).unwrap();
+    git(&env, &repo, &["init", "-q"]);
+    git(&env, &repo, &["remote", "add", "origin", "https://me:ghp_secret@git.example.org/b/x.git"]);
+    git(&env, &repo, &["remote", "add", "fork", "git@git.example.org:me/x.git"]);
+    let notes = || {
+        let r = which::which(&env, &config, &repo.display().to_string()).unwrap();
+        r.notes.into_iter().filter(|n| n.key == "which_httpsRemote").map(|n| n.to_string()).collect::<Vec<_>>()
+    };
+    let found = notes();
+    assert_eq!(found.len(), 1);
+    assert!(found[0].contains("https://git.example.org/b/x.git") && !found[0].contains("ghp_secret"), "{found:?}");
+    // git itself turns the URL into ssh: then the key does take part.
+    git(&env, &repo, &["config", "url.git@git.example.org:.pushInsteadOf", "https://me:ghp_secret@git.example.org/"]);
+    assert!(notes().is_empty());
+}
+
+#[test]
+fn https_remotes_in_a_git_folder_switch_to_ssh() {
+    use keybund_core::remotes::{https_repos, switch_to_ssh, RepoRemote};
+    if !has("git") || !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    let p = config.profile_mut("kunde-b").unwrap();
+    p.hosts[0].hostname = "git.example.org".into();
+    let p = p.clone();
+    let repo = |path: &str, url: &str| {
+        let dir = env.home.join(path);
+        fs::create_dir_all(&dir).unwrap();
+        git(&env, &dir, &["init", "-q"]);
+        git(&env, &dir, &["remote", "add", "origin", url]);
+        dir
+    };
+    let a = repo("dev/kunde-b/a", "https://me:token@git.example.org/b/a.git");
+    let split = repo("dev/kunde-b/team/split", "https://git.example.org/b/split.git");
+    git(&env, &split, &["remote", "set-url", "--push", "origin", "https://git.example.org/b/split-push.git"]);
+    repo("dev/kunde-b/ssh", "git@git.example.org:b/ssh.git");
+    repo("dev/kunde-b/foreign", "https://codeberg.org/b/x.git");
+    repo("dev/kunde-b/node_modules/dep", "https://git.example.org/b/dep.git");
+    repo("dev/kunde-a/other", "https://git.example.org/b/other.git");
+
+    let url =
+        |dir: &Path, key: &str| String::from_utf8(git(&env, dir, &["config", key]).stdout).unwrap().trim().to_string();
+    let found = https_repos(&env, &p);
+    let paths: Vec<&str> = found.iter().map(|r| r.path.as_str()).collect();
+    assert_eq!(paths, ["~/dev/kunde-b/a", "~/dev/kunde-b/team/split"]);
+    assert_eq!(found[0].url, "https://git.example.org/b/a.git", "the token stays out of sight");
+
+    // Only what was chosen, and nothing outside the key's folders.
+    let pick = |path: &str| RepoRemote { path: path.into(), remote: "origin".into() };
+    let done = switch_to_ssh(&env, &p, &[pick("~/dev/kunde-b/a"), pick("~/dev/kunde-a/other")]).unwrap();
+    assert_eq!(done.len(), 1);
+    assert_eq!(url(&a, "remote.origin.url"), "git@git.example.org:b/a.git");
+    assert_eq!(https_repos(&env, &p).len(), 1);
+
+    switch_to_ssh(&env, &p, &[pick("~/dev/kunde-b/team/split")]).unwrap();
+    assert!(https_repos(&env, &p).is_empty());
+    assert_eq!(url(&split, "remote.origin.pushurl"), "git@git.example.org:b/split-push.git");
+    assert_eq!(url(&split, "remote.origin.url"), "https://git.example.org/b/split.git");
+}
+
+#[test]
 fn which_host_lists_profiles_sharing_it() {
     if !has("ssh") || !has("ssh-keygen") {
         return;
@@ -488,8 +559,8 @@ fn git_ssh_command_in_the_shell_config_is_reported() {
 
     let r = which::which(&env, &config, "~/dev/kunde-a").unwrap();
     assert_eq!(r.key_path.as_deref(), Some("~/.ssh/old_key"));
-    assert_eq!(r.via.as_ref().map(|v| v.to_string()).as_deref(), Some("GIT_SSH_COMMAND"));
-    assert_eq!(r.source.as_deref(), Some("~/.config/fish/config.fish:2"));
+    assert_eq!(r.source.as_deref(), Some("GIT_SSH_COMMAND"));
+    assert_eq!(r.via.as_ref().map(|v| v.to_string()).as_deref(), Some("~/.config/fish/config.fish:2"));
     assert!(r.notes[0].to_string().starts_with("GIT_SSH_COMMAND ist gesetzt"));
 }
 
@@ -693,6 +764,217 @@ fn a_restored_backup_is_not_restored_twice() {
     let preview = keybund_core::uninstall::preview(&env, opts).unwrap();
     assert!(!preview.backups_available);
     assert!(preview.plan.changes.is_empty());
+}
+
+#[test]
+fn an_archived_key_comes_back_with_its_uses() {
+    if !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    let before = config.clone();
+    let known_hosts = env.expand("~/.ssh/known_hosts.d/kunde-a");
+    fs::create_dir_all(known_hosts.parent().unwrap()).unwrap();
+    fs::write(&known_hosts, "nas ssh-ed25519 AAAA\n").unwrap();
+    assert_eq!(archive::restore(&env, &mut config, "kunde-a").unwrap_err().kind(), "not_archived");
+    archive::archive(&env, &mut config, "kunde-a").unwrap();
+
+    // Another key took its alias meanwhile: refused, nothing moves.
+    let mut taken = config.clone();
+    let alias = before.profile("kunde-a").unwrap().folders[0].clone();
+    taken.profile_mut("kunde-b").unwrap().folders.push(alias);
+    assert_eq!(archive::restore(&env, &mut taken, "kunde-a").unwrap_err().kind(), "nested_folders");
+    assert!(env.home.join(".ssh/archive/kunde-a_ed25519").exists());
+
+    assert_eq!(archive::restore(&env, &mut config, "kunde-a").unwrap(), "~/.ssh/kunde-a_ed25519");
+    assert_eq!(config.profile("kunde-a").unwrap(), before.profile("kunde-a").unwrap());
+    assert!(env.home.join(".ssh/kunde-a_ed25519.pub").exists());
+    assert!(known_hosts.exists());
+    assert_eq!(store::load(&env).unwrap(), config);
+}
+
+#[test]
+fn only_an_archived_key_can_be_deleted() {
+    if !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    assert_eq!(archive::delete(&env, &mut config, "kunde-a").unwrap_err().kind(), "not_archived");
+    assert!(env.home.join(".ssh/kunde-a_ed25519").exists());
+
+    // A second entry with the same file keeps it.
+    let mut twin = config.profile("kunde-a").unwrap().clone();
+    (twin.id, twin.folders, twin.hosts) = ("twin".into(), vec![], vec![]);
+    config.profiles.push(twin);
+    archive::archive(&env, &mut config, "twin").unwrap();
+    archive::delete(&env, &mut config, "twin").unwrap();
+    assert!(env.home.join(".ssh/kunde-a_ed25519").exists());
+
+    archive::archive(&env, &mut config, "kunde-a").unwrap();
+    archive::delete(&env, &mut config, "kunde-a").unwrap();
+    assert_eq!(fs::read_dir(env.ssh_archive_dir()).unwrap().count(), 0);
+    assert!(store::load(&env).unwrap().profile("kunde-a").is_err());
+}
+
+/// Until the switch everything uses the old key; the new one is tested next to it.
+#[test]
+fn a_key_is_replaced_in_two_steps() {
+    use keybund_core::{history, rotate};
+    if !has("ssh-keygen") || !has("git") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    apply::apply_config(&env, &config).unwrap();
+    let repo = env.home.join("dev/kunde-a/app");
+    fs::create_dir_all(&repo).unwrap();
+    git(&env, &repo, &["init", "-q"]);
+    let command = || String::from_utf8(git(&env, &repo, &["config", "core.sshCommand"]).stdout).unwrap();
+    let before = command();
+    let old = keybund_core::keygen::key_info(&env, &config.profile("kunde-a").unwrap().key);
+
+    assert_eq!(rotate::finish(&env, &mut config, "kunde-a").unwrap_err().kind(), "no_rotation");
+    rotate::start(&env, &mut config, "kunde-a", None).unwrap();
+    let next = config.profile("kunde-a").unwrap().next_key.clone().unwrap();
+    assert!(next.path.starts_with("~/.ssh/kunde-a-20") && env.expand(&next.path).exists(), "{}", next.path);
+    assert_eq!(rotate::start(&env, &mut config, "kunde-a", None).unwrap_err().kind(), "rotation_running");
+    assert_eq!(archive::archive(&env, &mut config, "kunde-a").unwrap_err().kind(), "rotation_running");
+    apply::apply_config(&env, &config).unwrap();
+    assert_eq!(command(), before);
+    assert_eq!(store::load(&env).unwrap(), config);
+
+    // Results of the new key are kept apart, and become the key's own with the switch.
+    let probe = keybund_core::probe::interpret(
+        &config.profile("kunde-a").unwrap().hosts[0],
+        "Hi t! You've successfully authenticated",
+        Some(1),
+        String::new(),
+    );
+    let new = rotate::next_profile(config.profile("kunde-a").unwrap()).unwrap();
+    let host = new.hosts[0].target_name().to_string();
+    history::record(&env, &new.id, &host, &probe).unwrap();
+    assert!(history::get(&env, config.profile("kunde-a").unwrap()).is_none());
+    assert_eq!(rotate::state(&env, config.profile("kunde-a").unwrap()).unwrap().host_tests.len(), 1);
+
+    let result = rotate::finish(&env, &mut config, "kunde-a").unwrap();
+    assert_eq!(result.key_path, "~/.ssh/archive/kunde-a_ed25519");
+    let archived = KeyRef { path: result.key_path, comment: None };
+    assert_eq!(keybund_core::keygen::key_info(&env, &archived).fingerprint, old.fingerprint);
+    apply::apply_config(&env, &config).unwrap();
+    assert!(command().contains(&next.path), "{}", command());
+    assert!(history::get(&env, config.profile("kunde-a").unwrap()).is_some());
+    assert!(config.profile("kunde-a").unwrap().next_key.is_none());
+}
+
+#[test]
+fn a_cancelled_replacement_leaves_nothing_behind() {
+    use keybund_core::rotate;
+    if !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    let before = config.clone();
+    let files = || fs::read_dir(env.home.join(".ssh")).unwrap().count();
+    let count = files();
+    rotate::start(&env, &mut config, "kunde-a", Some("secret".into())).unwrap();
+    assert_eq!(files(), count + 2);
+    rotate::cancel(&env, &mut config, "kunde-a").unwrap();
+    assert_eq!((files(), &config), (count, &before));
+}
+
+/// The new key may have been taken over by another entry meanwhile (`keybund new --existing-key`).
+#[test]
+fn a_cancelled_replacement_keeps_a_key_another_entry_uses() {
+    use keybund_core::rotate;
+    if !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    rotate::start(&env, &mut config, "kunde-a", None).unwrap();
+    let next = config.profile("kunde-a").unwrap().next_key.clone().unwrap();
+    let path = env.expand(&next.path);
+    // Written by hand, so not with `~`: it is the same file all the same.
+    let key = KeyRef { path: path.display().to_string(), comment: None };
+    config.profiles.push(Profile { id: "other".into(), name: "Other".into(), key, ..Default::default() });
+    store::save(&env, &config).unwrap();
+    rotate::cancel(&env, &mut config, "kunde-a").unwrap();
+    assert!(config.profile("kunde-a").unwrap().next_key.is_none());
+    assert!(path.exists(), "the key of “other” was deleted");
+}
+
+/// Only what lies in the archive is deleted, however the path is written.
+#[test]
+fn deleting_an_archived_key_never_leaves_the_archive() {
+    if !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    fs::create_dir_all(env.ssh_archive_dir()).unwrap();
+    fs::write(env.ssh_dir().join("id_ed25519"), "the user's own key").unwrap();
+    config.profiles.push(Profile {
+        id: "imported".into(),
+        name: "Imported".into(),
+        key: KeyRef { path: "~/.ssh/archive/../id_ed25519".into(), comment: None },
+        archived: true,
+        ..Default::default()
+    });
+    store::save(&env, &config).unwrap();
+    archive::delete(&env, &mut config, "imported").unwrap();
+    assert!(env.ssh_dir().join("id_ed25519").exists());
+}
+
+/// Two entries with one key file: whichever move the file makes, an archived entry still finds it.
+#[test]
+fn archived_entries_follow_the_key_file_they_share() {
+    use keybund_core::rotate;
+    if !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    let mut twin = config.profile("kunde-a").unwrap().clone();
+    (twin.id, twin.folders, twin.hosts) = ("twin".into(), vec![], vec![]);
+    config.profiles.push(twin);
+    let found = |config: &Config, id: &str| env.expand(&config.profile(id).unwrap().key.path).exists();
+
+    // The file stays for kunde-a, then goes into the archive with it.
+    archive::archive(&env, &mut config, "twin").unwrap();
+    archive::archive(&env, &mut config, "kunde-a").unwrap();
+    assert!(found(&config, "twin"), "archive");
+    archive::restore(&env, &mut config, "kunde-a").unwrap();
+    assert!(found(&config, "twin"), "restore");
+    rotate::start(&env, &mut config, "kunde-a", None).unwrap();
+    rotate::finish(&env, &mut config, "kunde-a").unwrap();
+    assert!(found(&config, "twin"), "rotate");
+    assert_eq!(store::load(&env).unwrap(), config);
+    archive::restore(&env, &mut config, "twin").unwrap();
+    assert_eq!(config.profile("twin").unwrap().key.path, "~/.ssh/kunde-a_ed25519");
+}
+
+/// A `Host gitlab.acme.de` with a `ProxyJump` becomes an account without alias. git connects to the
+/// plain hostname, so ssh has to know the way there without the block the cleanup removes.
+#[test]
+fn an_imported_git_account_keeps_its_jump_host() {
+    use keybund_core::import;
+    if !has("ssh") || !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, mut config) = setup();
+    config.profiles.clear();
+    config.default_profile = None;
+    store::save(&env, &config).unwrap();
+    fs::write(
+        env.ssh_config(),
+        "Host gitlab.acme.de\n    User git\n    IdentityFile ~/.ssh/kunde-a_ed25519\n    ProxyJump me@bastion.acme.de\n",
+    )
+    .unwrap();
+    import::import(&env, &import::proposals_for(&env).unwrap()).unwrap();
+    apply::apply_config(&env, &store::load(&env).unwrap()).unwrap();
+    apply::apply(&env, &import::plan_cleanup(&env).unwrap()).unwrap();
+    let all = [env.ssh_keybund_conf(), env.ssh_config()].map(|f| fs::read_to_string(f).unwrap()).join("\n");
+    let merged = env.home.join("merged");
+    fs::write(&merged, all.lines().filter(|l| !l.starts_with("Include ")).collect::<Vec<_>>().join("\n")).unwrap();
+    let out = Command::new("ssh").arg("-F").arg(&merged).args(["-G", "gitlab.acme.de"]).output().unwrap();
+    let out = String::from_utf8(out.stdout).unwrap();
+    assert!(out.contains("\nproxyjump me@bastion.acme.de\n"), "{out}");
 }
 
 /// The archive keeps what is there: a stale `.pub` in it blocks the move

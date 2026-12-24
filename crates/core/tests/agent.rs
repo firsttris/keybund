@@ -38,6 +38,7 @@ fn setup() -> (tempfile::TempDir, Env, Config) {
             git: Some(GitIdentity { name: format!("Name {id}"), email: format!("{id}@example.org"), sign }),
             folders: vec![store::normalize_folder(&env, &format!("~/dev/{id}"))],
             archived: false,
+            next_key: None,
             hosts: vec![HostEntry { hostname: "github.com".into(), provider: Provider::Github, ..Default::default() }],
         });
     }
@@ -46,6 +47,7 @@ fn setup() -> (tempfile::TempDir, Env, Config) {
         hostname: "1.2.3.4".into(),
         user: Some("tristan".into()),
         port: Some(2222),
+        proxy_jump: None,
         provider: Provider::Generic,
     }];
     let config = Config { default_profile: Some("privat".into()), profiles, ..Default::default() };

@@ -45,6 +45,7 @@ test("creates a key and sets it up for a GitHub folder", async ({ app }) => {
 
 test("takes an existing key for a server", async ({ app }) => {
   await app.getByRole("link", { name: "Einstellungen" }).click();
+  await app.getByRole("link", { name: "Keys anzeigen" }).click();
   await app
     .getByRole("listitem")
     .filter({ hasText: /^~\/\.ssh\/id_ed25519/ })

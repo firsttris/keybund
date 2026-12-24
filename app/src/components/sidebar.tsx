@@ -6,6 +6,7 @@ import type { ProfileView } from "@/lib/bindings";
 import { activeKeys, usageParts } from "@/lib/categories";
 import { t } from "@/lib/i18n";
 import { useDoctor, useProfiles } from "@/lib/queries";
+import { SEARCH_ID, useShortcutLabel } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { ColorDot } from "./color-dot";
@@ -20,6 +21,8 @@ export function Sidebar() {
   const doctor = useDoctor();
   const [filter, setFilter] = useState("");
   const navigate = useNavigate();
+  const searchKey = useShortcutLabel("K");
+  const newKey = useShortcutLabel("N");
   const path = useRouterState({ select: (s) => s.location.pathname });
   const problems = doctor.data?.checks.filter((c) => c.status !== "ok").length ?? 0;
   const q = filter.trim().toLowerCase();
@@ -67,7 +70,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="flex flex-[1_1_248px] flex-col gap-5 border-r border-border bg-card px-3 py-4 max-[808px]:border-r-0 max-[808px]:border-b min-[809px]:sticky min-[809px]:top-0 min-[809px]:h-screen min-[809px]:self-start min-[809px]:overflow-y-auto">
+    <aside className="flex shrink-0 flex-col gap-5 border-r border-border bg-card px-3 py-4 max-[699px]:border-r-0 max-[699px]:border-b min-[700px]:sticky min-[700px]:w-[248px] min-[700px]:top-0 min-[700px]:h-screen min-[700px]:self-start min-[700px]:overflow-y-auto">
       <Link to="/" className="flex items-center gap-2.5 px-2 py-1 text-foreground no-underline">
         <span className="flex size-[30px] items-center justify-center rounded-lg bg-primary text-background">
           <KeyRound aria-hidden className="size-4" strokeWidth={2.2} />
@@ -78,13 +81,18 @@ export function Sidebar() {
         </span>
       </Link>
 
-      <Link to="/new" className={cn(buttonVariants(), "no-underline")}>
+      <Link
+        to="/new"
+        className={cn(buttonVariants(), "no-underline")}
+        title={newKey}
+        aria-keyshortcuts="Control+N Meta+N"
+      >
         <Plus aria-hidden />
         {m.sidebar_newKey()}
       </Link>
 
       <div className="relative">
-        <label htmlFor="profile-search" className="sr-only">
+        <label htmlFor={SEARCH_ID} className="sr-only">
           {m.sidebar_search()}
         </label>
         <Search
@@ -92,9 +100,10 @@ export function Sidebar() {
           className="pointer-events-none absolute top-[11px] left-[11px] size-[15px] text-muted-foreground"
         />
         <Input
-          id="profile-search"
+          id={SEARCH_ID}
+          aria-keyshortcuts="Control+K Meta+K"
           placeholder={m.sidebar_searchPlaceholder()}
-          className="pl-[34px]"
+          className="peer px-[34px]"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           onKeyDown={(e) => {
@@ -102,6 +111,14 @@ export function Sidebar() {
             if (e.key === "Escape") setFilter("");
           }}
         />
+        {!filter && (
+          <kbd
+            aria-hidden
+            className="pointer-events-none absolute top-[11px] right-[11px] font-sans text-[11px] text-muted-foreground peer-focus:hidden"
+          >
+            {searchKey}
+          </kbd>
+        )}
       </div>
 
       <nav aria-label={m.sidebar_keys()} className="flex flex-col gap-0.5">
@@ -143,6 +160,10 @@ export function Sidebar() {
       )}
 
       <nav aria-label={m.sidebar_tools()} className="mt-auto flex flex-col gap-0.5 border-t border-border pt-3.5">
+        <Link to="/which" className={navItem} title={m.sidebar_whichHint()}>
+          <Crosshair aria-hidden />
+          {m.which_title()}
+        </Link>
         <Link to="/clone" className={navItem} title={m.sidebar_cloneHint()}>
           <Download aria-hidden />
           {m.sidebar_clone()}

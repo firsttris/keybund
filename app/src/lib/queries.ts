@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { m } from "@/paraglide/messages";
 import { ApiError, api, errorMessage } from "./api";
-import type { Fix, ImportProposal, NewProject, OpenServer, Profile, Settings } from "./bindings";
+import type { Fix, ImportProposal, NewProject, OpenServer, Profile, RepoRemote, Settings } from "./bindings";
 import { ensureHostKey } from "./host-keys";
 import { t } from "./i18n";
 
@@ -11,12 +11,15 @@ export const keys = {
   plan: ["plan"] as const,
   doctor: ["doctor"] as const,
   generated: (id: string) => ["generated", id] as const,
+  httpsRepos: (id: string) => ["https-repos", id] as const,
   which: (q: string) => ["which", q] as const,
   keys: ["keys"] as const,
   paths: ["paths"] as const,
   importProposals: ["import-proposals"] as const,
+  importSkipped: ["import-skipped"] as const,
   cleanup: ["cleanup"] as const,
   settings: ["settings"] as const,
+  update: ["update"] as const,
   transfer: (file: string) => ["transfer", file] as const,
 };
 
@@ -27,6 +30,14 @@ export function useProfiles() {
 export function useProfile(id: string) {
   const query = useProfiles();
   return { ...query, data: query.data?.profiles.find((p) => p.profile.id === id) };
+}
+
+/** The names ssh knows servers by (alias or address), of all active keys. */
+export function useServerNames(): string[] {
+  const active = useProfiles().data?.profiles.filter((v) => !v.profile.archived) ?? [];
+  return active.flatMap((v) =>
+    v.profile.hosts.filter((h) => h.provider === "generic").map((h) => h.alias ?? h.hostname),
+  );
 }
 
 export function usePlan() {
@@ -63,6 +74,8 @@ export function toastSaved() {
 /** Writes run one after another, so a quick second click never works on outdated data. */
 const writes = { id: "keybund-writes" };
 
+type Change = (current: Profile) => Profile;
+
 /**
  * Changes a key: `change` gets the current state from the backend, not the
  * one shown when the button was rendered, so two quick edits (e.g. removing
@@ -72,7 +85,7 @@ export function useUpdateProfile(id: string) {
   const invalidate = useInvalidateAll();
   return useMutation({
     scope: writes,
-    mutationFn: async (change: (current: Profile) => Profile) => {
+    mutationFn: async (change: Change) => {
       const current = (await api.loadProfiles()).profiles.find((v) => v.profile.id === id)?.profile;
       if (!current) throw new Error(t({ key: "error_profileNotFound", args: { id } }));
       return api.updateProfile(change(current));
@@ -82,6 +95,27 @@ export function useUpdateProfile(id: string) {
     // Also after an error: the backend may have saved part of it.
     onSettled: invalidate,
   });
+}
+
+/**
+ * Takes a use (folder, account, server) off a key. It happens at once, as a click on the bin says it
+ * should – and the toast takes it back, so a slip of the mouse costs nothing.
+ */
+export function useRemoveUse(id: string) {
+  const update = useUpdateProfile(id);
+  return (name: string, remove: Change, restore: Change) =>
+    update
+      .mutateAsync(remove)
+      .then(() =>
+        toast.success(m.toast_removed({ name }), {
+          id: "saved",
+          description: m.toast_removedDetail(),
+          action: { label: m.toast_undo(), onClick: () => update.mutate(restore) },
+          duration: 10_000,
+        }),
+      )
+      // The hook has shown the error.
+      .catch(() => undefined);
 }
 
 export function useSetDefault() {
@@ -97,7 +131,7 @@ export function useSetDefault() {
 
 export function useCopyPublicKey() {
   return useMutation({
-    mutationFn: (id: string) => api.copyPublicKey(id),
+    mutationFn: ({ id, next = false }: { id: string; next?: boolean }) => api.copyPublicKey(id, next),
     onSuccess: () => toast.success(m.toast_pubkeyCopied()),
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -106,9 +140,9 @@ export function useCopyPublicKey() {
 export function useTestConnection() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, host }: { id: string; host?: string | null }) => {
+    mutationFn: async ({ id, host, next = false }: { id: string; host?: string | null; next?: boolean }) => {
       await ensureHostKey(id, host ?? null);
-      return api.testConnection(id, host ?? null);
+      return api.testConnection(id, host ?? null, next);
     },
     onSettled: () => client.invalidateQueries({ queryKey: keys.profiles }),
   });
@@ -176,8 +210,84 @@ export function useArchiveProfile() {
   });
 }
 
+export function useChangePassphrase() {
+  return useMutation({
+    mutationFn: (p: { id: string; old: string; new: string }) => api.changePassphrase(p.id, p.old, p.new),
+    scope: writes,
+  });
+}
+
+export function useRotateStart() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: ({ id, passphrase }: { id: string; passphrase: string | null }) => api.rotateStart(id, passphrase),
+    scope: writes,
+    onSettled: invalidate,
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useRotateCancel() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (id: string) => api.rotateCancel(id),
+    scope: writes,
+    onSettled: invalidate,
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useRotateFinish() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (id: string) => api.rotateFinish(id),
+    scope: writes,
+    onSettled: invalidate,
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useRestoreProfile() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (id: string) => api.restoreProfile(id),
+    scope: writes,
+    onSettled: invalidate,
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useDeleteProfile() {
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (id: string) => api.deleteProfile(id),
+    scope: writes,
+    onSettled: invalidate,
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+export function useHttpsRepos(id: string, enabled: boolean) {
+  return useQuery({ queryKey: keys.httpsRepos(id), queryFn: () => api.httpsRepos(id), enabled });
+}
+
+/** Points remotes at ssh, so git uses the key there. */
+export function useSwitchToSsh(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (repos: RepoRemote[]) => api.switchToSsh(id, repos),
+    onSuccess: (done) => toast.success(m.https_switched({ n: done.length }), { description: m.https_switchedDetail() }),
+    onError: (e) => toast.error(errorMessage(e)),
+    onSettled: () => client.invalidateQueries({ queryKey: keys.httpsRepos(id) }),
+  });
+}
+
 export function useImportProposals() {
   return useQuery({ queryKey: keys.importProposals, queryFn: () => api.importProposals() });
+}
+
+export function useImportSkipped() {
+  return useQuery({ queryKey: keys.importSkipped, queryFn: () => api.importSkipped() });
 }
 
 export function useCleanupPreview() {
@@ -226,15 +336,37 @@ export function useCleanupApply() {
 
 export function useInstallKey() {
   return useMutation({
-    mutationFn: async ({ id, host }: { id: string; host: string }) => {
+    mutationFn: async ({ id, host, next = false }: { id: string; host: string; next?: boolean }) => {
       await ensureHostKey(id, host);
-      return api.installKey(id, host);
+      return api.installKey(id, host, next);
     },
   });
 }
 
 export function useSettings() {
   return useQuery({ queryKey: keys.settings, queryFn: () => api.settings() });
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** The newer version, asked once a day – only if the user switched it on. */
+export function useNewVersion(): string | null {
+  const client = useQueryClient();
+  const enabled = useSettings().data?.check_updates ?? false;
+  const query = useQuery({
+    queryKey: keys.update,
+    queryFn: async () => {
+      // Every saved change invalidates all queries; that must not ask GitHub each time.
+      const last = client.getQueryData<{ version: string | null; at: number }>(keys.update);
+      if (last && Date.now() - last.at < DAY) return last;
+      return { version: await api.checkUpdate(), at: Date.now() };
+    },
+    enabled,
+    refetchInterval: DAY,
+    // Offline is no problem worth a message.
+    retry: false,
+  });
+  return enabled ? (query.data?.version ?? null) : null;
 }
 
 /** Changes some settings on top of the current ones (a stale form never undoes another change). */

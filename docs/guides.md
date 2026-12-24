@@ -95,6 +95,14 @@ into its own file `~/.ssh/known_hosts.d/nas` and leaves with the key when you ar
     do not understand `~` in `Include`. The doctor detects this and offers **Include with the full
     path**.
 
+### Behind a jump host
+
+If a server can only be reached through another one, enter that one under **Through another server** (or
+`--proxy-jump bastion`): the alias of a server in Keybund, or `user@host:port`. Keybund writes `ProxyJump`
+into the `Host` block, so `ssh`, `scp`, `git` and the connection test all take that way, and each of the two
+servers gets its own key. Test the jump host first: its host key has to be confirmed before anything goes
+through it.
+
 ## A self-hosted GitLab (or Gitea, Forgejo)
 
 **Git account** → provider GitLab, hostname `gitlab.company.com` (port if it is not 22). Combined with a
@@ -144,12 +152,24 @@ are not sure which folder a repository belongs to.
 
 ![Clone helper: the repository URL, the keys that fit and the target folder](screenshot-clone.png)
 
+## Replacing an old or leaked key
+
+On the key's page choose **Replace key …** (or run `keybund rotate client-a`). Keybund creates a new key
+and shows where it has to go: it adds it to your servers with one click, and copies it and opens the page
+for GitHub, GitLab and Bitbucket. Everything keeps using the old key meanwhile. Once the tests are green,
+**Switch over** rewrites the configuration and archives the old key. Then remove the old key at the
+provider and its line in `~/.ssh/authorized_keys` on your servers – if it leaked, do that first.
+
+If you sign commits, add the new key as a signing key too. `git log --show-signature` on this computer
+checks against the current key, so commits signed with the old one show as signed by an unknown key.
+
 ## When a client project ends
 
 On the key's page, **Archive** moves the key pair to `~/.ssh/archive/`, removes its Git
 folders and `Host` blocks from the generated files and moves its known_hosts file along. The app (or
 `keybund archive client-c`) then lists the pages where you should delete the key at GitHub, GitLab
-or Bitbucket. Archived keys stay visible under **Archive** in the sidebar.
+or Bitbucket. Archived keys stay visible under **Archive** in the sidebar: if the client comes back,
+**Reactivate** on the key's page restores everything; when you are sure, **Delete for good** removes the key.
 
 ## Moving to another computer
 

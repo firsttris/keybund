@@ -23,7 +23,7 @@ something.
 ## Does Keybund replace ssh-agent, or upload my keys anywhere?
 
 No and no. Keybund has no agent, daemon or protocol of its own and makes no network connections
-apart from those you trigger with OpenSSH and Git. It never reads private keys. The public key is
+apart from those you trigger with OpenSSH and Git (looking for new versions is optional and off). It never reads private keys. The public key is
 added at GitHub, GitLab or Bitbucket by you, in your browser – Keybund copies it and opens the page.
 
 ## Which key type does Keybund create? Do I need RSA?
@@ -82,7 +82,7 @@ are planned.
 
 English and German. It follows the system language (German for `de_*`, English for everything else)
 and can be switched under **Settings → Language**; error messages, doctor checks and connection tests
-follow too. The command line is in German for now. A new language is one more
+follow too. The command line is in English. A new language is one more
 `app/messages/<lang>.json` – see [Development](development.md#translations).
 
 ## How is Keybund licensed?

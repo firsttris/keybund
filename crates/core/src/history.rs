@@ -117,6 +117,17 @@ pub fn forget(env: &Env, id: &str) -> Result<()> {
     Ok(())
 }
 
+/// Hands the results of `from` to `to`, replacing what `to` had.
+pub fn rename(env: &Env, from: &str, to: &str) -> Result<()> {
+    let (from, to) = (format!("{from}/"), format!("{to}/"));
+    let mut all = load(env);
+    let moved: Vec<(String, LastTest)> =
+        all.iter().filter_map(|(k, t)| Some((format!("{to}{}", k.strip_prefix(&from)?), t.clone()))).collect();
+    all.retain(|k, _| !k.starts_with(&from) && !k.starts_with(&to));
+    all.extend(moved);
+    save(env, &all)
+}
+
 /// Drops the results of hosts that `after` no longer has in the same form:
 /// a test of the old address says nothing about the new one, even if the
 /// alias – the name the result is stored under – stayed the same.
@@ -125,6 +136,7 @@ pub fn forget_changed_hosts(env: &Env, before: &Profile, after: &Profile) -> Res
     let count = all.len();
     for host in before.hosts.iter().filter(|h| !after.hosts.contains(h)) {
         all.remove(&host_key(&before.id, host.target_name()));
+        all.remove(&host_key(&crate::rotate::next_id(&before.id), host.target_name()));
     }
     if all.len() != count {
         save(env, &all)?;

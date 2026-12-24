@@ -72,7 +72,7 @@ describe("sidebar and home", () => {
     expect(rest.map((l) => l.textContent)).toEqual(["Acme~/dev/acme/ · GitLab", "Kunde B~/dev/kunde-b/ · GitHub"]);
     expect(within(screen.getByRole("navigation", { name: "Archiv" })).getByText("Altprojekt")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: /Doctor.*1 Hinweis/ })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Welcher Key?" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Welcher Key?" })).toBeInTheDocument();
   });
 
   it("shows what needs attention on the home page", async () => {
@@ -127,7 +127,10 @@ describe("sidebar and home", () => {
         git: null,
         folders: [],
         archived: false,
-        hosts: [{ provider: "generic", hostname: "5.6.7.8", alias: "hetzner", user: "root", port: 2222 }],
+        next_key: null,
+        hosts: [
+          { provider: "generic", hostname: "5.6.7.8", alias: "hetzner", user: "root", port: 2222, proxy_jump: null },
+        ],
       });
       b.state.profiles.push({
         id: "leer",
@@ -137,6 +140,7 @@ describe("sidebar and home", () => {
         git: null,
         folders: [],
         archived: false,
+        next_key: null,
         hosts: [],
       });
     });
@@ -245,4 +249,38 @@ describe("doctor", () => {
     expect(await screen.findByText("Dolphin (libssh 0.9.6) liest die Keybund-Config")).toBeInTheDocument();
     expect(backend.state.settings.absolute_ssh_include).toBe(true);
   });
+});
+
+it("tests all connections one after the other", async () => {
+  const { user, backend } = await renderApp("/");
+  await user.click(await screen.findByRole("button", { name: "Alle testen" }));
+  expect(await screen.findByText("1 von 4 Verbindungen hat nicht geklappt", {}, { timeout: 5000 })).toBeInTheDocument();
+  expect([...backend.state.lastTests.keys()].sort()).toEqual([
+    "acme/gitlab.kunde.de",
+    "kunde-b/github.com",
+    "privat/github.com",
+    "privat/meinserver",
+  ]);
+  expect(await screen.findByRole("button", { name: "Alle testen" })).toBeEnabled();
+});
+
+it("searches and creates keys from the keyboard", async () => {
+  const { user, router } = await renderApp("/");
+  await screen.findByRole("button", { name: "Alle testen" });
+  await user.keyboard("{Control>}k{/Control}");
+  expect(screen.getByLabelText("Keys durchsuchen")).toHaveFocus();
+  await user.keyboard("{Control>}n{/Control}");
+  expect(await screen.findByRole("heading", { level: 1, name: "Neuer SSH-Key" })).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/new");
+});
+
+it("uses the command key on macOS, where Ctrl+K edits text", async () => {
+  const { user } = await renderApp("/", (b) => {
+    b.state.platform = "macos";
+  });
+  expect(await screen.findByText("⌘K")).toBeInTheDocument();
+  await user.keyboard("{Control>}k{/Control}");
+  expect(screen.getByLabelText("Keys durchsuchen")).not.toHaveFocus();
+  await user.keyboard("{Meta>}k{/Meta}");
+  expect(screen.getByLabelText("Keys durchsuchen")).toHaveFocus();
 });

@@ -64,7 +64,7 @@ HOME=$(mktemp -d) cargo run -p keybund-cli -- doctor
 1. Change the module in `crates/core/src/`, with unit tests in the same file.
 2. If the generated files change, run `cargo test -p keybund-core render`; review the new snapshots
    in `crates/core/src/snapshots/` and accept them with `just snapshots`.
-3. If behaviour that the app relies on changes, mirror it in `app/src/lib/mock/backend.ts` – the
+3. If behaviour that the app relies on changes, mirror it in `app/src/lib/mock/` – the
    mock's contract tests (`backend.test.ts`) and the end-to-end tests must describe the real backend,
    not a fantasy.
 
@@ -88,7 +88,7 @@ documentation pictures (they show the dark theme).
 
 ### The mock backend
 
-`app/src/lib/mock/backend.ts` implements every Tauri command in memory: profiles, rendering, the
+`app/src/lib/mock/` implements every Tauri command in memory: profiles, rendering, the
 doctor, host key prompts, connection tests with success and failure, imports, uninstall. It is used
 whenever the frontend does not run inside Tauri – `just dev-mock`, Vitest, Playwright and the
 screenshots. Its seed data (`seedState()`) is the demo you see in the pictures. In the browser
@@ -115,7 +115,8 @@ written) and `hostKeyError` (`host_key_check` fails with that error kind).
   unchanged page gives an identical picture. Every page is taken dark (`screenshot-*.png`) and light
   (`screenshot-*-light.png`), for the README's `<picture>` and the home page's two color schemes. The workflow **Update screenshots** (Actions → Run
   workflow) runs it in the official Playwright image and commits the pictures that changed.
-- The README, the documentation and the screenshots are in English; the app is English and German.
+- The README, the documentation and the screenshots are in English; the app is English and German, the
+  CLI English only.
 
 ## Translations
 
@@ -166,13 +167,45 @@ Tauri app takes it from Cargo. A release starts only from a tag `vX.Y.Z`:
    raises the version, commits `Release vX.Y.Z` to `main`, tags it and starts `release.yml`.
 2. `release.yml` runs the complete CI (`ci.yml` via `workflow_call`) unless `main`'s CI already
    passed for the code (the release commit only changes versions), builds the CLI binary, the
-   AppImage and the `.deb` on Ubuntu 22.04 (for an old enough glibc), and on macOS a universal
+   AppImage and the `.deb` for x86_64 and ARM64 on Ubuntu 22.04 (for an old enough glibc), and on macOS a universal
    `.dmg` and CLI (Apple Silicon + Intel). Before they are kept, a smoke test checks both
    architectures, runs the CLI and starts the app with a throw-away home – it has to keep running.
    The GitHub release, with generated notes and `SHA256SUMS`, appears once the Linux files are
    built; the macOS files follow, and `SHA256SUMS` then names them too. If GitHub had no macOS
    runner (the job is cancelled after 15 minutes without a step), `retry-macos.yml` starts that job
    again, up to three times; after that **Re-run failed jobs** does. A version with `-` (`0.2.0-rc.1`) becomes a pre-release.
+
+### Homebrew and AUR
+
+`packaging/packages.sh` fills the templates in `packaging/homebrew/` and `packaging/aur/` with the version and
+the checksums of a release; `release.yml` keeps the result as the artifact **packages**. Nothing is published
+automatically, that needs accounts of their own:
+
+- **Homebrew**: a repository `homebrew-keybund`, with the contents of `homebrew/` copied into it. Then
+  `brew install firsttris/keybund/keybund` installs the CLI and `brew install --cask
+  firsttris/keybund/keybund-app` the Mac app.
+- **AUR**: `git clone ssh://aur@aur.archlinux.org/keybund-bin.git`, copy `PKGBUILD` and `.SRCINFO`, commit, push.
+
+There is no **Flatpak**, on purpose. Keybund asks the `ssh` and `git` of the system which key applies and
+writes `~/.ssh/config` and `~/.gitconfig`. In the sandbox it would see its own ssh and Git without the
+system's configuration and agent helpers; running the real ones needs `flatpak-spawn --host`
+(`--talk-name=org.freedesktop.Flatpak`), which amounts to no sandbox at all.
+
+### Notarizing the Mac app
+
+Needs a paid Apple Developer account. With these repository secrets `release.yml` signs the app with the
+Developer ID and has Apple notarize it; without them it is ad-hoc signed as before:
+
+| Secret | |
+|---|---|
+| `APPLE_CERTIFICATE` | the “Developer ID Application” certificate with its key as `.p12`, base64 (`base64 -i cert.p12`) |
+| `APPLE_CERTIFICATE_PASSWORD` | the password of the `.p12` |
+| `APPLE_SIGNING_IDENTITY` | e.g. `Developer ID Application: Name (TEAMID)` |
+| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | the Apple account, an app-specific password for it, the team |
+
+Afterwards the Gatekeeper steps in [Installation](installation.md) can go.
+
+### By hand
 
 From a checkout instead: set the version in `Cargo.toml` and `app/package.json`, run `cargo check`
 (updates `Cargo.lock`), commit, then `git tag v0.2.0 && git push --follow-tags`. If tag and

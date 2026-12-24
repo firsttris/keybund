@@ -111,6 +111,8 @@ test("adds and removes a folder, rejects nested folders", async ({ app }) => {
   await expect(app.getByText("~/work/kunde-b/", { exact: true })).toBeVisible();
   await app.getByRole("button", { name: "Ordner ~/work/kunde-b/ entfernen" }).click();
   await expect(app.getByText("~/work/kunde-b/", { exact: true })).toHaveCount(0);
+  await app.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(app.getByText("~/work/kunde-b/", { exact: true })).toBeVisible();
 });
 
 test("changes a server in its row and opens it", async ({ app }) => {
@@ -185,6 +187,20 @@ test("adds a git account", async ({ app }) => {
   await expect(
     app.getByRole("navigation", { name: "Keys" }).getByRole("link", { name: /Kunde B.*GitHub · GitLab/ }),
   ).toBeVisible();
+});
+
+test("replaces a key: new one everywhere, then the switch", async ({ app }) => {
+  await app.goto("/#/profile/privat");
+  await app.getByRole("button", { name: "Key austauschen …" }).click();
+  await app.getByRole("button", { name: "Neuen Key erstellen" }).click();
+  const card = app.getByRole("region", { name: "Der Key wird ausgetauscht" });
+  await card.getByRole("button", { name: "Auf Server eintragen" }).click();
+  await expect(card.getByText("Anmeldung erfolgreich")).toBeVisible();
+  await card.getByRole("button", { name: "Umstellen" }).click();
+  await expect(app.getByRole("alertdialog")).toContainText("github.com");
+  await app.getByRole("button", { name: "Trotzdem umstellen" }).click();
+  await expect(card).toHaveCount(0);
+  await expect(app.getByText(/privat-20\d\d-\d\d_ed25519/).first()).toBeVisible();
 });
 
 test("archives a profile and removes its configs", async ({ app }) => {

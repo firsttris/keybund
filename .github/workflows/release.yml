@@ -1,7 +1,7 @@
 name: Release
 
 # A tag vX.Y.Z (from the "Bump version" button or pushed from a checkout) runs the checks, builds the
-# CLI binaries, the AppImage, the .deb and the macOS .dmg, and creates the GitHub release with these files.
+# CLI binaries, the AppImage and the .deb (x86_64 and ARM64) and the macOS .dmg, and creates the GitHub release with these files.
 # The checks are skipped when main's CI already passed for the code (a release commit from "Bump
 # version" changes only versions), so the builds start right away.
 # The release appears once the Linux files are built; the macOS files are added when they are ready.
@@ -33,22 +33,37 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   build:
-    name: Build · CLI, AppImage, .deb
+    name: Build · CLI, AppImage, .deb (${{ matrix.arch }})
     needs: [tested, checks]
     # The checks either passed or were not needed
     if: ${{ !cancelled() && needs.tested.result == 'success' && needs.checks.result != 'failure' }}
     # The oldest Ubuntu LTS still in standard support (glibc 2.35), so the AppImage and the
     # binaries run on older distributions too; Renovate leaves this runner alone (.github/renovate.json5).
-    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04 }
+          - { arch: aarch64, runner: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - name: System packages (Tauri bundler)
+        if: matrix.arch == 'x86_64'
         uses: firsttris/workflows/actions/apt-install@v1
         with:
           packages: >-
             libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev patchelf file
           recommends: "false"
+      # Without the shared cache of packages, which is filled on x86_64. The bundler puts xdg-open
+      # into the AppImage, and the ARM image does not have it.
+      - name: System packages (Tauri bundler, ARM)
+        if: matrix.arch == 'aarch64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev \
+            libayatana-appindicator3-dev patchelf file xdg-utils
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - uses: oven-sh/setup-bun@v2
@@ -64,12 +79,12 @@ jobs:
           set -euo pipefail
           version=$(grep -m1 -E '^version *= *"' Cargo.toml | cut -d'"' -f2)
           mkdir -p dist
-          tar -czf "dist/keybund-cli-${version}-x86_64-linux.tar.gz" -C target/release keybund
+          tar -czf "dist/keybund-cli-${version}-${{ matrix.arch }}-linux.tar.gz" -C target/release keybund
           cp target/release/bundle/appimage/*.AppImage target/release/bundle/deb/*.deb dist/
           ls -l dist
       - uses: actions/upload-artifact@v7
         with:
-          name: dist-linux
+          name: dist-linux-${{ matrix.arch }}
           path: dist/
           if-no-files-found: error
 
@@ -98,11 +113,31 @@ jobs:
           mkdir -p target/universal
           lipo -create -output target/universal/keybund \
             target/aarch64-apple-darwin/release/keybund target/x86_64-apple-darwin/release/keybund
-      # Ad-hoc signed ("signingIdentity": "-" in tauri.conf.json), not notarized: Gatekeeper asks
-      # once, see docs/installation.md.
+      # With the APPLE_* secrets (docs/development.md) Tauri signs with the Developer ID and has Apple
+      # notarize the app. Without them it is ad-hoc signed ("signingIdentity": "-" in tauri.conf.json)
+      # and Gatekeeper asks once, see docs/installation.md.
       # app too: the dmg alone keeps no .app around for the smoke test below.
-      - run: bun run tauri build --target universal-apple-darwin --bundles app,dmg
+      - name: App and .dmg
         working-directory: app
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          NOTARY_ID: ${{ secrets.APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          # Tauri takes an empty variable for a real one, so they are only set when there is a value.
+          if [[ -n "$CERTIFICATE" ]]; then
+            export APPLE_CERTIFICATE="$CERTIFICATE" APPLE_CERTIFICATE_PASSWORD="$CERTIFICATE_PASSWORD"
+            export APPLE_SIGNING_IDENTITY="$IDENTITY"
+            export APPLE_ID="$NOTARY_ID" APPLE_PASSWORD="$NOTARY_PASSWORD" APPLE_TEAM_ID="$TEAM_ID"
+          fi
+          bun run tauri build --target universal-apple-darwin --bundles app,dmg
+          if [[ -n "$CERTIFICATE" ]]; then
+            xcrun stapler validate ../target/universal-apple-darwin/release/bundle/macos/Keybund.app
+          fi
       # Nobody has to find out on their Mac that the app does not start: both architectures are in
       # it, the CLI answers, and the app opens its window and keeps running (a throw-away HOME,
       # so the runner's own files stay untouched).
@@ -151,7 +186,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: dist-linux
+          pattern: dist-linux-*
+          merge-multiple: true
           path: dist
       - run: (cd dist && sha256sum -- * > SHA256SUMS && ls -l)
       - uses: actions/upload-artifact@v7
@@ -204,3 +240,26 @@ jobs:
       release-artifact: release-macos
     permissions:
       contents: write
+
+  packages:
+    name: Packages · Homebrew and AUR files
+    # Only the filled-in templates as an artifact; publishing them is a manual step
+    needs: collect-macos
+    if: ${{ !cancelled() && needs.collect-macos.result == 'success' }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-macos
+          path: dist
+      - run: |
+          set -euo pipefail
+          version=$(grep -m1 -E '^version *= *"' Cargo.toml | cut -d'"' -f2)
+          packaging/packages.sh "$version" dist/SHA256SUMS packages
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: packages/
+          include-hidden-files: true
+          if-no-files-found: error

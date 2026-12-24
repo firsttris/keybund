@@ -24,16 +24,16 @@ pub fn install(env: &Env, dir: Option<&Path>) -> Result<ExitCode> {
     let shown = env.contract(&file);
     let before = fsutil::read_optional(&file)?;
     if before.as_deref() == Some(SKILL) {
-        ui::success(&format!("Skill ist aktuell: {shown}"));
+        ui::success(&format!("The skill is up to date: {shown}"));
         return Ok(ExitCode::SUCCESS);
     }
     if before.is_some() {
         let backup = fsutil::backup(&file)?;
-        ui::hint(&format!("Bisherige Fassung gesichert: {}", env.contract(&backup)));
+        ui::hint(&format!("Previous version backed up: {}", env.contract(&backup)));
     }
     fsutil::atomic_write(&file, SKILL, None)?;
-    ui::success(&format!("Skill installiert: {shown}"));
-    ui::hint("Neue Sitzungen des Agenten benutzen ihn von selbst. Nach einem Update von Keybund erneut ausführen.");
+    ui::success(&format!("Skill installed: {shown}"));
+    ui::hint("New sessions of the agent use it on their own. Run this again after updating Keybund.");
     Ok(ExitCode::SUCCESS)
 }
 

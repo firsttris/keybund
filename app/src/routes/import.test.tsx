@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { msg } from "@/lib/mock/backend";
 import { renderApp } from "@/test/render";
 
 describe("import from ~/.ssh/config", () => {
@@ -35,6 +36,21 @@ describe("import from ~/.ssh/config", () => {
     expect(backend.state.profiles.find((p) => p.id === "nordlicht-media")!.folders).toEqual(["~/dev/acme-neu/"]);
     expect(backend.state.sshBlocks).toEqual([]);
     expect(screen.queryByText(/nicht zu deinen Keys/)).not.toBeInTheDocument();
+  });
+
+  it("says which options and blocks stay in ~/.ssh/config", async () => {
+    const { user, backend } = await renderApp("/import", (b) => {
+      b.state.sshBlocks[0].other = ["LocalForward"];
+      b.state.skippedBlocks = [{ title: "Host web1 web2", line: 12, reason: msg("import_skippedSeveral") }];
+    });
+    const card = await screen.findByRole("region", { name: "Nebenjob Account" });
+    expect(card).toHaveTextContent("Optionen, die Keybund nicht übernimmt: LocalForward");
+    const left = await screen.findByRole("region", { name: "Bleibt, wie es ist" });
+    expect(left).toHaveTextContent("Host web1 web2 Zeile 12");
+    expect(left).toHaveTextContent("Teile den Eintrag auf");
+    await user.click(screen.getByRole("button", { name: "2 Keys übernehmen" }));
+    await screen.findByText(/Alles übernommen/);
+    expect(backend.state.sshBlocks.map((b) => b.pattern)).toEqual(["nebenjob"]);
   });
 
   it("can skip a proposal and keep the old entries", async () => {

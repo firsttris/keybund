@@ -10,7 +10,7 @@ what OpenSSH already does well. This page lists what it does, what it never does
   itself.
 - **Created by `ssh-keygen`.** New keys are Ed25519 (`ssh-keygen -t ed25519`), stored with mode
   `600`.
-- **Passphrases stay off the command line.** A passphrase for a new key is handed to `ssh-keygen`
+- **Passphrases stay off the command line.** A passphrase for a key is handed to `ssh-keygen`
   through a tiny askpass helper in a private folder (mode `700`) that reads it from an environment
   variable of that one process – it never appears in the process list (`ps`) where other users could
   see it. The folder is removed right after.
@@ -18,7 +18,8 @@ what OpenSSH already does well. This page lists what it does, what it never does
   `AddKeysToAgent yes` you type it once per session and `ssh-agent` keeps the unlocked key in memory;
   the doctor checks that an agent is reachable.
 - **Archiving moves, never deletes.** Archived keys go to `~/.ssh/archive/` (mode `700`) with their
-  public key and known_hosts file; uninstalling never touches keys.
+  public key and known_hosts file; uninstalling never touches keys. The only way to delete a key is
+  **Delete for good** on an archived one, after a confirmation.
 
 ## Only the right key is offered
 
@@ -93,13 +94,20 @@ quoted where needed. Hostnames and URLs are passed to `ssh`, `ssh-keyscan` and `
 - The doctor reports a group- or world-writable `~/.ssh` and private keys readable by others, and
   `keybund doctor --fix` corrects them (`700` for `~/.ssh`, `600` for keys).
 - Your `~/.ssh/config` and `~/.gitconfig` get a backup before the first change.
+- A repository's own `.git/config` is changed only when you press **Switch to SSH** on a key's page or
+  confirm `keybund remotes`: Git itself (`git remote set-url`) then replaces the address of the remotes
+  listed there.
 
 ## Network
 
 Keybund itself makes no network connections and has no telemetry. The only connections are the
 ones you trigger, made by OpenSSH and Git: a connection test, adding a key to a server
-(`ssh`), fetching host keys (`ssh-keyscan`) and cloning (`git`). “Key eintragen” for GitHub, GitLab
+(`ssh`), fetching host keys (`ssh-keyscan`) and cloning (`git`). “Add key” for GitHub, GitLab
 and Bitbucket opens a page in your browser – Keybund needs no token and no login there.
+
+One exception, **off by default**: with **Settings → About Keybund → Tell me about new versions** the app
+asks GitHub once a day for the public list of releases (`git ls-remote`, without a login and without your
+keys). It downloads and installs nothing.
 
 ## Environment variables that switch Keybund off
 

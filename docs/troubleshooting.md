@@ -27,7 +27,7 @@ search field in the sidebar, or run `keybund which <folder|host>`.
 | **Global / Duplicate entry for … in ~/.ssh/config** | A `Host` block in your own config mixes another key into the connection, or duplicates one Keybund writes. | Take it over in Keybund (**Take over existing SSH config**), then remove it. |
 | **IdentityFile for all hosts in ~/.ssh/config** | An `IdentityFile` under `Host *`, a `Match` or outside any block is offered to *every* host, in addition to Keybund's key. | Move it into a `Host` block, or take it over as a key. |
 | **The default key replaces your core.sshCommand** | You set `core.sshCommand` in `~/.gitconfig` yourself, and the default key overrides it. | Decide which one you want: remove yours, or remove the default key (`keybund default --unset`). |
-| **The key of “…” is N years old** | The key is older than two years. | Create a new key, add it at the provider/server, archive the old one. |
+| **The key of “…” is N years old** | The key is older than two years. | **Replace key …** on the key's page, or `keybund rotate <KEY>`. |
 | **Git folders do not exist** | A Git folder does not exist (yet). | Create it, or remove it from the key. |
 | **Dolphin does not see Keybund's config** | Dolphin/KIO uses libssh, which before 0.10.2 ignores `~` in `Include`. | `--fix` switches to the include with the full path (**Include mit vollem Pfad**). |
 
@@ -131,6 +131,13 @@ empty after a restart. Use Apple's ssh, or load the key once per session with `s
 That is Keybund's own password dialog (macOS brings none): ssh needs the passphrase of a key or the
 password of a server, and the app has no terminal to ask in. With `UseKeychain` the passphrase is
 stored in the Keychain afterwards; you are not asked again.
+
+### Git asks for a user name and password
+
+The repository's remote is `https://…`: no SSH key takes part there. **Which key?** says so for the
+repository's folder. The key's page lists such repositories in its Git folders and switches them with
+one click; by hand it is `git remote set-url origin git@github.com:org/repo.git`, on the command line
+`keybund remotes <KEY>`.
 
 ### Dolphin: `sftp://nas` asks for a password or does not find the host
 

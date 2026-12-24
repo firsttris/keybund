@@ -55,10 +55,14 @@ temporary home directory in tests.
 |---|---|
 | `which` | “Which key is used here?”: folders through `git config --show-origin` (including worktrees via `git rev-parse --absolute-git-dir`), hosts through `ssh -G`, plus agent status and notes. |
 | `doctor` | All [health checks](troubleshooting.md#doctor-checks) and their fixes (`Fix::Permissions`, `MoveSshInclude`, `Apply`, `CleanupSshConfig`, `AbsoluteSshInclude`), including the libssh version check for Dolphin. |
-| `gitenv` | Finds `GIT_SSH_COMMAND` and `GIT_CONFIG_GLOBAL` in the process, the login shell and shell config files; reads the global Git identity. |
+| `remotes` | Remotes over HTTPS, where no SSH key takes part: finds them in a repository or in all of a key's Git folders, and switches them to ssh. |
+| `gitenv` | Finds `GIT_SSH_COMMAND` and `GIT_CONFIG_GLOBAL` in the process, the login shell (asked once, the answer is kept until a shell config file changes or a minute has passed) and shell config files; reads the global Git identity. |
 | `import` | Parsing an existing `~/.ssh/config` into `Host` blocks, proposals for keys, importing them, and the cleanup that removes migrated blocks (keeping blocks with extra directives). |
 | `clone` | Parsing and checking repository URLs, finding the keys for a host, the target folder, `git -c core.sshCommand=… clone --`. |
-| `archive` | Moving a key pair and its known_hosts file to `~/.ssh/archive/` and marking the key archived – validated before anything moves. |
+| `passphrase` | Setting, changing and removing a passphrase; answers the prompts of `ssh-keygen` through an askpass script. |
+| `update` | Is there a newer release? Only when switched on; lists the tags with `git ls-remote`. |
+| `rotate` | Replacing a key: the new key next to the old one (`next_key`), its tests kept apart, then the switch. |
+| `archive` | Moving a key pair and its known_hosts file to `~/.ssh/archive/` and marking the key archived, bringing it back, deleting it for good – validated before anything moves. |
 | `transfer` | Export and import of all entries for another computer: `profiles.toml` with a version line, compared with what is here; entries may arrive before their key files. |
 | `desktop` | Opening a URL, a server in the terminal (`ssh`) or in the file manager (`sftp://`) from the CLI, an AppImage or a toolbox: a cleaned environment, `flatpak-spawn --host`, `xdg-open`, `gio open`, `xdg-terminal-exec`. |
 
@@ -67,7 +71,7 @@ temporary home directory in tests.
 | File | Responsibility |
 |---|---|
 | `main.rs` | The command line definition with `clap` (commands, options, help texts) and dispatch. Errors end with exit code 2. |
-| `commands.rs` | One function per command: asks the missing questions (`dialoguer`), calls the core, prints results and diffs, decides the exit code. Refuses to ask without a terminal. |
+| `commands/` | One function per command, a file per topic (`new.rs`, `edit.rs`, `list.rs`, `connect.rs`, `host_key.rs`, `setup.rs`, `repo.rs`, `remotes.rs`, `import.rs`, `transfer.rs`; shared helpers in `mod.rs`): asks the missing questions (`dialoguer`), calls the core, prints results and diffs, decides the exit code. Refuses to ask without a terminal. |
 | `skill.rs`, `skill/SKILL.md` | The instructions for AI agents, compiled into the binary, and their installation. A test parses every example with `clap`. |
 | `ui.rs` | Consistent output: headings, rows, success/warning/error lines, hints. |
 | `system.rs` | Clipboard (`wl-copy`, `xclip`, `xsel`) and browser access for the CLI. |
@@ -90,7 +94,7 @@ temporary home directory in tests.
 | `main.tsx` | Starts React; outside Tauri it installs the mock backend first. |
 | `app.tsx`, `router.tsx` | Query client, toaster, router with hash history. Routes: `/`, `/profile/$id`, `/new`, `/which`, `/clone`, `/doctor`, `/import`, `/transfer`, `/settings`, `/apply`, `/uninstall`. |
 | `routes/home.tsx` | Overview: to-do list, “how it works”, key cards. |
-| `routes/profile.tsx` | The key page: uses with their forms, tests and “add key” flows, key card, identity, signing, archiving, generated config. |
+| `routes/profile.tsx` | The key page: header and tabs. Its cards are in `components/key/`: uses with their rows and forms, connection tests and “add key” flows, key card, identity and signing, archiving, generated config. |
 | `routes/new-key.tsx` | The new-key form. |
 | `routes/which.tsx`, `clone.tsx`, `doctor.tsx`, `import.tsx`, `settings.tsx`, `transfer.tsx`, `apply.tsx`, `uninstall.tsx` | The tool pages. |
 | `components/` | Sidebar, app shell, the forms for a host and for a key's name, the buttons that open a server, status line, doctor panel, diff view, connection test details, host key dialog, “how it works”; `components/ui/` holds the shadcn/ui primitives (button, card, dialog, tabs …). |
@@ -102,14 +106,14 @@ temporary home directory in tests.
 | `lib/host-keys.ts` | Asks for host key confirmation before a test or key installation. |
 | `lib/categories.ts`, `lib/utils.ts` | Presentation helpers: what a key is used for, labels, colours, dates, plurals, slug. |
 | `lib/open.ts`, `lib/tauri.ts` | Opening links (with a copyable fallback) and the folder picker. |
-| `lib/mock/` | `backend.ts`: the in-memory backend implementing every command for browser preview and tests; `install.ts` routes Tauri's IPC to it. |
+| `lib/mock/` | The in-memory backend for browser preview and tests: `backend.ts` dispatches, `commands-*.ts` implement every command, `state.ts` holds state and demo data, the other files mirror one module of the core each (`render.ts`, `ssh-config.ts`, `validate.ts`, `doctor.ts`, `which.ts`, `remotes.ts`, `transfer.ts`); `install.ts` routes Tauri's IPC to it. |
 | `test/` | Vitest setup and a render helper with router and query client. |
 
 ## How a click travels
 
 Adding a Git folder on a key page, end to end:
 
-1. `routes/profile.tsx` calls `useUpdateProfile(id)` from `lib/queries.ts` with an updater
+1. `components/key/folder-form.tsx` calls `useUpdateProfile(id)` from `lib/queries.ts` with an updater
    `(current) => ({ ...current, folders: [...current.folders, "~/dev/acme/"] })`.
 2. The mutation fetches the current profiles, applies the updater and calls `api.updateProfile`,
    which goes through `lib/bindings.ts` to the Tauri command `update_profile`.

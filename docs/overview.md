@@ -72,5 +72,5 @@ flowchart LR
   in the terminal and in Dolphin (`sftp://nas`).
 
 Keybund runs on Linux (KDE, GNOME and others, X11 and Wayland) and on macOS 11 or newer. The app
-speaks English and German (it follows the system language); the CLI's messages are German for now.
+speaks English and German (it follows the system language); the CLI speaks English.
 Windows is not supported yet.

@@ -138,44 +138,15 @@ pub fn generate(env: &Env, opts: &GenerateOptions) -> Result<KeyInfo> {
     let mut cmd = env.command("ssh-keygen");
     cmd.args(["-q", "-t", "ed25519", "-C", &opts.comment, "-f"]).arg(&path);
     let passphrase = opts.passphrase.as_deref().filter(|p| !p.is_empty());
-    // A passphrase never goes on the command line (`ps` shows it to every
-    // user): ssh-keygen asks a tiny askpass helper, which reads it from the
-    // environment that only this user can see.
-    let helper = match passphrase {
+    match passphrase {
         None => {
             cmd.args(["-N", ""]);
-            None
+            process::stdout(cmd)?;
         }
-        Some(p) => {
-            let helper = askpass_helper(env)?;
-            cmd.env("KEYBUND_NEW_PASSPHRASE", p)
-                .env("SSH_ASKPASS", helper.join("askpass"))
-                .env("SSH_ASKPASS_REQUIRE", "force")
-                .stdin(std::process::Stdio::null());
-            Some(helper)
-        }
-    };
-    let result = process::stdout(cmd);
-    if let Some(dir) = helper {
-        let _ = fs::remove_dir_all(dir);
+        Some(p) => crate::passphrase::run(env, cmd, "", p)?,
     }
-    result?;
     fsutil::set_mode(&path, 0o600)?;
     Ok(key_info(env, &KeyRef { path: opts.path.clone(), comment: Some(opts.comment.clone()) }))
-}
-
-/// A private directory (0700) with a script that prints `$KEYBUND_NEW_PASSPHRASE`.
-fn askpass_helper(env: &Env) -> Result<std::path::PathBuf> {
-    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    fsutil::ensure_dir(&env.config_dir, Some(0o700))?;
-    let dir = env.config_dir.join(format!(".askpass-{}-{n}", std::process::id()));
-    fs::create_dir(&dir).map_err(|e| Error::io(&dir, e))?;
-    fsutil::set_mode(&dir, 0o700)?;
-    let script = dir.join("askpass");
-    fs::write(&script, "#!/bin/sh\nprintf '%s\\n' \"$KEYBUND_NEW_PASSPHRASE\"\n").map_err(|e| Error::io(&script, e))?;
-    fsutil::set_mode(&script, 0o700)?;
-    Ok(dir)
 }
 
 /// Default file name for a profile key: `~/.ssh/<id>_ed25519`.
@@ -215,7 +186,11 @@ pub fn scan(env: &Env, config: &Config) -> Result<Vec<ImportCandidate>> {
         if info.fingerprint.is_none() {
             continue;
         }
-        let used_by = config.profiles.iter().find(|p| env.expand(&p.key.path) == private).map(|p| p.id.clone());
+        let used_by = config
+            .profiles
+            .iter()
+            .find(|p| std::iter::once(&p.key).chain(&p.next_key).any(|k| env.expand(&k.path) == private))
+            .map(|p| p.id.clone());
         out.push(ImportCandidate { key: info, used_by });
     }
     out.sort_by(|a, b| a.key.path.cmp(&b.key.path));

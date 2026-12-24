@@ -74,7 +74,7 @@ Why each line is there:
 - **`Host meinserver 1.2.3.4`** – a server matches by alias *and* by hostname/IP, so `ssh meinserver`
   and `ssh 1.2.3.4` behave the same. A Git account only gets a block when it has an alias: a block
   for plain `github.com` would add its key to every connection to GitHub, including those of other
-  keys.
+  keys. Behind a jump host it gets a block with only the `ProxyJump`.
 - **`User git`** for Git providers – otherwise `ssh -T github-kunde-b` would log in with your local
   user name.
 - **`IdentitiesOnly yes`** – ssh offers only the keys named in `IdentityFile` lines, not every key

@@ -31,6 +31,8 @@ struct TomlSettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     absolute_ssh_include: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    check_updates: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     known_hosts_per_profile: Option<bool>,
 }
 
@@ -39,6 +41,7 @@ impl TomlSettings {
         self.projects_dir.is_none()
             && self.keys_dir.is_none()
             && self.absolute_ssh_include.is_none()
+            && self.check_updates.is_none()
             && self.known_hosts_per_profile.is_none()
     }
 }
@@ -50,6 +53,7 @@ impl From<TomlSettings> for Settings {
             projects_dir: t.projects_dir.unwrap_or(d.projects_dir),
             keys_dir: t.keys_dir.unwrap_or(d.keys_dir),
             absolute_ssh_include: t.absolute_ssh_include.unwrap_or(d.absolute_ssh_include),
+            check_updates: t.check_updates.unwrap_or(d.check_updates),
             known_hosts_per_profile: t.known_hosts_per_profile.unwrap_or(d.known_hosts_per_profile),
         }
     }
@@ -62,6 +66,7 @@ impl From<&Settings> for TomlSettings {
             projects_dir: (s.projects_dir != d.projects_dir).then(|| s.projects_dir.clone()),
             keys_dir: (s.keys_dir != d.keys_dir).then(|| s.keys_dir.clone()),
             absolute_ssh_include: (s.absolute_ssh_include != d.absolute_ssh_include).then_some(s.absolute_ssh_include),
+            check_updates: (s.check_updates != d.check_updates).then_some(s.check_updates),
             known_hosts_per_profile: (s.known_hosts_per_profile != d.known_hosts_per_profile)
                 .then_some(s.known_hosts_per_profile),
         }
@@ -75,6 +80,8 @@ struct TomlProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     color: Option<String>,
     key: TomlKey,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    next_key: Option<TomlKey>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     git: Option<TomlGit>,
     #[serde(default)]
@@ -109,6 +116,8 @@ struct TomlHost {
     user: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     port: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    proxy_jump: Option<String>,
     #[serde(default)]
     provider: Provider,
 }
@@ -120,6 +129,7 @@ impl From<TomlProfile> for Profile {
             name: p.name,
             color: p.color,
             key: KeyRef { path: p.key.path, comment: p.key.comment },
+            next_key: p.next_key.map(|k| KeyRef { path: k.path, comment: k.comment }),
             git: p.git.map(|g| GitIdentity { name: g.name, email: g.email, sign: g.sign }),
             folders: p.folders,
             archived: p.archived,
@@ -131,6 +141,7 @@ impl From<TomlProfile> for Profile {
                     hostname: h.hostname,
                     user: h.user,
                     port: h.port,
+                    proxy_jump: h.proxy_jump,
                     provider: h.provider,
                 })
                 .collect(),
@@ -145,6 +156,7 @@ impl From<Profile> for TomlProfile {
             name: p.name,
             color: p.color,
             key: TomlKey { path: p.key.path, comment: p.key.comment },
+            next_key: p.next_key.map(|k| TomlKey { path: k.path, comment: k.comment }),
             git: p.git.map(|g| TomlGit { name: g.name, email: g.email, sign: g.sign }),
             folders: p.folders,
             archived: p.archived,
@@ -156,6 +168,7 @@ impl From<Profile> for TomlProfile {
                     hostname: h.hostname,
                     user: h.user,
                     port: h.port,
+                    proxy_jump: h.proxy_jump,
                     provider: h.provider,
                 })
                 .collect(),
@@ -239,8 +252,9 @@ fn write(env: &Env, config: &Config) -> Result<()> {
 }
 
 const KNOWN_TOP: [&str; 3] = ["default_profile", "settings", "profile"];
-const KNOWN_SETTINGS: [&str; 4] = ["projects_dir", "keys_dir", "absolute_ssh_include", "known_hosts_per_profile"];
-const KNOWN_PROFILE: [&str; 8] = ["id", "name", "color", "key", "git", "folders", "archived", "host"];
+const KNOWN_SETTINGS: [&str; 5] =
+    ["projects_dir", "keys_dir", "absolute_ssh_include", "check_updates", "known_hosts_per_profile"];
+const KNOWN_PROFILE: [&str; 9] = ["id", "name", "color", "key", "next_key", "git", "folders", "archived", "host"];
 
 /// Keys Keybund does not know (hand-written, or from a newer version) survive
 /// a save: they are copied from the old file into the new one – top level,
@@ -288,6 +302,17 @@ fn keep_unknown(new_text: &str, old_text: &str) -> String {
     }
 }
 
+/// `ProxyJump` as ssh reads it (ssh_config(5)): hosts separated by commas, each an alias,
+/// `[user@]host[:port]` or an `ssh://` URI. ssh puts the host into a command line it runs with a
+/// shell (`ProxyCommand ssh -W … host`), so only characters these forms need are allowed.
+pub(crate) fn is_valid_jump(value: &str) -> bool {
+    value.split(',').all(|hop| {
+        !hop.is_empty()
+            && !hop.starts_with('-')
+            && hop.chars().all(|c| c.is_ascii_alphanumeric() || "._-@:[]/".contains(c))
+    })
+}
+
 /// Values end up verbatim in ssh and git configs: a line break would add
 /// directives, a wildcard or space in a Host pattern would match other hosts.
 fn check_values(p: &Profile) -> Result<()> {
@@ -311,15 +336,17 @@ fn check_values(p: &Profile) -> Result<()> {
         }
     };
     printable("name", &p.name)?;
-    printable("key", &p.key.path)?;
-    // ssh expands % and ${…} in IdentityFile, a quote would end the quoted
-    // path, and a backslash is an escape that ssh swallows (\' → ').
-    if p.key.path.contains(['"', '%', '\\']) || p.key.path.contains("${") {
-        return Err(invalid("key", &p.key.path));
-    }
-    // ssh resolves a relative IdentityFile against the directory it runs in.
-    if !(p.key.path.is_empty() || p.key.path.starts_with('/') || p.key.path.starts_with("~/")) {
-        return Err(Error::InvalidPath(p.key.path.clone()));
+    for path in std::iter::once(&p.key).chain(&p.next_key).map(|k| &k.path) {
+        printable("key", path)?;
+        // ssh expands % and ${…} in IdentityFile, a quote would end the quoted
+        // path, and a backslash is an escape that ssh swallows (\' → ').
+        if path.contains(['"', '%', '\\']) || path.contains("${") {
+            return Err(invalid("key", path));
+        }
+        // ssh resolves a relative IdentityFile against the directory it runs in.
+        if !(path.is_empty() || path.starts_with('/') || path.starts_with("~/")) {
+            return Err(Error::InvalidPath(path.clone()));
+        }
     }
     if let Some(g) = &p.git {
         printable("gitName", &g.name)?;
@@ -347,6 +374,9 @@ fn check_values(p: &Profile) -> Result<()> {
         }
         if let Some(u) = &h.user {
             token("user", u)?;
+        }
+        if let Some(jump) = h.proxy_jump.as_deref().filter(|j| !is_valid_jump(j)) {
+            return Err(invalid("proxyJump", jump));
         }
         // Port 0 is no port: ssh would silently use 22.
         if h.port == Some(0) {
@@ -527,6 +557,17 @@ pub fn normalize_folder(env: &Env, input: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ssh runs the jump host through a shell (`ProxyCommand`): nothing of a shell may get in.
+    #[test]
+    fn a_jump_host_is_an_address_and_nothing_else() {
+        for ok in ["bastion", "me@10.0.0.1:2222", "a,b@c", "ssh://me@host:22", "[::1]:22"] {
+            assert!(is_valid_jump(ok), "{ok}");
+        }
+        for bad in ["", "a,", "-oProxyCommand=x", "a;reboot", "$(id)", "a b", "`id`", "a|b", "%h", "a\nHost *"] {
+            assert!(!is_valid_jump(bad), "{bad}");
+        }
+    }
 
     #[test]
     fn settings_are_written_only_when_changed() {

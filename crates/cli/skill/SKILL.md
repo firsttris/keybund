@@ -10,7 +10,7 @@ generates the OpenSSH and Git configuration from it. Afterwards plain `ssh`, `gi
 pick the right key.
 
 `keybund --help` and `keybund <command> --help` list every option; look there instead of guessing.
-The output is in German. `<KEY>` in the help is a key's ID as shown by `keybund list`.
+`<KEY>` in the help is a key's ID as shown by `keybund list`.
 
 If `keybund` is not found, tell the user: the command line is a download of its own
 (<https://firsttris.github.io/keybund/installation.html#command-line>), the desktop app does not
@@ -25,7 +25,7 @@ contain it. Do not fall back to editing `~/.ssh/config` without asking.
   or taking an existing key over creating one, and ask when it is unclear which key is meant.
 - Commands that write ask first, and you have no terminal to answer in: pass `--yes` for what the
   user asked for. `keybund apply --dry-run` shows pending changes without writing.
-- Ask the user before `archive`, `uninstall`, `import --replace`, `export --force` and `default`.
+- Ask the user before `archive`, `delete`, `uninstall`, `import --replace`, `export --force` and `default`.
 - Host keys: `test`, `trust` and `install-key` stop at a server that is not known yet and print its
   fingerprint. Show it to the user and run `keybund trust <KEY> --host <HOST> --yes` only after they
   confirmed that it is the right one. Never confirm it yourself.
@@ -65,7 +65,10 @@ The public key then has to be added at the other end:
 - Server: `keybund install-key nas` works without a terminal only if another key logs in already. If
   the server wants a password, let the user run it.
 
-Then check with `keybund test acme`.
+Then check with `keybund test acme` (`keybund test --all` for every key). A server that can only be
+reached through another one gets `--proxy-jump bastion` in `new` or `edit`.
+
+To set or change a passphrase, let the user run `keybund passphrase acme` in their terminal.
 
 Which key is used, and what is wrong:
 
@@ -76,6 +79,21 @@ keybund doctor
 ```
 
 `keybund doctor --fix` applies the safe fixes. It writes to `~/.ssh`, so say what it found first.
+
+Replace a key (new key, added everywhere, tested; exit code 1 = still missing somewhere, run it again):
+
+```sh
+keybund rotate acme
+keybund rotate acme --finish
+```
+
+Git asks for a user name although the key is set up – the remote is `https://`. List and switch such
+remotes in the key's folders:
+
+```sh
+keybund remotes acme
+keybund remotes acme --yes
+```
 
 Clone into the folder of the matching key:
 

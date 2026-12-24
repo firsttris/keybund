@@ -1,0 +1,30 @@
+class Keybund < Formula
+  desc "SSH key manager: the right SSH key and Git identity, automatically (CLI)"
+  homepage "https://firsttris.github.io/keybund/"
+  version "@VERSION@"
+  license "GPL-3.0-only"
+
+  on_macos do
+    url "https://github.com/firsttris/keybund/releases/download/v@VERSION@/keybund-cli-@VERSION@-universal-macos.tar.gz"
+    sha256 "@SHA_CLI_MACOS@"
+  end
+
+  on_linux do
+    on_intel do
+      url "https://github.com/firsttris/keybund/releases/download/v@VERSION@/keybund-cli-@VERSION@-x86_64-linux.tar.gz"
+      sha256 "@SHA_CLI_X86_64@"
+    end
+    on_arm do
+      url "https://github.com/firsttris/keybund/releases/download/v@VERSION@/keybund-cli-@VERSION@-aarch64-linux.tar.gz"
+      sha256 "@SHA_CLI_AARCH64@"
+    end
+  end
+
+  def install
+    bin.install "keybund"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/keybund --version")
+  end
+end

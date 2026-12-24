@@ -321,8 +321,11 @@ fn git_env_check(env: &Env) -> Check {
     };
     // The first one; the next shows up once that is gone.
     let detail = match first.name.as_str() {
-        "GIT_SSH_COMMAND" => msg!("doctor_gitEnv_sshCommand", origin = &first.origin, value = &first.value),
-        _ => msg!("doctor_gitEnv_config", name = &first.name, origin = &first.origin, value = &first.value),
+        "GIT_SSH_COMMAND" => {
+            msg!("doctor_gitEnv_sshCommand", value = &first.value).nested("origin", first.origin.clone())
+        }
+        _ => msg!("doctor_gitEnv_config", name = &first.name, value = &first.value)
+            .nested("origin", first.origin.clone()),
     };
     Check::new("git-env", Status::Error, msg!("doctor_gitEnv_bad", name = &first.name)).detail(detail)
 }

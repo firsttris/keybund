@@ -68,7 +68,7 @@ pub fn output_timeout(mut cmd: Command, timeout: std::time::Duration) -> Result<
                 let _ = child.wait();
                 return Err(Error::ToolFailed {
                     tool: program,
-                    message: format!("keine Antwort nach {} s", timeout.as_secs()),
+                    message: format!("no answer after {} s", timeout.as_secs()),
                 });
             }
             Ok(None) => std::thread::sleep(std::time::Duration::from_millis(20)),
@@ -87,7 +87,7 @@ pub fn stdout(cmd: Command) -> Result<String> {
         let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
         return Err(Error::ToolFailed {
             tool: program,
-            message: if stderr.is_empty() { format!("Exit-Code {}", out.status) } else { stderr },
+            message: if stderr.is_empty() { format!("exit code {}", out.status) } else { stderr },
         });
     }
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())

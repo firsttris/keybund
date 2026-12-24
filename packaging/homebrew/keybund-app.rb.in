@@ -1,0 +1,20 @@
+cask "keybund-app" do
+  version "@VERSION@"
+  sha256 "@SHA_DMG@"
+
+  url "https://github.com/firsttris/keybund/releases/download/v#{version}/Keybund_#{version}_universal.dmg"
+  name "Keybund"
+  desc "SSH key manager: the right SSH key and Git identity, automatically"
+  homepage "https://firsttris.github.io/keybund/"
+
+  depends_on macos: ">= :big_sur"
+
+  app "Keybund.app"
+
+  # The generated ssh and Git configuration stays, it works without the app; Keybund removes it
+  # itself (Settings, Advanced, Remove Keybund).
+  zap trash: [
+    "~/Library/Caches/de.firsttris.keybund",
+    "~/Library/WebKit/de.firsttris.keybund",
+  ]
+end

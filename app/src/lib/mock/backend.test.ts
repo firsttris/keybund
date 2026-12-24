@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ImportDone, ImportProposal, NewProject, Plan, Profile, ProfilesView } from "../bindings";
+import type { ImportCandidate, ImportDone, ImportProposal, NewProject, Plan, Profile, ProfilesView } from "../bindings";
 import { createMockBackend, normalizeFolder, seedState } from "./backend";
 
 function backend() {
@@ -17,7 +17,8 @@ const project = (id: string, folder = `~/dev/${id}`): NewProject => ({
     git: { name: "T", email: `t@${id}.de`, sign: false },
     folders: [folder],
     archived: false,
-    hosts: [{ alias: null, hostname: "github.com", user: null, port: null, provider: "github" }],
+    next_key: null,
+    hosts: [{ alias: null, hostname: "github.com", user: null, port: null, proxy_jump: null, provider: "github" }],
   },
   key: { type: "generate", comment: id, passphrase: null },
   make_default: false,
@@ -46,6 +47,60 @@ describe("mock backend contract", () => {
     await expect(b.invoke("create_project", { project: project("c") })).rejects.toMatchObject({ kind: "duplicate_id" });
   });
 
+  it("keeps a block whose jump host the key's server does not have", async () => {
+    const b = backend();
+    b.state.sshBlocks = [
+      { pattern: "bastion", hostname: "10.0.0.5", identity: "~/.ssh/privat_ed25519", comment: null, proxyJump: "edge" },
+    ];
+    const [proposal] = (await b.invoke("import_proposals")) as ImportProposal[];
+    const { hostname, provider } = proposal.profile.hosts[0];
+    const host = { alias: "bastion", hostname, user: null, port: null, provider };
+    b.state.profiles[0].hosts.push({ ...host, proxy_jump: null });
+    expect(((await b.invoke("cleanup_preview")) as Plan).changes).toEqual([]);
+    b.state.profiles[0].hosts.at(-1)!.proxy_jump = "edge";
+    expect(((await b.invoke("cleanup_preview")) as Plan).changes).toHaveLength(1);
+  });
+
+  it("writes the jump host of an account without alias", async () => {
+    const b = backend();
+    const host = {
+      alias: null,
+      hostname: "gitlab.intern",
+      user: null,
+      port: null,
+      proxy_jump: "edge",
+      provider: "gitlab",
+    };
+    await b.invoke("add_host", { id: "acme", host });
+    expect(b.state.applied.get("~/.ssh/config.d/keybund.conf")).toContain("Host gitlab.intern\n    ProxyJump edge\n");
+  });
+
+  it("counts the new key of a replacement as used, and keeps it for another entry", async () => {
+    const b = backend();
+    await b.invoke("rotate_start", { id: "acme", passphrase: null });
+    const next = b.state.profiles[1].next_key!.path;
+    const keys = (await b.invoke("scan_keys")) as ImportCandidate[];
+    expect(keys.find((k) => k.key.path === next)?.used_by).toBe("acme");
+    b.state.profiles[2].key = { path: next, comment: null };
+    await b.invoke("rotate_cancel", { id: "acme" });
+    expect(b.state.keys.has(next)).toBe(true);
+  });
+
+  it("lets archived entries follow the key file they share", async () => {
+    const b = backend();
+    const twin = { ...structuredClone(b.state.profiles[1]), id: "twin", folders: [], hosts: [] };
+    b.state.profiles.push(twin);
+    const path = () => b.state.profiles.find((p) => p.id === "twin")!.key.path;
+    await b.invoke("archive_profile", { id: "twin" });
+    await b.invoke("archive_profile", { id: "acme" });
+    expect(path()).toBe("~/.ssh/archive/acme_ed25519");
+    await b.invoke("restore_profile", { id: "acme" });
+    expect(path()).toBe("~/.ssh/acme_ed25519");
+    await b.invoke("rotate_start", { id: "acme", passphrase: null });
+    await b.invoke("rotate_finish", { id: "acme" });
+    expect(path()).toBe("~/.ssh/archive/acme_ed25519");
+  });
+
   it("rejects nested folders", async () => {
     const b = backend();
     await expect(b.invoke("preview_new_project", { project: project("x", "~/dev/privat/x") })).rejects.toMatchObject({
@@ -68,7 +123,14 @@ describe("mock backend contract", () => {
       kind: "default_profile_missing",
     });
     const p = b.state.profiles[0];
-    const host = { alias: "  ", hostname: " example.org ", user: " git ", port: null, provider: "generic" as const };
+    const host = {
+      alias: "  ",
+      hostname: " example.org ",
+      user: " git ",
+      port: null,
+      proxy_jump: null,
+      provider: "generic" as const,
+    };
     await b.invoke("update_profile", { profile: { ...p, name: " Privat ", hosts: [host] } as Profile });
     expect(b.state.profiles[0].name).toBe("Privat");
     expect(b.state.profiles[0].hosts[0]).toMatchObject({ alias: null, hostname: "example.org", user: "git" });
@@ -99,7 +161,14 @@ describe("mock backend contract", () => {
   it("pins provider host keys only on port 22", async () => {
     const b = backend();
     const p = b.state.profiles[0];
-    const host = { alias: null, hostname: "github.com", user: null, port: 443, provider: "github" as const };
+    const host = {
+      alias: null,
+      hostname: "github.com",
+      user: null,
+      port: 443,
+      proxy_jump: null,
+      provider: "github" as const,
+    };
     await b.invoke("update_profile", { profile: { ...p, hosts: [host] } as Profile });
     const result = (await b.invoke("test_connection", { id: p.id, host: null })) as {
       success: boolean;
@@ -134,6 +203,9 @@ describe("mock backend contract", () => {
   it("resolves folders and hosts", async () => {
     const b = backend();
     expect(await b.invoke("which", { query: "~/dev/acme/repo" })).toMatchObject({ profile_id: "acme", mode: "folder" });
+    expect(await b.invoke("which", { query: "~/dev/acme/altes-repo" })).toMatchObject({
+      notes: [{ key: "which_httpsRemote" }],
+    });
     expect(await b.invoke("which", { query: "~/elsewhere" })).toMatchObject({
       profile_id: "privat",
       via: { key: "which_viaDefault" },
@@ -201,7 +273,17 @@ describe("mock backend contract", () => {
     const update = (patch: Partial<Profile>) => b.invoke("update_profile", { profile: { ...p, ...patch } as Profile });
     const withHost = (host: Partial<Profile["hosts"][number]>) =>
       update({
-        hosts: [{ alias: null, hostname: "example.org", user: null, port: null, provider: "generic", ...host }],
+        hosts: [
+          {
+            alias: null,
+            hostname: "example.org",
+            user: null,
+            port: null,
+            proxy_jump: null,
+            provider: "generic",
+            ...host,
+          },
+        ],
       });
     await expect(b.invoke("create_project", { project: project("Kunde C") })).rejects.toMatchObject({
       kind: "invalid_id",
@@ -252,7 +334,14 @@ describe("mock backend contract", () => {
 
   it("rejects the same host twice in one key and aliases that differ only in case", async () => {
     const b = backend();
-    const github = { alias: null, hostname: "github.com", user: null, port: null, provider: "github" as const };
+    const github = {
+      alias: null,
+      hostname: "github.com",
+      user: null,
+      port: null,
+      proxy_jump: null,
+      provider: "github" as const,
+    };
     await expect(
       b.invoke("add_host", { id: "privat", host: { ...github, hostname: "GitHub.com" } }),
     ).rejects.toMatchObject({
@@ -271,7 +360,14 @@ describe("mock backend contract", () => {
 
   it("stores host names in lower case and trims them", async () => {
     const b = backend();
-    const host = { alias: " NAS ", hostname: "Nas.Local", user: " Root ", port: null, provider: "generic" as const };
+    const host = {
+      alias: " NAS ",
+      hostname: "Nas.Local",
+      user: " Root ",
+      port: null,
+      proxy_jump: null,
+      provider: "generic" as const,
+    };
     await b.invoke("add_host", { id: "kunde-b", host });
     expect(b.state.profiles[2].hosts[1]).toMatchObject({ alias: "nas", hostname: "nas.local", user: "Root" });
     const p = b.state.profiles[0];
@@ -328,7 +424,7 @@ describe("mock backend contract", () => {
       void b
         .invoke("add_host", {
           id: "kunde-b",
-          host: { alias: null, hostname: "10.0.0.1", user: null, port: null, provider: "generic" },
+          host: { alias: null, hostname: "10.0.0.1", user: null, port: null, proxy_jump: null, provider: "generic" },
         })
         .then(() => done++);
       void b.invoke("host_key_check", { id: "privat", host: null }).then(() => done++);
@@ -356,6 +452,22 @@ describe("mock backend contract", () => {
     await b.invoke("create_project", { project: existing });
     expect(b.state.profiles[4].key.path).toBe("~/.ssh/id_ed25519");
     expect(b.state.defaultProfile).toBeNull();
+  });
+
+  it("restores and deletes archived keys only", async () => {
+    const b = createMockBackend();
+    for (const cmd of ["restore_profile", "delete_profile"])
+      await expect(b.invoke(cmd, { id: "acme" })).rejects.toMatchObject({ kind: "not_archived" });
+    await b.invoke("archive_profile", { id: "acme" });
+    const taken = b.state.profiles.find((p) => p.id === "kunde-b")!;
+    const { folders } = taken;
+    taken.folders = ["~/dev/acme/"];
+    await expect(b.invoke("restore_profile", { id: "acme" })).rejects.toMatchObject({ kind: "nested_folders" });
+    taken.folders = folders;
+    expect(await b.invoke("restore_profile", { id: "acme" })).toBe("~/.ssh/acme_ed25519");
+    await b.invoke("archive_profile", { id: "acme" });
+    await b.invoke("delete_profile", { id: "acme" });
+    expect([...b.state.keys.keys()].filter((k) => k.includes("acme"))).toEqual([]);
   });
 
   it("refuses to archive over an archived key and forgets the last test", async () => {

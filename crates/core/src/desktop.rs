@@ -192,7 +192,7 @@ fn run(cmd: &mut Command, grace: Duration) -> Result<()> {
         match child.try_wait() {
             Ok(Some(status)) if status.success() => return Ok(()),
             Ok(Some(status)) => {
-                return Err(Error::ToolFailed { tool: program, message: format!("Exit-Code {status}") });
+                return Err(Error::ToolFailed { tool: program, message: format!("exit code {status}") });
             }
             Ok(None) if start.elapsed() >= grace => return Ok(()),
             Ok(None) => std::thread::sleep(Duration::from_millis(50)),

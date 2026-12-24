@@ -69,6 +69,7 @@ used.)
 | `key` | table | `path` of the **private** key (`~` allowed), optional `comment`. The public key is expected at `<path>.pub`. |
 | `git` | table, optional | Identity for commits in this key's folders: `name`, `email` (each may be empty: then the value from `~/.gitconfig` applies) and `sign` (sign commits with this key; needs an `email`). |
 | `folders` | array of strings | Git folders. Every repository in or below one of them uses this key. Stored normalised: below `~` with `~/`, symlinks resolved, with a trailing `/`. |
+| `next_key` | table, optional | `path` and `comment` of the key that is about to replace `key` (`keybund rotate`); nothing uses it yet. |
 | `archived` | bool | Archived keys stay in the file but generate nothing. |
 | `[[profile.host]]` | array of tables | Git accounts and servers, see below. |
 
@@ -80,6 +81,7 @@ used.)
 | `alias` | string, optional | SSH alias: `nas`, or `github-work` for a second account on the same provider. A host with an alias gets its own `Host` block. |
 | `user` | string, optional | Login user. Git providers default to `git`. |
 | `port` | integer, optional | SSH port, if not 22. |
+| `proxy_jump` | string, optional | Jump host (`ProxyJump`): an alias or `[user@]host[:port]`, several separated by commas. |
 | `provider` | string | `github`, `gitlab`, `bitbucket` or `generic` (a server). Decides the default user, the page for adding the key, the pinned host keys and whether a `Host` block is written without an alias. |
 
 **How a host turns into SSH configuration:**
@@ -88,7 +90,8 @@ used.)
   `Host nas 192.168.1.20`.
 - A **Git account** gets a `Host` block **only with an alias** (`Host github-work`, `HostName
   github.com`). Without an alias it is reached through the key's Git folders (or the default key) –
-  a `Host github.com` block would apply to every key on github.com at once.
+  a `Host github.com` block would apply to every key on github.com at once. With a jump host it gets a
+  block that holds only the `ProxyJump`: the way there is the same for every key.
 
 ## Settings
 
@@ -97,6 +100,7 @@ used.)
 | `projects_dir` | `~/dev` | Where Git folders are suggested for a key (`~/dev/<id>/`). |
 | `keys_dir` | `~/.ssh` | Where new keys are created (`<keys_dir>/<id>_ed25519`). |
 | `known_hosts_per_profile` | `true` | Host keys of each key's servers go to `~/.ssh/known_hosts.d/<id>` (servers only; GitHub & co. stay in `~/.ssh/known_hosts`). |
+| `check_updates` | `false` | The app looks once a day whether there is a new version (`git ls-remote` on the public repository). |
 | `absolute_ssh_include` | `false` | Write the include in `~/.ssh/config` with the full path instead of `~` – for Dolphin/KIO with libssh before 0.10.2. |
 
 Only values that differ from the default are written. Change them in the app (**Settings**) or
@@ -124,6 +128,8 @@ the doctor reports – anything that could change their meaning:
 - Key paths must be absolute or start with `~/` (ssh resolves a relative `IdentityFile` against
   the directory it runs in) and must not contain `"`, `%`, `${` or `\` (ssh expands or swallows
   those). A path with a space or `'` is quoted in the generated files.
+- A jump host may only contain letters, digits and `. _ - @ : [ ] /`, with commas between several: ssh
+  runs it through a shell.
 - A port must not be `0` (ssh would silently use 22).
 - No value may contain a line break or another control character.
 - A key that signs commits needs its own e-mail, without spaces or `, * ? !` (it is the principal
@@ -157,6 +163,9 @@ changes) so the generated files follow.
 | `.askpass-*/` | a private helper (mode `700`) that hands a new key's passphrase to `ssh-keygen`; exists only while a key is being created |
 | `askpass-macos` | macOS only: the password dialog (`osascript`) the app gives ssh as `SSH_ASKPASS`, so a test or “add key” can ask for a passphrase or a server password |
 | `.lock` | held while a process changes `profiles.toml` and the generated files |
+
+The desktop app also keeps the size and position of its window, in `.window-state.json` in
+`~/.config/de.firsttris.keybund/` (macOS: `~/Library/Application Support/de.firsttris.keybund/`).
 
 Keybund does not use environment variables of its own. It respects `HOME`, `XDG_CONFIG_HOME` and
 `SSH_ASKPASS`, and it warns when `GIT_SSH_COMMAND` or `GIT_CONFIG_GLOBAL` are set, because those

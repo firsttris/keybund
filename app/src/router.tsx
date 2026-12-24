@@ -7,6 +7,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import { AppShell } from "./components/app-shell";
+import { PURPOSES, type Purpose } from "./lib/categories";
 import { ApplyPage } from "./routes/apply";
 import { ClonePage } from "./routes/clone";
 import { DoctorPage } from "./routes/doctor";
@@ -15,6 +16,7 @@ import { ImportPage } from "./routes/import";
 import { NewKeyPage } from "./routes/new-key";
 import { ProfilePage } from "./routes/profile";
 import { SettingsPage } from "./routes/settings";
+import { SshKeysPage } from "./routes/ssh-keys";
 import { TransferPage } from "./routes/transfer";
 import { UninstallPage } from "./routes/uninstall";
 import { WhichPage } from "./routes/which";
@@ -28,9 +30,15 @@ const homeRoute = createRoute({ getParentRoute: () => shell, path: "/", componen
 const profileRoute = createRoute({
   getParentRoute: () => shell,
   path: "/profile/$id",
+  // `add` opens the form for a new use right away ("Neuer Key" → "Server").
+  validateSearch: (search: Record<string, unknown>): { add?: Purpose } => {
+    const add = PURPOSES.find((p) => p === search.add);
+    return add ? { add } : {};
+  },
   component: function Profile() {
     const { id } = profileRoute.useParams();
-    return <ProfilePage id={id} />;
+    const { add } = profileRoute.useSearch();
+    return <ProfilePage id={id} add={add} />;
   },
 });
 
@@ -38,6 +46,7 @@ const applyRoute = createRoute({ getParentRoute: () => shell, path: "/apply", co
 const cloneRoute = createRoute({ getParentRoute: () => shell, path: "/clone", component: ClonePage });
 const doctorRoute = createRoute({ getParentRoute: () => shell, path: "/doctor", component: DoctorPage });
 const settingsRoute = createRoute({ getParentRoute: () => shell, path: "/settings", component: SettingsPage });
+const sshKeysRoute = createRoute({ getParentRoute: () => shell, path: "/ssh-keys", component: SshKeysPage });
 const importRoute = createRoute({ getParentRoute: () => shell, path: "/import", component: ImportPage });
 const transferRoute = createRoute({ getParentRoute: () => shell, path: "/transfer", component: TransferPage });
 const uninstallRoute = createRoute({ getParentRoute: () => shell, path: "/uninstall", component: UninstallPage });
@@ -75,6 +84,7 @@ const routeTree = rootRoute.addChildren([
     cloneRoute,
     doctorRoute,
     settingsRoute,
+    sshKeysRoute,
     importRoute,
     transferRoute,
     uninstallRoute,

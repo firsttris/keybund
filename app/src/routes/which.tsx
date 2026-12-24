@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import { KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ColorDot } from "@/components/color-dot";
-import { DoctorPanel } from "@/components/doctor-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError } from "@/components/ui/label";
@@ -34,53 +33,50 @@ export function WhichPage({ initial }: { initial?: string }) {
   }, [initial, mutate]);
 
   return (
-    <div className="flex w-full max-w-[1040px] flex-wrap items-start gap-6">
-      <section className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="m-0 text-[22px] font-semibold tracking-tight">{m.which_title()}</h1>
-          <p className="m-0 text-muted-foreground">{m.which_intro()}</p>
+    <div className="flex w-full max-w-[720px] flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <h1 className="m-0 text-[22px] font-semibold tracking-tight">{m.which_title()}</h1>
+        <p className="m-0 text-muted-foreground">{m.which_intro()}</p>
+      </div>
+      <form
+        className="flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(query);
+        }}
+      >
+        <label htmlFor="which-input" className="sr-only">
+          {m.which_input()}
+        </label>
+        <Input
+          id="which-input"
+          className="h-10 flex-[1_1_280px] font-mono"
+          placeholder={m.which_placeholder()}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <Button type="submit" size="lg" disabled={!query.trim() || resolve.isPending}>
+          {m.which_resolve()}
+        </Button>
+      </form>
+      {examples.length > 0 && (
+        <div className="flex flex-wrap gap-2 text-xs">
+          <span className="self-center text-muted-foreground">{m.which_examples()}</span>
+          {examples.map((ex) => (
+            <button
+              key={ex}
+              type="button"
+              onClick={() => run(ex)}
+              className="h-[30px] rounded-full border border-border bg-transparent px-2.5 font-mono text-xs text-secondary-foreground hover:bg-muted"
+            >
+              {ex}
+            </button>
+          ))}
         </div>
-        <form
-          className="flex flex-wrap gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(query);
-          }}
-        >
-          <label htmlFor="which-input" className="sr-only">
-            {m.which_input()}
-          </label>
-          <Input
-            id="which-input"
-            className="h-10 flex-[1_1_280px] font-mono"
-            placeholder={m.which_placeholder()}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <Button type="submit" size="lg" disabled={!query.trim() || resolve.isPending}>
-            {m.which_resolve()}
-          </Button>
-        </form>
-        {examples.length > 0 && (
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="self-center text-muted-foreground">{m.which_examples()}</span>
-            {examples.map((ex) => (
-              <button
-                key={ex}
-                type="button"
-                onClick={() => run(ex)}
-                className="h-[30px] rounded-full border border-border bg-transparent px-2.5 font-mono text-xs text-secondary-foreground hover:bg-muted"
-              >
-                {ex}
-              </button>
-            ))}
-          </div>
-        )}
-        {resolve.isPending && <Spinner label={m.which_resolving()} />}
-        {resolve.isError && <FieldError>{errorMessage(resolve.error)}</FieldError>}
-        {resolve.data && <WhichCard result={resolve.data} />}
-      </section>
-      <DoctorPanel className="min-w-0 flex-[1_1_340px]" />
+      )}
+      {resolve.isPending && <Spinner label={m.which_resolving()} />}
+      {resolve.isError && <FieldError>{errorMessage(resolve.error)}</FieldError>}
+      {resolve.data && <WhichCard result={resolve.data} />}
     </div>
   );
 }

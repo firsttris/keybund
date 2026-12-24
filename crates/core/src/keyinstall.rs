@@ -111,6 +111,9 @@ pub fn ssh_args(env: &Env, host: &HostEntry) -> Vec<String> {
         args.push("-p".into());
         args.push(port.to_string());
     }
+    if let Some(jump) = &host.proxy_jump {
+        args.extend(["-J".into(), jump.clone()]);
+    }
     let name = match &host.alias {
         Some(alias) if user_has_block(env, alias) => {
             args.push("-o".into());
@@ -177,8 +180,7 @@ fn install_prompting(
 /// nobody answers must not hang the app.
 fn wait_with_timeout(mut child: std::process::Child, timeout: Duration) -> Result<std::process::Output> {
     use std::io::Read;
-    let tool =
-        || Error::ToolFailed { tool: "ssh".into(), message: format!("keine Antwort nach {} s", timeout.as_secs()) };
+    let tool = || Error::ToolFailed { tool: "ssh".into(), message: format!("no answer after {} s", timeout.as_secs()) };
     let mut stdout = child.stdout.take();
     let mut stderr = child.stderr.take();
     let reader = std::thread::spawn(move || {
@@ -246,6 +248,7 @@ mod tests {
             hostname: "192.168.1.5".into(),
             user: Some("admin".into()),
             port: Some(2222),
+            proxy_jump: None,
             provider: Provider::Generic,
         }
     }

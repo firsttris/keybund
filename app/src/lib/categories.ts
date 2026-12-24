@@ -35,3 +35,7 @@ export function activeKeys(views: ProfileView[]): ProfileView[] {
   const active = views.filter((v) => !v.profile.archived);
   return [...active.filter((v) => v.is_default), ...active.filter((v) => !v.is_default)];
 }
+
+/** What a key can be set up for; each has its form on the key's page. */
+export const PURPOSES = ["folder", "git", "server"] as const;
+export type Purpose = (typeof PURPOSES)[number];

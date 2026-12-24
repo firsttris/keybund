@@ -25,19 +25,19 @@ pub fn copy_to_clipboard(text: &str) -> Result<()> {
                 return Ok(());
             }
         }
-        bail!("Keine Zwischenablage gefunden (wl-copy, xclip oder xsel installieren) – mit --print ausgeben");
+        bail!("No clipboard found (install wl-copy, xclip or xsel) – use --print to print it");
     }
     // pbcopy ships with macOS; a program on PATH (like on Linux) also lets
     // the tests replace it instead of writing to the real clipboard.
     #[cfg(target_os = "macos")]
     {
         pipe_to("pbcopy", &[], text)
-            .map_err(|_| anyhow::anyhow!("Zwischenablage nicht erreichbar (pbcopy) – mit --print ausgeben"))
+            .map_err(|_| anyhow::anyhow!("Cannot reach the clipboard (pbcopy) – use --print to print it"))
     }
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
-        let mut clipboard = arboard::Clipboard::new().context("Zwischenablage nicht verfügbar")?;
-        clipboard.set_text(text.to_string()).context("Kopieren fehlgeschlagen")?;
+        let mut clipboard = arboard::Clipboard::new().context("No clipboard available")?;
+        clipboard.set_text(text.to_string()).context("Copying failed")?;
         Ok(())
     }
 }
@@ -50,11 +50,11 @@ fn pipe_to(program: &str, args: &[&str], text: &str) -> Result<()> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .with_context(|| format!("{program} nicht gefunden"))?;
+        .with_context(|| format!("{program} not found"))?;
     child.stdin.take().context("stdin")?.write_all(text.as_bytes())?;
     let status = child.wait()?;
     if !status.success() {
-        bail!("{program} fehlgeschlagen");
+        bail!("{program} failed");
     }
     Ok(())
 }

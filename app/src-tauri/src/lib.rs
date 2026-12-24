@@ -4,6 +4,8 @@
 pub mod api;
 pub mod commands;
 
+use tauri_plugin_window_state::StateFlags;
+
 /// All commands, for a given runtime. Expects `commands::*` in scope; used
 /// by [`specta_builder`] and by the IPC tests with the mock runtime.
 #[macro_export]
@@ -35,9 +37,19 @@ macro_rules! keybund_commands {
             scan_keys,
             clone_preview,
             clone_repo,
+            https_repos,
+            switch_to_ssh,
             archive_profile,
+            change_passphrase,
+            check_update,
+            rotate_start,
+            rotate_cancel,
+            rotate_finish,
+            restore_profile,
+            delete_profile,
             generated_config,
             import_proposals,
+            import_skipped,
             import_profiles,
             export_settings,
             transfer_preview,
@@ -83,6 +95,13 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
+        // The window comes back as it was left. Wayland does not tell apps their position, there only
+        // the size does.
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .build(),
+        )
         .manage(commands::AppState::new(env))
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {

@@ -1,15 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, Folder, GitBranch, Info, Plus, Server, Star, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Folder, GitBranch, Info, Plus, Server, Star, XCircle, Zap } from "lucide-react";
 import { ColorDot } from "@/components/color-dot";
 import { HowItWorks } from "@/components/how-it-works";
 import { ConfigStatus } from "@/components/pending-banner";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { errorMessage } from "@/lib/api";
 import type { ProfilesView, ProfileView } from "@/lib/bindings";
 import { activeKeys, gitAccounts, servers, usageParts } from "@/lib/categories";
 import { rich, t } from "@/lib/i18n";
-import { useDoctor, useProfiles } from "@/lib/queries";
+import { openExternal, REPO_URL } from "@/lib/open";
+import { useDoctor, useNewVersion, useProfiles } from "@/lib/queries";
+import { useTestAll } from "@/lib/test-all";
 import { cn, formatRelative, providerLabel } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -35,7 +37,7 @@ export function HomePage() {
               {m.sidebar_newKey()}
             </Link>
             <Link
-              to={data.import_available > 0 ? "/import" : "/settings"}
+              to={data.import_available > 0 ? "/import" : "/ssh-keys"}
               className={cn(buttonVariants({ variant: "outline" }), "no-underline")}
             >
               {m.home_takeOver()}
@@ -47,9 +49,12 @@ export function HomePage() {
         </div>
       ) : (
         <section aria-labelledby="keys-title" className="flex flex-col gap-3">
-          <h2 id="keys-title" className="m-0 text-[15px] font-semibold">
-            {m.home_yourKeys()}
-          </h2>
+          <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+            <h2 id="keys-title" className="m-0 text-[15px] font-semibold">
+              {m.home_yourKeys()}
+            </h2>
+            <TestAll views={keys} />
+          </div>
           <ul
             aria-label={m.sidebar_keys()}
             className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3 p-0"
@@ -65,6 +70,17 @@ export function HomePage() {
   );
 }
 
+function TestAll({ views }: { views: ProfileView[] }) {
+  const all = useTestAll(views);
+  if (all.total === 0) return null;
+  return (
+    <Button variant="outline" size="sm" onClick={all.start} disabled={all.running}>
+      {all.running ? <Spinner className="size-3" /> : <Zap aria-hidden />}
+      {all.running ? m.testAll_running({ done: all.done, total: all.total }) : m.testAll_start()}
+    </Button>
+  );
+}
+
 type TodoItem = { id: string; tone: "danger" | "warn" | "info"; text: React.ReactNode; link: React.ReactNode };
 
 const linkClass = "shrink-0 text-[13px] font-medium text-foreground";
@@ -72,6 +88,7 @@ const linkClass = "shrink-0 text-[13px] font-medium text-foreground";
 /** What needs attention right now – or a calm "all good". */
 function Todo({ data }: { data: ProfilesView }) {
   const doctor = useDoctor();
+  const newVersion = useNewVersion();
   // Only claim "all good" once the doctor has answered.
   if (doctor.isPending) return null;
   const keys = activeKeys(data.profiles);
@@ -115,6 +132,18 @@ function Todo({ data }: { data: ProfilesView }) {
         <Link to="/doctor" className={linkClass}>
           {m.home_toDoctor()}
         </Link>
+      ),
+    });
+  }
+  if (newVersion) {
+    items.push({
+      id: "update",
+      tone: "info",
+      text: m.home_newVersion({ version: newVersion }),
+      link: (
+        <button type="button" className={linkClass} onClick={() => openExternal(`${REPO_URL}/releases/latest`)}>
+          {m.home_download()}
+        </button>
       ),
     });
   }
