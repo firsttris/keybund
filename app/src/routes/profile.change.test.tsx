@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { msg } from "@/lib/mock/backend";
 import { renderApp } from "@/test/render";
@@ -132,4 +132,41 @@ describe("opening a server", () => {
     await user.click(screen.getByRole("button", { name: "Kopieren" }));
     expect(await navigator.clipboard.readText()).toBe("ssh meinserver");
   });
+});
+
+// sonner hides toasts behind each other from the pointer; in jsdom, without heights, that is every toast.
+const undo = (button: HTMLElement) => fireEvent.click(button);
+
+describe("removing a use", () => {
+  it("takes effect at once and can be undone, at the same place", async () => {
+    const { user, backend } = await renderApp("/profile/privat");
+    const hosts = () => backend.state.profiles.find((p) => p.id === "privat")!.hosts;
+    const before = structuredClone(hosts());
+    await click(user, "Konto github.com entfernen");
+    expect(await screen.findByText("Entfernt: github.com")).toBeInTheDocument();
+    expect(hosts()).toHaveLength(before.length - 1);
+    undo(await screen.findByRole("button", { name: "Rückgängig" }));
+    await waitFor(() => expect(hosts()).toEqual(before));
+  });
+
+  it("brings a folder back, but not twice", async () => {
+    const { user, backend } = await renderApp("/profile/acme");
+    const acme = () => backend.state.profiles.find((p) => p.id === "acme")!;
+    await click(user, "Ordner ~/dev/acme/ entfernen");
+    const button = await screen.findByRole("button", { name: "Rückgängig" });
+    // Meanwhile added again, e.g. from the command line.
+    acme().folders = ["~/dev/acme/"];
+    undo(button);
+    await screen.findByText("Gespeichert");
+    expect(acme().folders).toEqual(["~/dev/acme/"]);
+  });
+});
+
+it("an archived key shows its uses as history", async () => {
+  await renderApp("/profile/altprojekt");
+  const card = await usage();
+  expect(card).toHaveTextContent("Dafür war der Key da, bevor du ihn archiviert hast.");
+  expect(card).toHaveTextContent("~/dev/altprojekt/");
+  expect(card).not.toHaveTextContent("nutzen diesen Key");
+  expect(screen.queryByText(/rotieren/)).not.toBeInTheDocument();
 });

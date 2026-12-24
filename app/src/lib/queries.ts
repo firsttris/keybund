@@ -63,6 +63,8 @@ export function toastSaved() {
 /** Writes run one after another, so a quick second click never works on outdated data. */
 const writes = { id: "keybund-writes" };
 
+type Change = (current: Profile) => Profile;
+
 /**
  * Changes a key: `change` gets the current state from the backend, not the
  * one shown when the button was rendered, so two quick edits (e.g. removing
@@ -72,7 +74,7 @@ export function useUpdateProfile(id: string) {
   const invalidate = useInvalidateAll();
   return useMutation({
     scope: writes,
-    mutationFn: async (change: (current: Profile) => Profile) => {
+    mutationFn: async (change: Change) => {
       const current = (await api.loadProfiles()).profiles.find((v) => v.profile.id === id)?.profile;
       if (!current) throw new Error(t({ key: "error_profileNotFound", args: { id } }));
       return api.updateProfile(change(current));
@@ -82,6 +84,27 @@ export function useUpdateProfile(id: string) {
     // Also after an error: the backend may have saved part of it.
     onSettled: invalidate,
   });
+}
+
+/**
+ * Takes a use (folder, account, server) off a key. It happens at once, as a click on the bin says it
+ * should – and the toast takes it back, so a slip of the mouse costs nothing.
+ */
+export function useRemoveUse(id: string) {
+  const update = useUpdateProfile(id);
+  return (name: string, remove: Change, restore: Change) =>
+    update
+      .mutateAsync(remove)
+      .then(() =>
+        toast.success(m.toast_removed({ name }), {
+          id: "saved",
+          description: m.toast_removedDetail(),
+          action: { label: m.toast_undo(), onClick: () => update.mutate(restore) },
+          duration: 10_000,
+        }),
+      )
+      // The hook has shown the error.
+      .catch(() => undefined);
 }
 
 export function useSetDefault() {

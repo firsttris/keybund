@@ -11,8 +11,8 @@ restart. Error messages, doctor checks and connection tests follow the chosen la
 ## Layout
 
 - **Sidebar** – **New key**, a search field, **Your keys** with a coloured dot and a one-line summary
-  of where each is used, **Archive** and the tools at the bottom: **Clone repository**, **Doctor**
-  (with the number of open hints) and **Settings**.
+  of where each is used, **Archive** and the tools at the bottom: **Which key?**, **Clone
+  repository**, **Doctor** (with the number of open hints) and **Settings**.
 - **Search** – filters the keys as you type. Press <kbd>Enter</kbd> and it answers *which key applies
   here* for a folder (`~/dev/acme/app`) or a host (`nas`, `github.com`).
 - **Status line** – at the bottom of each page: **Configs up to date** with the time they were last
@@ -49,7 +49,7 @@ One row per use, each with a short explanation in plain words:
 | **GitHub / GitLab / Bitbucket account** | **Add key** (copy the public key and open the provider's page), **Test**, change, remove |
 | **Server**, e.g. `meinserver` | **Terminal**, **Files**, **Add key** (put the key into `authorized_keys`, like `ssh-copy-id`), **Test**, change, remove |
 
-The pencil turns a row into its form: a server that got a new IP keeps its key, alias and user. The
+The bin removes a use at once; **Undo** in the message at the bottom brings it back. The pencil turns a row into its form: a server that got a new IP keeps its key, alias and user. The
 last test is forgotten then, it was about the old address. Changing a Git folder moves no
 repositories, it only says where the key applies.
 
@@ -85,7 +85,8 @@ identity applies. **Sign commits** signs every commit in the key's folders with 
 ### Manage
 
 **Archive** moves the key pair to `~/.ssh/archive/`, removes everything Keybund wrote for it and lists
-the pages where you should remove the key at the provider.
+the pages where you should remove the key at the provider. The page of an archived key stays, as a
+record of what it was used for.
 
 ### Generated config
 

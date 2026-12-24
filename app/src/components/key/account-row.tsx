@@ -52,9 +52,10 @@ export function AccountRow({
         name: <span className="font-mono font-normal text-secondary-foreground">{name}</span>,
       })}
       detail={
-        host.alias
+        !profile.archived &&
+        (host.alias
           ? m.account_aliasDetail({ alias: host.alias, host: host.hostname, provider })
-          : m.account_detail({ provider })
+          : m.account_detail({ provider }))
       }
       actions={
         !profile.archived && (

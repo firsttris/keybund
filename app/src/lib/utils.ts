@@ -124,3 +124,8 @@ export function slugify(name: string): string {
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
+
+/** `list` with `item` at `index` (`toSpliced` is too new for macOS 11's WebKit). */
+export function insertAt<T>(list: T[], index: number, item: T): T[] {
+  return [...list.slice(0, index), item, ...list.slice(index)];
+}

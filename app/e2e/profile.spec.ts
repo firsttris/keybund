@@ -111,6 +111,8 @@ test("adds and removes a folder, rejects nested folders", async ({ app }) => {
   await expect(app.getByText("~/work/kunde-b/", { exact: true })).toBeVisible();
   await app.getByRole("button", { name: "Ordner ~/work/kunde-b/ entfernen" }).click();
   await expect(app.getByText("~/work/kunde-b/", { exact: true })).toHaveCount(0);
+  await app.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(app.getByText("~/work/kunde-b/", { exact: true })).toBeVisible();
 });
 
 test("changes a server in its row and opens it", async ({ app }) => {

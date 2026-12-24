@@ -33,7 +33,8 @@ export function UsageRow({
 }: {
   icon: React.ReactNode;
   title: React.ReactNode;
-  detail: React.ReactNode;
+  /** What it means; an archived key has none, its uses are history. */
+  detail?: React.ReactNode;
   actions?: React.ReactNode;
   children?: React.ReactNode;
 }) {
@@ -43,7 +44,7 @@ export function UsageRow({
         {icon}
         <div className="flex min-w-[200px] flex-1 flex-col gap-0.5">
           <span className="text-[13px] font-medium">{title}</span>
-          <span className="text-xs leading-normal text-muted-foreground">{detail}</span>
+          {detail && <span className="text-xs leading-normal text-muted-foreground">{detail}</span>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-1">{actions}</div>}
       </div>

@@ -11,6 +11,8 @@ const mono = "font-mono text-[13px]";
 
 export function KeyCard({ view, onCopy }: { view: ProfileView; onCopy: () => void }) {
   const { key } = view;
+  // Nothing to keep up: an archived key is neither used nor replaced.
+  const { archived } = view.profile;
   return (
     <Card className="col-span-full" aria-labelledby="key-title">
       <CardHeader>
@@ -21,11 +23,13 @@ export function KeyCard({ view, onCopy }: { view: ProfileView; onCopy: () => voi
         <div className="flex flex-wrap gap-1.5">
           {!key.private_exists ? (
             <Badge variant="danger">{m.keyCard_missing()}</Badge>
-          ) : key.age_days != null && key.age_days > 730 ? (
+          ) : !archived && key.age_days != null && key.age_days > 730 ? (
             <Badge variant="warning">{m.keyCard_old()}</Badge>
           ) : null}
-          {key.private_exists && view.in_agent === true && <Badge variant="success">{m.keyCard_inAgent()}</Badge>}
-          {key.private_exists && view.in_agent === false && (
+          {key.private_exists && !archived && view.in_agent === true && (
+            <Badge variant="success">{m.keyCard_inAgent()}</Badge>
+          )}
+          {key.private_exists && !archived && view.in_agent === false && (
             <Badge variant="muted" title={m.keyCard_notInAgentHint()}>
               {m.keyCard_notInAgent()}
             </Badge>

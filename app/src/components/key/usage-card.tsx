@@ -12,7 +12,8 @@ import { FieldError } from "@/components/ui/label";
 import { errorMessage } from "@/lib/api";
 import type { HostEntry, ProfileView } from "@/lib/bindings";
 import { gitAccounts, servers } from "@/lib/categories";
-import { useSetDefault, useUpdateProfile } from "@/lib/queries";
+import { useRemoveUse, useSetDefault, useUpdateProfile } from "@/lib/queries";
+import { insertAt } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 const mono = "font-mono text-[13px]";
@@ -33,7 +34,23 @@ export function UsageCard({ view }: { view: ProfileView }) {
   const accounts = gitAccounts(profile);
   const serverList = servers(profile);
   const empty = profile.folders.length === 0 && profile.hosts.length === 0 && !view.is_default;
-  const removeHost = (h: HostEntry) => update.mutate((p) => ({ ...p, hosts: p.hosts.filter((x) => !sameHost(x, h)) }));
+  const removeUse = useRemoveUse(profile.id);
+  const removeHost = (h: HostEntry) => {
+    const at = profile.hosts.findIndex((x) => sameHost(x, h));
+    return removeUse(
+      h.alias ?? h.hostname,
+      (p) => ({ ...p, hosts: p.hosts.filter((x) => !sameHost(x, h)) }),
+      (p) => (p.hosts.some((x) => sameHost(x, h)) ? p : { ...p, hosts: insertAt(p.hosts, at, h) }),
+    );
+  };
+  const removeFolder = (folder: string) => {
+    const at = profile.folders.indexOf(folder);
+    return removeUse(
+      folder,
+      (p) => ({ ...p, folders: p.folders.filter((x) => x !== folder) }),
+      (p) => (p.folders.includes(folder) ? p : { ...p, folders: insertAt(p.folders, at, folder) }),
+    );
+  };
   const addHost = (host: HostEntry) =>
     update.mutate((p) => ({ ...p, hosts: [...p.hosts, host] }), { onSuccess: () => setAdding(null) });
   const changeHost = (old: HostEntry, host: HostEntry) =>
@@ -61,7 +78,7 @@ export function UsageCard({ view }: { view: ProfileView }) {
   return (
     <Card className="col-span-full" aria-labelledby="usage-title">
       <CardTitle id="usage-title">{m.usage_title()}</CardTitle>
-      <CardDescription>{m.usage_intro()}</CardDescription>
+      <CardDescription>{profile.archived ? m.usage_introArchived() : m.usage_intro()}</CardDescription>
 
       {empty && !adding && !profile.archived && (
         <EmptyUsage onPick={setAdding} canDefault onDefault={() => setDefault.mutate(profile.id)} />
@@ -93,7 +110,7 @@ export function UsageCard({ view }: { view: ProfileView }) {
                 key={f}
                 icon={<Folder aria-hidden className="size-4 text-muted-foreground" />}
                 title={<span className={mono}>{f}</span>}
-                detail={m.usage_folderDetail()}
+                detail={!profile.archived && m.usage_folderDetail()}
                 actions={
                   !profile.archived && (
                     <>
@@ -102,7 +119,7 @@ export function UsageCard({ view }: { view: ProfileView }) {
                         variant="ghost"
                         size="icon"
                         aria-label={m.usage_removeFolder({ folder: f })}
-                        onClick={() => update.mutate((p) => ({ ...p, folders: p.folders.filter((x) => x !== f) }))}
+                        onClick={() => removeFolder(f)}
                       >
                         <Trash2 aria-hidden />
                       </Button>
