@@ -5,6 +5,7 @@
 mod common;
 
 use std::fs;
+use std::process::Stdio;
 
 use common::{has_tools, Sandbox};
 use predicates::prelude::*;
@@ -358,6 +359,67 @@ fn a_server_behind_a_jump_host() {
     sb.cmd().args(["edit", "inner", "--edit-host", "inner", "--proxy-jump", "x;y", "--yes"]).assert().failure();
     sb.cmd().args(["edit", "inner", "--edit-host", "inner", "--proxy-jump", "", "--yes"]).assert().success();
     assert!(!sb.read(".ssh/config.d/keybund.conf").contains("ProxyJump"));
+}
+
+/// A server `nas` that lets the key of the entry `nas` in, reached by its alias.
+#[cfg(unix)]
+fn nas(sb: &Sandbox, sshd: &std::path::Path) -> (common::Killed, std::path::PathBuf) {
+    let dir = sb.dir.path().join("server");
+    fs::create_dir_all(&dir).unwrap();
+    let authorized = dir.join("authorized_keys");
+    fs::write(&authorized, "").unwrap();
+    let (server, port) = common::start_sshd(sshd, &dir, &authorized);
+    let (me, port) = (common::user(), port.to_string());
+    sb.new_profile(
+        "nas",
+        &["--provider", "generic", "--host", "127.0.0.1", "--alias", "nas", "--user", &me, "--port", &port],
+    );
+    fs::write(&authorized, sb.read(".ssh/nas_ed25519.pub")).unwrap();
+    (server, authorized)
+}
+
+/// An ssh-agent of the sandbox's own.
+#[cfg(unix)]
+fn agent(sb: &Sandbox) -> (common::Killed, std::path::PathBuf) {
+    let sock = sb.dir.path().join("agent");
+    let child = std::process::Command::new("ssh-agent").arg("-D").arg("-a").arg(&sock).stdout(Stdio::null()).spawn();
+    let killed = common::Killed(child.unwrap());
+    for _ in 0..250 {
+        if sock.exists() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    (killed, sock)
+}
+
+/// ssh offers the keys in the agent first, and there the old one usually is (`AddKeysToAgent`).
+#[test]
+#[cfg(unix)]
+fn a_new_key_is_tested_while_the_agent_holds_the_old_one() {
+    if !has_tools() {
+        return;
+    }
+    let Some(sshd) = common::sshd_path() else { return };
+    let sb = Sandbox::new();
+    sb.ssh_shim();
+    sb.real_keyscan();
+    let (_server, _) = nas(&sb, &sshd);
+    let (_agent, sock) = agent(&sb);
+    let cmd = |args: &[&str]| {
+        let mut cmd = sb.cmd();
+        cmd.env("SSH_AUTH_SOCK", &sock).args(args);
+        cmd.assert()
+    };
+    let loaded = || {
+        let out = std::process::Command::new("ssh-add").arg("-l").env("SSH_AUTH_SOCK", &sock).output().unwrap();
+        String::from_utf8(out.stdout).unwrap()
+    };
+    cmd(&["trust", "nas", "--yes"]).success();
+    cmd(&["test", "nas"]).success();
+    assert_eq!(loaded().matches("SHA256:").count(), 1, "{}", loaded());
+
+    cmd(&["rotate", "nas"]).success().stdout(predicate::str::contains("works everywhere"));
 }
 
 /// The app and the CLI, or a setup script and the user, writing at the same
