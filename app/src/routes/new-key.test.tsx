@@ -48,6 +48,16 @@ describe("new key", () => {
     expect(backend.state.profiles.find((p) => p.id === "nas")!.hosts).toHaveLength(1);
   });
 
+  it("opens the form for the chosen purpose once, not again after every tab change", async () => {
+    const { user } = await renderApp("/profile/kunde-b?add=server");
+    const form = await screen.findByRole("form", { name: "Server hinzufügen" });
+    await user.click(within(form).getByRole("button", { name: "Abbrechen" }));
+    await user.click(screen.getByRole("tab", { name: "Generierte Config" }));
+    await user.click(screen.getByRole("tab", { name: "Übersicht" }));
+    expect(await screen.findByRole("region", { name: "Wo wird dieser Key benutzt?" })).toBeInTheDocument();
+    expect(screen.queryByRole("form", { name: "Server hinzufügen" })).not.toBeInTheDocument();
+  });
+
   it("refuses a name that is taken", async () => {
     const { user } = await renderApp("/new");
     await user.type(screen.getByLabelText("Name"), "Kunde B");
