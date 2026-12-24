@@ -91,7 +91,7 @@ pub fn restore(env: &Env, config: &mut Config, id: &str) -> Result<String> {
     let mut after = config.clone();
     let mut moves = Vec::new();
     // A key file shared with another entry never went into the archive.
-    if src.starts_with(env.ssh_archive_dir()) {
+    if in_archive(env, &src) {
         let file_name = src.file_name().ok_or_else(|| Error::KeyMissing(profile.key.path.clone()))?;
         let dst = env.expand(&config.settings.keys_dir).join(file_name);
         let dst_pub = with_pub(&dst);
@@ -130,14 +130,13 @@ pub fn delete(env: &Env, config: &mut Config, id: &str) -> Result<()> {
         return Err(Error::NotArchived(id.to_string()));
     }
     let key = env.expand(&profile.key.path);
-    let shared = config.profiles.iter().any(|p| p.id != id && p.key.path == profile.key.path);
+    let mut after = config.clone();
+    after.profiles.retain(|p| p.id != id);
     let mut files = vec![env.ssh_archive_dir().join(format!("known_hosts-{id}"))];
-    if key.starts_with(env.ssh_archive_dir()) && !shared {
+    if in_archive(env, &key) && !is_used(env, &after, &key) {
         files.push(with_pub(&key));
         files.push(key);
     }
-    let mut after = config.clone();
-    after.profiles.retain(|p| p.id != id);
     store::save(env, &after)?;
     *config = after;
     for file in files {
@@ -147,6 +146,12 @@ pub fn delete(env: &Env, config: &mut Config, id: &str) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Keys lie directly in the archive. `starts_with` would also take `archive/../id_ed25519`, which can
+/// come with an imported or hand-written profiles.toml.
+fn in_archive(env: &Env, key: &Path) -> bool {
+    key.parent() == Some(env.ssh_archive_dir().as_path())
 }
 
 /// An entry of `config` has this key file, however its path is written.
