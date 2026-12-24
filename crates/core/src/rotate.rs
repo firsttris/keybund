@@ -32,6 +32,49 @@ pub(crate) fn next_id(id: &str) -> String {
     format!("{id}+next")
 }
 
+/// The name the new key is tested under: no `Host` block matches it.
+const TEST_NAME: &str = "keybund-new-key";
+
+/// What of a `Host` block describes the way to the server and how to talk to it, not the login key.
+const WAY: [&str; 14] = [
+    "hostname",
+    "user",
+    "port",
+    "proxyjump",
+    "proxycommand",
+    "hostkeyalias",
+    "userknownhostsfile",
+    "globalknownhostsfile",
+    "hostkeyalgorithms",
+    "pubkeyacceptedalgorithms",
+    "kexalgorithms",
+    "ciphers",
+    "macs",
+    "bindaddress",
+];
+
+/// `target` (`[user@]name`) without the old key. Its `Host` block still names that one, and ssh
+/// tries keys from the agent before all others (sshconnect2.c, pubkey_prepare): the login would
+/// succeed with the old key and say nothing about the new one. So the test uses a name no block
+/// matches and takes from the block (`ssh -G`) everything but the key.
+///
+/// `None` if `profile` is not a [`next_profile`] or ssh cannot resolve the name.
+pub(crate) fn without_old_key(env: &Env, profile: &Profile, target: &str) -> Option<(Vec<String>, String)> {
+    if !profile.id.ends_with(&next_id("")) {
+        return None;
+    }
+    let (user, name) = target.rsplit_once('@').map_or((None, target), |(u, n)| (Some(u), n));
+    let (block, plain) = (env.ssh_g(name)?, env.ssh_g(TEST_NAME)?);
+    let options = block
+        .lines()
+        .filter(|l| !plain.lines().any(|p| p == *l))
+        .filter_map(|l| l.split_once(' '))
+        .filter(|(key, _)| WAY.contains(key))
+        .flat_map(|(key, value)| ["-o".to_string(), format!("{key}={value}")])
+        .collect();
+    Some((options, user.map_or(TEST_NAME.to_string(), |u| format!("{u}@{TEST_NAME}"))))
+}
+
 /// The state of a running rotation, `None` without one.
 pub fn state(env: &Env, profile: &Profile) -> Option<Rotation> {
     let next = next_profile(profile).ok()?;

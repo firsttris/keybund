@@ -211,6 +211,12 @@ pub fn probe_detached(env: &Env, profile: &Profile, host: &HostEntry) -> Result<
 
 pub fn probe_with(env: &Env, profile: &Profile, host: &HostEntry, prompt: Prompt) -> Result<ProbeResult> {
     let mut args = ssh_args(profile, host);
+    if let Some(at) = args.iter().position(|a| a == "--") {
+        if let Some((options, target)) = crate::rotate::without_old_key(env, profile, &args[at + 1]) {
+            args[at + 1] = target;
+            args.splice(at..at, options);
+        }
+    }
     let key_idx = args.iter().position(|a| a == "-i").map(|i| i + 1).unwrap_or(0);
     let display_args: Vec<String> = args.iter().map(|a| shell_quote(a)).collect();
     args[key_idx] = env.expand(&profile.key.path).display().to_string();
