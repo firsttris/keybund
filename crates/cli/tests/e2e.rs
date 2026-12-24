@@ -443,6 +443,30 @@ fn a_new_key_is_tested_while_the_agent_holds_the_old_one() {
     cmd(&["rotate", "nas"]).success().stdout(predicate::str::contains("works everywhere"));
 }
 
+/// A test puts the new key into the agent (`AddKeysToAgent`); deleted, it must not keep logging in.
+#[test]
+#[cfg(unix)]
+fn a_cancelled_replacement_leaves_the_agent_too() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("p", &["--provider", "github", "--host", "github.com", "--no-browser"]);
+    let (_agent, sock) = agent(&sb);
+    let mut config = keybund_core::store::load(&keybund_core::Env::with_home(&sb.home)).unwrap();
+    keybund_core::rotate::start(&keybund_core::Env::with_home(&sb.home), &mut config, "p", None).unwrap();
+    let next = config.profile("p").unwrap().next_key.clone().unwrap();
+    let ssh_add = || {
+        let mut cmd = std::process::Command::new("ssh-add");
+        cmd.env("SSH_AUTH_SOCK", &sock);
+        cmd
+    };
+    assert!(ssh_add().arg("-q").arg(sb.home.join(&next.path[2..])).status().unwrap().success());
+    sb.cmd().env("SSH_AUTH_SOCK", &sock).args(["rotate", "p", "--cancel"]).assert().success();
+    let left = String::from_utf8(ssh_add().arg("-l").output().unwrap().stdout).unwrap();
+    assert!(!left.contains("SHA256:"), "still in the agent: {left}");
+}
+
 /// The jump host refuses: the server behind it never saw the key and does not need it added.
 #[test]
 #[cfg(unix)]
