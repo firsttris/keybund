@@ -46,6 +46,7 @@ export const commands = {
 	archiveProfile: (id: string, options?: InvokeOptions) => typedError<ArchiveResult, CmdError>(__TAURI_INVOKE("archive_profile", { id }, options)),
 	generatedConfig: (id: string, options?: InvokeOptions) => typedError<GeneratedFile[], CmdError>(__TAURI_INVOKE("generated_config", { id }, options)),
 	importProposals: (options?: InvokeOptions) => typedError<ImportProposal_Serialize[], CmdError>(__TAURI_INVOKE("import_proposals", undefined, options)),
+	importSkipped: (options?: InvokeOptions) => typedError<SkippedBlock[], CmdError>(__TAURI_INVOKE("import_skipped", undefined, options)),
 	importProfiles: (chosen: ImportProposal_Deserialize[], removeOld: boolean, options?: InvokeOptions) => typedError<ImportDone, CmdError>(__TAURI_INVOKE("import_profiles", { chosen, removeOld }, options)),
 	/** Writes all entries and settings (no SSH keys) to a file for another computer. */
 	exportSettings: (path: string, options?: InvokeOptions) => typedError<null, CmdError>(__TAURI_INVOKE("export_settings", { path }, options)),
@@ -722,6 +723,15 @@ export type Settings = {
 	 *  file (removed with the profile).
 	 */
 	known_hosts_per_profile: boolean,
+};
+
+/**  A section with a key of its own that Keybund cannot take over. */
+export type SkippedBlock = {
+	/**  The line as it stands, e.g. `Host web1 web2`. */
+	title: string,
+	/**  Its line number, from 1. */
+	line: number,
+	reason: Msg,
 };
 
 export type Status = "ok" | "warn" | "error";

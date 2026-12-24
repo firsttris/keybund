@@ -15,6 +15,7 @@ export const keys = {
   keys: ["keys"] as const,
   paths: ["paths"] as const,
   importProposals: ["import-proposals"] as const,
+  importSkipped: ["import-skipped"] as const,
   cleanup: ["cleanup"] as const,
   settings: ["settings"] as const,
   transfer: (file: string) => ["transfer", file] as const,
@@ -201,6 +202,10 @@ export function useArchiveProfile() {
 
 export function useImportProposals() {
   return useQuery({ queryKey: keys.importProposals, queryFn: () => api.importProposals() });
+}
+
+export function useImportSkipped() {
+  return useQuery({ queryKey: keys.importSkipped, queryFn: () => api.importSkipped() });
 }
 
 export function useCleanupPreview() {

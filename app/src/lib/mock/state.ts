@@ -1,4 +1,14 @@
-import type { GlobalIdentity, HostEntry, LastTest, Msg, Platform, Profile, Provider, Settings } from "../bindings";
+import type {
+  GlobalIdentity,
+  HostEntry,
+  LastTest,
+  Msg,
+  Platform,
+  Profile,
+  Provider,
+  Settings,
+  SkippedBlock,
+} from "../bindings";
 import { renderAll } from "./render";
 
 export type Args = Record<string, unknown>;
@@ -87,6 +97,8 @@ export interface MockState {
   latency: number;
   /** Host blocks of the user's own ~/.ssh/config. */
   sshBlocks: SshBlock[];
+  /** Sections of it the import cannot read (`import::skipped_blocks`). */
+  skippedBlocks: SkippedBlock[];
   /** Profile whose connection test logs in with another key from ~/.ssh/config. */
   otherKeyFor: string | null;
   /** Keybund's include lines are in the user's files. */
@@ -130,6 +142,8 @@ export interface SshBlock {
   hostname: string;
   identity: string;
   comment: string | null;
+  /** Options Keybund does not carry over (`HostBlock::other`); such a block stays. */
+  other?: string[];
 }
 
 const EXPORT_FILE = "/home/tristan/keybund-export.toml";
@@ -249,6 +263,7 @@ export function seedState(): MockState {
         comment: "Nordlicht-Media",
       },
     ],
+    skippedBlocks: [],
     otherKeyFor: null,
     installed: true,
     installedKeys: [],

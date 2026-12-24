@@ -40,6 +40,7 @@ macro_rules! keybund_commands {
             archive_profile,
             generated_config,
             import_proposals,
+            import_skipped,
             import_profiles,
             export_settings,
             transfer_preview,

@@ -101,11 +101,7 @@ pub fn scan_files(env: &Env) -> Vec<EnvOverride> {
 /// A variable as the user's login shell sets it (`.bashrc`, `.zshrc` …),
 /// which a GUI started from the desktop does not see.
 pub fn login_shell_var(env: &Env, name: &str) -> Option<String> {
-    login_shell_vars(env)?
-        .into_iter()
-        .find(|(k, _)| k == name)
-        .map(|(_, v)| v)
-        .filter(|v| !v.is_empty())
+    login_shell_vars(env)?.into_iter().find(|(k, _)| k == name).map(|(_, v)| v).filter(|v| !v.is_empty())
 }
 
 type Vars = Vec<(String, String)>;

@@ -11,7 +11,7 @@ use keybund_core::apply::{self, ApplyReport, Plan};
 use keybund_core::clone::{self, RepoUrl};
 use keybund_core::gitenv::GlobalIdentity;
 use keybund_core::hostkeys::{self, HostKeyCheck};
-use keybund_core::import::{self, ImportProposal};
+use keybund_core::import::{self, ImportProposal, SkippedBlock};
 use keybund_core::keygen::{self, GenerateOptions, ImportCandidate, KeyInfo};
 use keybund_core::model::{Config, HostEntry, KeyRef, Profile, Provider, Settings};
 use keybund_core::transfer::{self, TransferItem, Transferred};
@@ -496,6 +496,10 @@ pub fn archive_profile(env: &Env, id: &str) -> CmdResult<archive::ArchiveResult>
 
 pub fn import_proposals(env: &Env) -> CmdResult<Vec<ImportProposal>> {
     Ok(import::proposals_for(env)?)
+}
+
+pub fn import_skipped(env: &Env) -> CmdResult<Vec<SkippedBlock>> {
+    Ok(import::skipped_for(env)?)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]

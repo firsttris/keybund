@@ -11,11 +11,26 @@ use keybund_core::{import as import_mod, store, Env};
 use super::{confirm_and_apply, host_label, interactive, print_plan, theme};
 use crate::ui;
 
+/// Entries with a key that the import cannot read.
+fn print_skipped(skipped: &[import_mod::SkippedBlock]) {
+    if skipped.is_empty() {
+        return;
+    }
+    println!();
+    ui::heading("Bleibt, wie es ist:");
+    for s in skipped {
+        println!("  {} {}", s.title, style(format!("(Zeile {})", s.line)).dim());
+        ui::hint(&s.reason.to_string());
+    }
+}
+
 pub fn import(env: &Env, all: bool, yes: bool, keep_old: bool) -> Result<ExitCode> {
     let tty = interactive() && !yes;
     let proposals = import_mod::proposals_for(env)?;
+    let skipped = import_mod::skipped_for(env)?;
     if proposals.is_empty() {
         ui::success("Nichts zu übernehmen – ~/.ssh/config enthält keine Einträge mit eigenem Key, die Keybund noch nicht kennt.");
+        print_skipped(&skipped);
     } else {
         ui::heading("Aus ~/.ssh/config übernehmbar:");
         for (i, p) in proposals.iter().enumerate() {
@@ -33,6 +48,7 @@ pub fn import(env: &Env, all: bool, yes: bool, keep_old: bool) -> Result<ExitCod
                 ui::hint(&note.to_string());
             }
         }
+        print_skipped(&skipped);
         let chosen: Vec<_> = if all || !tty {
             if !all && !yes {
                 println!();

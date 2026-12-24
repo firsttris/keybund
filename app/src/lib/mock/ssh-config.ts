@@ -24,6 +24,11 @@ export function covered(state: MockState, b: SshBlock): boolean {
   );
 }
 
+/** Covered and with nothing Keybund would lose: the cleanup takes it out (`import::migrated_blocks`). */
+export function removable(state: MockState, b: SshBlock): boolean {
+  return covered(state, b) && !b.other?.length;
+}
+
 export function detectProvider(hostname: string): Provider {
   if (hostname.includes("github")) return "github";
   if (hostname.includes("bitbucket")) return "bitbucket";
@@ -63,13 +68,16 @@ export function proposals(state: MockState): ImportProposal[] {
         make_default: asDefault,
         blocks: [b.pattern],
         key_exists: state.keys.has(b.identity),
-        notes: asDefault ? [msg("import_becomesDefault", { host: b.hostname })] : [],
+        notes: [
+          ...(asDefault ? [msg("import_becomesDefault", { host: b.hostname })] : []),
+          ...(b.other?.length ? [msg("import_keepsBlock", { host: b.pattern, options: b.other.join(", ") })] : []),
+        ],
       };
     });
 }
 
 export function cleanupPlan(state: MockState): Plan {
-  const remaining = state.sshBlocks.filter((b) => !covered(state, b));
+  const remaining = state.sshBlocks.filter((b) => !removable(state, b));
   if (remaining.length === state.sshBlocks.length) return { changes: [] };
   const change = lineDiff("~/.ssh/config", renderSshConfig(state.sshBlocks), renderSshConfig(remaining));
   return { changes: [{ ...change, user_file: true }] };
@@ -81,7 +89,7 @@ export function sshConfigChecks(state: MockState): Check[] {
     .flatMap((p) => p.hosts.filter((h) => !h.alias).map((h) => h.hostname));
   return state.sshBlocks.flatMap((b): Check[] => {
     const mixes = shared.includes(b.pattern);
-    const isCovered = covered(state, b);
+    const isCovered = removable(state, b);
     if (!mixes && !isCovered) return [];
     return [
       {

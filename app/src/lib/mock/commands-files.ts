@@ -13,7 +13,7 @@ import type {
 import { type Commands, type Context, sleep } from "./command";
 import { doctorReport } from "./doctor";
 import { applyConfigs, lineDiff, markApplied, planFor } from "./render";
-import { cleanupPlan, covered, proposals, renderSshConfig } from "./ssh-config";
+import { cleanupPlan, proposals, removable, renderSshConfig } from "./ssh-config";
 import { MockError, msg } from "./state";
 import { readExport, transferImport, transferState } from "./transfer";
 import { normalizeFolder, validate } from "./validate";
@@ -76,7 +76,7 @@ export const filesCommands: Commands = {
     if (fix.type === "move_ssh_include") state.doctorIncludeOnTop = true;
     if (fix.type === "apply") markApplied(state);
     if (fix.type === "absolute_ssh_include") state.settings = { ...state.settings, absolute_ssh_include: true };
-    if (fix.type === "cleanup_ssh_config") state.sshBlocks = state.sshBlocks.filter((b) => !covered(state, b));
+    if (fix.type === "cleanup_ssh_config") state.sshBlocks = state.sshBlocks.filter((b) => !removable(state, b));
     return doctorReport(state);
   },
   paths: ({ state }) => {
@@ -92,6 +92,9 @@ export const filesCommands: Commands = {
   },
   import_proposals: ({ state }) => {
     return proposals(state);
+  },
+  import_skipped: ({ state }) => {
+    return structuredClone(state.skippedBlocks);
   },
   import_profiles: ({ state, args }) => {
     const chosen = args.chosen as ImportProposal[];
@@ -110,7 +113,7 @@ export const filesCommands: Commands = {
       report: { written: [...state.applied.keys()], deleted: [], backups: [] },
     };
     if (args.removeOld && cleanupPlan(state).changes.length) {
-      state.sshBlocks = state.sshBlocks.filter((b) => !covered(state, b));
+      state.sshBlocks = state.sshBlocks.filter((b) => !removable(state, b));
       done.report.written.push("~/.ssh/config");
       done.report.backups.push("~/.ssh/config.keybund-backup");
     }
@@ -147,7 +150,7 @@ export const filesCommands: Commands = {
     const plan = cleanupPlan(state);
     if (JSON.stringify(plan.changes.map((c) => c.diff)) !== JSON.stringify(args.expectedDiffs))
       throw new MockError("stale_plan", msg("error_stalePlan", { path: plan.changes[0]?.path ?? "" }));
-    state.sshBlocks = state.sshBlocks.filter((b) => !covered(state, b));
+    state.sshBlocks = state.sshBlocks.filter((b) => !removable(state, b));
     const report: ApplyReport = {
       written: ["~/.ssh/config"],
       deleted: [],

@@ -24,13 +24,91 @@ pub struct HostBlock {
     pub user: Option<String>,
     pub port: Option<u16>,
     pub identity_files: Vec<String>,
-    /// Directives Keybund does not carry over, e.g. `proxyjump`, `localforward`.
+    /// Directives Keybund does not carry over as written, e.g. `ProxyJump`, `LocalForward`.
     pub other: Vec<String>,
     /// Comment line directly above the block, e.g. `Privater Account`.
     pub comment: Option<String>,
     /// Lines `[start, end)` of the block including its comment.
     pub start: usize,
     pub end: usize,
+}
+
+/// A `Host` or `Match` line and what belongs to it.
+struct Section {
+    /// `host` or `match`.
+    keyword: String,
+    /// What follows the keyword: the patterns.
+    value: String,
+    /// The line of the keyword, and the end (exclusive) without what leads into the next section.
+    line: usize,
+    end: usize,
+}
+
+fn sections(lines: &[&str]) -> Vec<Section> {
+    let starts: Vec<(usize, String, String)> = (0..lines.len())
+        .filter_map(|i| keyword_value(lines[i]).map(|(k, v)| (i, k, v)))
+        .filter(|(_, k, _)| k == "host" || k == "match")
+        .collect();
+    let next = starts.iter().skip(1).map(|s| s.0).chain([lines.len()]).collect::<Vec<_>>();
+    starts
+        .into_iter()
+        .zip(next)
+        .map(|((line, keyword, value), next)| {
+            // Blank lines and comments before the next section lead into that one.
+            let mut end = next;
+            while end > line + 1 && (lines[end - 1].trim().is_empty() || lines[end - 1].trim_start().starts_with('#')) {
+                end -= 1;
+            }
+            Section { keyword, value, line, end }
+        })
+        .collect()
+}
+
+/// The pattern of a `Host` line that names exactly one host.
+fn single_host(section: &Section) -> Option<&str> {
+    let mut patterns = section.value.split_whitespace();
+    let first = patterns.next().filter(|p| !p.contains(['*', '?', '!']))?;
+    (section.keyword == "host" && patterns.next().is_none()).then_some(first)
+}
+
+/// A section with a key of its own that Keybund cannot take over.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct SkippedBlock {
+    /// The line as it stands, e.g. `Host web1 web2`.
+    pub title: String,
+    /// Its line number, from 1.
+    pub line: u32,
+    pub reason: Msg,
+}
+
+/// Sections with an `IdentityFile` that [`parse_ssh_config`] leaves out, so the import can say so
+/// instead of passing over them in silence.
+pub fn skipped_blocks(ssh_config: &str) -> Vec<SkippedBlock> {
+    let lines: Vec<&str> = ssh_config.lines().collect();
+    let has_key = |s: &Section| {
+        lines[s.line + 1..s.end].iter().any(|l| keyword_value(l).is_some_and(|(k, _)| k == "identityfile"))
+    };
+    sections(&lines)
+        .iter()
+        .filter(|s| single_host(s).is_none() && has_key(s))
+        .map(|s| SkippedBlock {
+            title: lines[s.line].trim().to_string(),
+            line: s.line as u32 + 1,
+            reason: if s.keyword == "match" {
+                msg!("import_skippedMatch")
+            } else if s.value.contains(['*', '?', '!']) {
+                msg!("import_skippedPattern")
+            } else {
+                msg!("import_skippedSeveral")
+            },
+        })
+        .collect()
+}
+
+/// [`skipped_blocks`] of the current `~/.ssh/config`.
+pub fn skipped_for(env: &Env) -> Result<Vec<SkippedBlock>> {
+    Ok(skipped_blocks(&fsutil::read_optional(&env.ssh_config())?.unwrap_or_default()))
 }
 
 fn keyword_value(line: &str) -> Option<(String, String)> {
@@ -49,25 +127,10 @@ fn keyword_value(line: &str) -> Option<(String, String)> {
 /// no negation). `Match` blocks and global options are ignored.
 pub fn parse_ssh_config(text: &str) -> Vec<HostBlock> {
     let lines: Vec<&str> = text.lines().collect();
-    let starts: Vec<usize> = (0..lines.len())
-        .filter(|&i| keyword_value(lines[i]).is_some_and(|(k, _)| k == "host" || k == "match"))
-        .collect();
     let mut blocks = Vec::new();
-    for (n, &i) in starts.iter().enumerate() {
-        let (keyword, value) = keyword_value(lines[i]).unwrap_or_default();
-        let next = starts.get(n + 1).copied().unwrap_or(lines.len());
-        // The block ends before blank lines and comments that lead into the next one.
-        let mut end = next;
-        while end > i + 1 && (lines[end - 1].trim().is_empty() || lines[end - 1].trim_start().starts_with('#')) {
-            end -= 1;
-        }
-        if keyword != "host" {
-            continue;
-        }
-        let patterns: Vec<&str> = value.split_whitespace().collect();
-        if patterns.len() != 1 || patterns[0].contains(['*', '?', '!']) {
-            continue;
-        }
+    for section in sections(&lines) {
+        let Some(pattern) = single_host(&section) else { continue };
+        let (i, end) = (section.line, section.end);
         // One comment line directly above the Host line belongs to the block.
         // A longer comment is the file's header ("managed by chezmoi", "do not
         // edit"), not the block's name, and stays where it is.
@@ -80,7 +143,7 @@ pub fn parse_ssh_config(text: &str) -> Vec<HostBlock> {
             .then(|| lines[i - 1].trim_start().trim_start_matches('#').trim().to_string())
             .filter(|c| !c.is_empty());
         let mut block = HostBlock {
-            pattern: patterns[0].to_string(),
+            pattern: pattern.to_string(),
             hostname: None,
             user: None,
             port: None,
@@ -98,7 +161,10 @@ pub fn parse_ssh_config(text: &str) -> Vec<HostBlock> {
                 Some((k, v)) if k == "identityfile" => block.identity_files.push(v),
                 // Implied by Keybund's own Host block.
                 Some((k, _)) if k == "identitiesonly" || k == "addkeystoagent" => {}
-                Some((k, _)) => block.other.push(k),
+                Some(_) => {
+                    let name = line.trim().split(|c: char| c.is_whitespace() || c == '=').next();
+                    block.other.extend(name.map(str::to_string));
+                }
                 None => {}
             }
         }
@@ -222,6 +288,11 @@ pub fn proposals(env: &Env, config: &Config, ssh_config: &str) -> Vec<ImportProp
         if blocks.iter().any(|b| b.identity_files.len() > 1) {
             notes.push(msg!("import_severalIdentityFiles"));
         }
+        for b in blocks.iter().filter(|b| !b.other.is_empty()) {
+            let mut options = b.other.clone();
+            options.dedup();
+            notes.push(msg!("import_keepsBlock", host = &b.pattern, options = options.join(", ")));
+        }
         let key_exists = env.expand(&key).exists();
         if !key_exists {
             notes.push(msg!("import_keyFileMissing", path = &key));
@@ -341,7 +412,7 @@ mod tests {
         let env = Env::with_home("/home/t");
         let text = "Host srv\n  HostName 1.2.3.4\n  IdentityFile ~/.ssh/k\n  ProxyJump bastion\n\nHost plain\n  HostName 5.6.7.8\n  IdentityFile ~/.ssh/k\n  IdentitiesOnly yes\n";
         let blocks = parse_ssh_config(text);
-        assert_eq!(blocks[0].other, ["proxyjump"]);
+        assert_eq!(blocks[0].other, ["ProxyJump"]);
         assert!(blocks[1].other.is_empty());
         let mut config = Config::default();
         config.profiles.push(Profile {
@@ -357,6 +428,25 @@ mod tests {
         let migrated = migrated_blocks(&env, &config, &blocks);
         assert_eq!(migrated.iter().map(|b| b.pattern.as_str()).collect::<Vec<_>>(), ["plain"]);
         assert!(without_blocks(text, &migrated).contains("ProxyJump bastion"));
+    }
+
+    #[test]
+    fn says_what_the_import_leaves_out() {
+        let text = "Host web1 web2\n  IdentityFile ~/.ssh/web\n\nHost *.lan\n  IdentityFile ~/.ssh/lan\n\nHost *\n  ServerAliveInterval 60\n\nMatch host foo\n  IdentityFile ~/.ssh/foo\n\nHost ok\n  IdentityFile ~/.ssh/ok\n  LocalForward 1 a:1\n  LocalForward 2 a:2\n";
+        let found: Vec<(String, u32, String)> =
+            skipped_blocks(text).into_iter().map(|s| (s.title, s.line, s.reason.key)).collect();
+        assert_eq!(
+            found,
+            [
+                ("Host web1 web2".to_string(), 1, "import_skippedSeveral".to_string()),
+                ("Host *.lan".to_string(), 4, "import_skippedPattern".to_string()),
+                ("Match host foo".to_string(), 10, "import_skippedMatch".to_string()),
+            ],
+            "a block without a key of its own (Host *) concerns no key"
+        );
+        let notes = &proposals(&Env::with_home("/home/t"), &Config::default(), text)[0].notes;
+        let kept = notes.iter().find(|n| n.key == "import_keepsBlock").expect("a note about LocalForward");
+        assert!(kept.to_string().contains("LocalForward") && !kept.to_string().contains("LocalForward, LocalForward"));
     }
 
     /// The ssh config of the issue report.

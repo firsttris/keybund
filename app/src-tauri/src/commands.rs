@@ -299,6 +299,12 @@ pub async fn import_proposals(state: State<'_, AppState>) -> CmdResult<Vec<keybu
 }
 
 #[tauri::command]
+pub async fn import_skipped(state: State<'_, AppState>) -> CmdResult<Vec<keybund_core::import::SkippedBlock>> {
+    let env = state.env.clone();
+    blocking(move || api::import_skipped(&env)).await
+}
+
+#[tauri::command]
 pub async fn import_profiles(
     state: State<'_, AppState>,
     chosen: Vec<keybund_core::import::ImportProposal>,
