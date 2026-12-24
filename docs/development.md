@@ -64,7 +64,7 @@ HOME=$(mktemp -d) cargo run -p keybund-cli -- doctor
 1. Change the module in `crates/core/src/`, with unit tests in the same file.
 2. If the generated files change, run `cargo test -p keybund-core render`; review the new snapshots
    in `crates/core/src/snapshots/` and accept them with `just snapshots`.
-3. If behaviour that the app relies on changes, mirror it in `app/src/lib/mock/backend.ts` – the
+3. If behaviour that the app relies on changes, mirror it in `app/src/lib/mock/` – the
    mock's contract tests (`backend.test.ts`) and the end-to-end tests must describe the real backend,
    not a fantasy.
 
@@ -88,7 +88,7 @@ documentation pictures (they show the dark theme).
 
 ### The mock backend
 
-`app/src/lib/mock/backend.ts` implements every Tauri command in memory: profiles, rendering, the
+`app/src/lib/mock/` implements every Tauri command in memory: profiles, rendering, the
 doctor, host key prompts, connection tests with success and failure, imports, uninstall. It is used
 whenever the frontend does not run inside Tauri – `just dev-mock`, Vitest, Playwright and the
 screenshots. Its seed data (`seedState()`) is the demo you see in the pictures. In the browser
