@@ -24,9 +24,20 @@ pub fn copy(env: &Env, id: &str, print: bool) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
-pub fn test(env: &Env, id: &str, host: Option<&str>) -> Result<ExitCode> {
+/// One key, or without `id` every key that has a host.
+pub fn test(env: &Env, id: Option<&str>, host: Option<&str>) -> Result<ExitCode> {
     let config = store::load(env)?;
-    run_probe(env, config.profile(id)?, host)
+    if let Some(id) = id {
+        return run_probe(env, config.profile(id)?, host);
+    }
+    let mut result = ExitCode::SUCCESS;
+    for profile in config.active_profiles().filter(|p| !p.hosts.is_empty()) {
+        ui::heading(&profile.name);
+        if run_probe(env, profile, None)? != ExitCode::SUCCESS {
+            result = ExitCode::FAILURE;
+        }
+    }
+    Ok(result)
 }
 
 pub(super) fn run_probe(env: &Env, profile: &Profile, only: Option<&str>) -> Result<ExitCode> {

@@ -12,7 +12,7 @@ keybund edit <KEY> [options]               change name, folders, hosts, identity
 keybund copy <KEY> [--print]               public key to the clipboard
 keybund install-key <KEY> [--host H]       add the key: on servers like ssh-copy-id, at GitHub/GitLab/Bitbucket copy & open page
 keybund trust <KEY> [--host H] [--yes]     check and confirm the host keys of a key's servers
-keybund test <KEY> [--host H]              connection test
+keybund test <KEY> [--host H] | --all      connection test
 keybund which [PATH|HOST]                  which key is used here – and why?
 keybund clone <URL> [--key KEY] [--dest D] clone into the Git folder of the matching key
 keybund remotes [KEY] [--yes]              find repositories with HTTPS remotes in the Git folders, switch them to ssh
@@ -158,9 +158,9 @@ good; without a terminal it needs `--yes`.
 
 ## Connections
 
-### `keybund test <KEY> [--host H]`
+### `keybund test <KEY> [--host H]` / `keybund test --all`
 
-Tests the connection to each host of the key (or only `H`) with exactly this key
+Tests the connection to each host of the key (only `H`, or with `--all` every host of every key) with exactly this key
 (`IdentitiesOnly=yes`, no password login). Prints the result per host – “Connected as @user” on
 GitHub/GitLab/Bitbucket, “Login successful” on a server – and, on failure, the steps of the
 connection, the command to try yourself and the next step (e.g. `keybund install-key …`). Each

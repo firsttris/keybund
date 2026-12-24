@@ -1093,3 +1093,23 @@ fn a_key_that_is_not_added_yet_is_not_switched_silently() {
     assert!(!sb.read(".config/keybund/profiles.toml").contains("next_key"));
     assert!(sb.path(".ssh/p_ed25519").exists());
 }
+
+#[test]
+fn test_all_covers_every_key() {
+    if !has_tools() {
+        return;
+    }
+    let sb = Sandbox::new();
+    sb.new_profile("A", &["--host", "github.com", "--provider", "github"]);
+    sb.new_profile("B", &["--host", "gitlab.com", "--provider", "gitlab"]);
+    sb.fake_ssh("Hi tristan! You've successfully authenticated", 1);
+    // The fake answers like GitHub: GitLab's greeting is another one, so that test fails.
+    sb.cmd()
+        .args(["test", "--all"])
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains("github.com: Connected as @tristan"))
+        .stderr(predicate::str::contains("gitlab.com:"));
+    // Forgetting the key is no silent "all".
+    sb.cmd().arg("test").assert().code(2);
+}

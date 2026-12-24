@@ -68,8 +68,11 @@ enum Command {
     },
     /// Test the connection (exit code 0 on success)
     Test {
-        #[arg(value_name = "KEY")]
-        profile: String,
+        #[arg(value_name = "KEY", required_unless_present = "all")]
+        profile: Option<String>,
+        /// Test every host of every key
+        #[arg(long, conflicts_with_all = ["profile", "host"])]
+        all: bool,
         /// Only this host (alias or hostname/IP); default: all hosts of the key
         #[arg(long)]
         host: Option<String>,
@@ -248,7 +251,7 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Command::New(args) => commands::new(&env, *args),
         Command::Edit(args) => commands::edit(&env, *args),
         Command::Copy { profile, print } => commands::copy(&env, &profile, print),
-        Command::Test { profile, host } => commands::test(&env, &profile, host.as_deref()),
+        Command::Test { profile, host, .. } => commands::test(&env, profile.as_deref(), host.as_deref()),
         Command::Trust { profile, host, yes } => commands::trust(&env, &profile, host.as_deref(), yes),
         Command::InstallKey { profile, host } => commands::install_key(&env, &profile, host.as_deref()),
         Command::Which { target } => commands::which(&env, target.as_deref()),

@@ -29,7 +29,8 @@ restart. Error messages, doctor checks and connection tests follow the chosen la
   an offer to take over entries from your `~/.ssh/config` – or “All fine”;
 - **How Keybund works**: three sentences for newcomers, can be closed;
 - **Your SSH keys**: a card per key with its file, what it is used for and when it last connected
-  successfully.
+  successfully. **Test all** tests every account and server of every key, one after the other; failures
+  show up on the card and under **To do**.
 
 ## The key page
 

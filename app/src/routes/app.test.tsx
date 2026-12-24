@@ -250,3 +250,16 @@ describe("doctor", () => {
     expect(backend.state.settings.absolute_ssh_include).toBe(true);
   });
 });
+
+it("tests all connections one after the other", async () => {
+  const { user, backend } = await renderApp("/");
+  await user.click(await screen.findByRole("button", { name: "Alle testen" }));
+  expect(await screen.findByText("1 von 4 Verbindungen hat nicht geklappt")).toBeInTheDocument();
+  expect([...backend.state.lastTests.keys()].sort()).toEqual([
+    "acme/gitlab.kunde.de",
+    "kunde-b/github.com",
+    "privat/github.com",
+    "privat/meinserver",
+  ]);
+  expect(await screen.findByRole("button", { name: "Alle testen" })).toBeEnabled();
+});

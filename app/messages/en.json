@@ -304,6 +304,19 @@
   "home_takeOver": "Take over existing keys",
   "home_transfer": "From another computer",
   "home_yourKeys": "Your SSH keys",
+  "testAll_start": "Test all",
+  "testAll_running": "Testing {done}/{total} …",
+  "testAll_fine": "All connections work",
+  "testAll_failed": [
+    {
+      "declarations": ["input failed", "input total", "local failedPlural = failed: plural"],
+      "selectors": ["failedPlural"],
+      "match": {
+        "failedPlural=one": "{failed} of {total} connections failed",
+        "failedPlural=other": "{failed} of {total} connections failed"
+      }
+    }
+  ],
   "home_doctorFailed": "Checking ssh and Git failed: {error}",
   "home_toDoctor": "Open doctor",
   "home_importAvailable": [
