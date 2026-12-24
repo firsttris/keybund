@@ -28,7 +28,7 @@ pub fn rotate(env: &Env, id: &str, finish: bool, cancel: bool, yes: bool) -> Res
     }
     let next = rotate::next_profile(config.profile(id)?)?;
     ui::hint(&next.key.path);
-    let missing = add_everywhere(env, &config, &next)?;
+    let missing = add_everywhere(env, &config, id, &next)?;
     if missing.is_empty() {
         ui::success(&format!("The new key works everywhere. Switch over: keybund rotate {id} --finish"));
         if interactive() && Confirm::with_theme(&theme()).with_prompt("Switch over now?").default(true).interact()? {
@@ -54,11 +54,12 @@ fn passphrase() -> Result<String> {
 
 /// Tests the new key on every host and puts it on the servers that do not know it. Returns the hosts
 /// where it does not work yet.
-fn add_everywhere(env: &Env, config: &Config, next: &Profile) -> Result<Vec<String>> {
+fn add_everywhere(env: &Env, config: &Config, id: &str, next: &Profile) -> Result<Vec<String>> {
     let mut missing = Vec::new();
     for host in &next.hosts {
         let name = host.target_name();
-        if let Err(e) = host_key_ok(env, &config.settings, next, host, false) {
+        // Host keys belong to the entry: ssh reads `known_hosts.d/<id>`, whichever key logs in.
+        if let Err(e) = host_key_ok(env, &config.settings, config.profile(id)?, host, false) {
             ui::error(&format!("{name}: {e}"));
             missing.push(name.to_string());
             continue;
