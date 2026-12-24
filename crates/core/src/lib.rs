@@ -25,6 +25,7 @@ pub mod keyinstall;
 pub mod model;
 pub mod probe;
 pub mod provider;
+pub mod remotes;
 pub mod render;
 pub mod store;
 pub mod transfer;

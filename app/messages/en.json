@@ -135,6 +135,7 @@
   "which_noAgent": "No ssh-agent reachable.",
   "which_localOverride": "The folder belongs to the key “{name}”, but git uses another key. Check the repository's local config.",
   "which_noSshCommand": "Git sets no core.sshCommand here – ssh picks the key itself.",
+  "which_httpsRemote": "The remote “{remote}” uses HTTPS ({url}): Git logs in with a user name and token there, no SSH key takes part.",
   "which_notARepo": "Not a Git repository: applies to all repositories in this folder.",
   "which_viaDefault": "default key",
   "which_defaultApplies": "The folder belongs to no key, the default key applies.",

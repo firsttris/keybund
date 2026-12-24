@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::i18n::Msg;
 use crate::model::{Config, KeyRef, Profile};
 use crate::msg;
-use crate::{gitenv, keygen, process, Env, Result};
+use crate::{gitenv, keygen, process, remotes, Env, Result};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -126,6 +126,9 @@ fn which_folder(env: &Env, config: &Config, query: &str) -> Result<WhichResult> 
         }
         if result.key_path.is_none() {
             result.notes.push(msg!("which_noSshCommand"));
+        }
+        for r in remotes::https_remotes(env, &dir) {
+            result.notes.push(msg!("which_httpsRemote", remote = &r.name, url = &r.url));
         }
     } else if let Some((p, folder)) = &folder_match {
         result.key_path = Some(p.key.path.clone());

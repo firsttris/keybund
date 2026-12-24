@@ -135,6 +135,7 @@
   "which_noAgent": "Kein ssh-agent erreichbar.",
   "which_localOverride": "Der Ordner gehört zum Key „{name}“, git verwendet aber einen anderen Key. Lokale Repo-Config prüfen.",
   "which_noSshCommand": "Git setzt hier kein core.sshCommand – ssh wählt den Key selbst.",
+  "which_httpsRemote": "Das Remote „{remote}“ läuft über HTTPS ({url}): Dort meldet sich Git mit Benutzername und Token an, kein SSH-Key ist beteiligt.",
   "which_notARepo": "Kein Git-Repo: gilt für alle Repos in diesem Ordner.",
   "which_viaDefault": "Standard-Key",
   "which_defaultApplies": "Ordner gehört zu keinem Key, es gilt der Standard-Key.",

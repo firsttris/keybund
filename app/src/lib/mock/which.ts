@@ -42,7 +42,12 @@ export function which(state: MockState, query: string): WhichResult {
       git_name: p.git?.name ?? null,
       git_email: p.git?.email ?? null,
       agent_loaded: true,
-      notes: match ? [] : [msg("which_defaultApplies")],
+      notes: [
+        ...(match ? [] : [msg("which_defaultApplies")]),
+        ...[...state.httpsRepos]
+          .filter(([repo]) => dir.startsWith(`${repo}/`))
+          .map(([, url]) => msg("which_httpsRemote", { remote: "origin", url })),
+      ],
     };
   }
   const aliased = active.find((p) => p.hosts.some((h) => h.alias === q));

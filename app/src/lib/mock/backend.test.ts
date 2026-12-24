@@ -134,6 +134,9 @@ describe("mock backend contract", () => {
   it("resolves folders and hosts", async () => {
     const b = backend();
     expect(await b.invoke("which", { query: "~/dev/acme/repo" })).toMatchObject({ profile_id: "acme", mode: "folder" });
+    expect(await b.invoke("which", { query: "~/dev/acme/altes-repo" })).toMatchObject({
+      notes: [{ key: "which_httpsRemote" }],
+    });
     expect(await b.invoke("which", { query: "~/elsewhere" })).toMatchObject({
       profile_id: "privat",
       via: { key: "which_viaDefault" },

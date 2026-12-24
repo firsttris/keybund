@@ -286,6 +286,30 @@ fn which_outside_profiles_and_with_local_override() {
 }
 
 #[test]
+fn which_says_when_a_repository_does_not_use_ssh() {
+    if !has("git") || !has("ssh-keygen") {
+        return;
+    }
+    let (_dir, env, config) = setup();
+    apply::apply_config(&env, &config).unwrap();
+    let repo = env.home.join("dev/kunde-b/x");
+    fs::create_dir_all(&repo).unwrap();
+    git(&env, &repo, &["init", "-q"]);
+    git(&env, &repo, &["remote", "add", "origin", "https://me:ghp_secret@git.example.org/b/x.git"]);
+    git(&env, &repo, &["remote", "add", "fork", "git@git.example.org:me/x.git"]);
+    let notes = || {
+        let r = which::which(&env, &config, &repo.display().to_string()).unwrap();
+        r.notes.into_iter().filter(|n| n.key == "which_httpsRemote").map(|n| n.to_string()).collect::<Vec<_>>()
+    };
+    let found = notes();
+    assert_eq!(found.len(), 1);
+    assert!(found[0].contains("https://git.example.org/b/x.git") && !found[0].contains("ghp_secret"), "{found:?}");
+    // git itself turns the URL into ssh: then the key does take part.
+    git(&env, &repo, &["config", "url.git@git.example.org:.pushInsteadOf", "https://me:ghp_secret@git.example.org/"]);
+    assert!(notes().is_empty());
+}
+
+#[test]
 fn which_host_lists_profiles_sharing_it() {
     if !has("ssh") || !has("ssh-keygen") {
         return;

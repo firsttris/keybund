@@ -132,6 +132,11 @@ That is Keybund's own password dialog (macOS brings none): ssh needs the passphr
 password of a server, and the app has no terminal to ask in. With `UseKeychain` the passphrase is
 stored in the Keychain afterwards; you are not asked again.
 
+### Git asks for a user name and password
+
+The repository's remote is `https://…`: no SSH key takes part there. **Which key?** says so for the
+repository's folder. Switch it with `git remote set-url origin git@github.com:org/repo.git`.
+
 ### Dolphin: `sftp://nas` asks for a password or does not find the host
 
 See the doctor's Dolphin check above. Dolphin also needs the host's key in a known_hosts file it

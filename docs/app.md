@@ -115,7 +115,8 @@ thinks they should use:
   it, and which `includeIf` brought it in (also for linked worktrees);
 - for a **host**: `ssh -G <host>` – the key, `IdentitiesOnly`, hostname, user and port;
 - for both: whether the key is loaded in the agent, and notes when something is off (a repository
-  with its own `core.sshCommand` that overrides the folder rule, a missing key file, no agent).
+  with its own `core.sshCommand` that overrides the folder rule, a remote over HTTPS, where no SSH
+  key takes part, a missing key file, no agent).
 
 ## Doctor
 

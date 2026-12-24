@@ -93,6 +93,8 @@ export interface MockState {
   openTabs: boolean;
   clipboard: string | null;
   cloned: string[];
+  /** Repositories with an HTTPS remote: folder → URL of `origin` (`remotes::https_remotes`). */
+  httpsRepos: Map<string, string>;
   /** Artificial latency for slow commands (ms). */
   latency: number;
   /** Host blocks of the user's own ~/.ssh/config. */
@@ -248,6 +250,7 @@ export function seedState(): MockState {
     openTabs: false,
     clipboard: null,
     cloned: [],
+    httpsRepos: new Map([["~/dev/acme/altes-repo", "https://gitlab.kunde.de/team/altes-repo.git"]]),
     latency: 300,
     sshBlocks: [
       {
