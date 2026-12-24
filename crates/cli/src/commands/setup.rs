@@ -25,15 +25,15 @@ pub fn config(env: &Env, key: Option<&str>, value: Option<&str>) -> Result<ExitC
     };
     const KEYS: [&str; 4] = ["projects-dir", "keys-dir", "absolute-ssh-include", "known-hosts-per-profile"];
     if !KEYS.contains(&key) {
-        bail!("Unbekannte Einstellung „{key}“ ({})", KEYS.join(", "));
+        bail!("Unknown setting “{key}” ({})", KEYS.join(", "));
     }
     let Some(value) = value else {
-        bail!("Wert fehlt: keybund config {key} <wert>");
+        bail!("Value missing: keybund config {key} <value>");
     };
     let flag = |v: &str| match v {
         "true" | "ja" | "an" | "on" | "1" => Ok(true),
         "false" | "nein" | "aus" | "off" | "0" => Ok(false),
-        _ => bail!("„{v}“ ist kein Ja/Nein-Wert (true/false)"),
+        _ => bail!("“{v}” is not a yes/no value (true/false)"),
     };
     let s = &mut config.settings;
     match key {
@@ -42,13 +42,13 @@ pub fn config(env: &Env, key: Option<&str>, value: Option<&str>) -> Result<ExitC
         "absolute-ssh-include" => s.absolute_ssh_include = flag(value)?,
         "known-hosts-per-profile" => s.known_hosts_per_profile = flag(value)?,
         _ => {
-            bail!("Unbekannte Einstellung „{key}“ (projects-dir, keys-dir, absolute-ssh-include, known-hosts-per-profile)")
+            bail!("Unknown setting “{key}” (projects-dir, keys-dir, absolute-ssh-include, known-hosts-per-profile)")
         }
     }
     store::save(env, &config)?;
-    ui::success(&format!("{key} gespeichert"));
+    ui::success(&format!("{key} saved"));
     if matches!(key, "absolute-ssh-include" | "known-hosts-per-profile") {
-        ui::hint("Mit `keybund apply` übernehmen.");
+        ui::hint("Run `keybund apply` to use it.");
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -58,17 +58,17 @@ pub fn apply(env: &Env, dry_run: bool, yes: bool) -> Result<ExitCode> {
     let plan = apply::plan(env, &config)?;
     if dry_run {
         if plan.is_empty() {
-            ui::success("Configs sind aktuell");
+            ui::success("Configs are up to date");
         } else {
             print_plan(&plan);
-            println!("{} Datei(en), +{} −{} Zeilen", plan.changes.len(), plan.added(), plan.removed());
+            println!("{} file(s), +{} −{} lines", plan.changes.len(), plan.added(), plan.removed());
         }
         return Ok(ExitCode::SUCCESS);
     }
     // Writing the user's own files needs a yes: asked, or --yes.
     if !yes && !interactive() && !plan.is_empty() {
         print_plan(&plan);
-        bail!("Ohne Terminal nur mit --yes");
+        bail!("Without a terminal only with --yes");
     }
     confirm_and_apply(env, &plan, yes)?;
     Ok(ExitCode::SUCCESS)
@@ -93,17 +93,17 @@ pub fn doctor(env: &Env, fix: bool) -> Result<ExitCode> {
                 ui::hint(&d.to_string());
             }
             if c.fix.is_some() && !fix {
-                ui::hint("→ automatisch behebbar mit `keybund doctor --fix`");
+                ui::hint("→ `keybund doctor --fix` can fix this");
             }
         }
     }
     let problems = report.problems();
     println!();
     if problems == 0 {
-        ui::success("Alles in Ordnung");
+        ui::success("Everything is fine");
         Ok(ExitCode::SUCCESS)
     } else {
-        ui::warn(&format!("{problems} Hinweis(e)"));
+        ui::warn(&format!("{problems} problem(s)"));
         Ok(ExitCode::FAILURE)
     }
 }
@@ -112,14 +112,14 @@ pub fn set_default(env: &Env, id: Option<&str>) -> Result<ExitCode> {
     let mut config = store::load(env)?;
     if let Some(id) = id {
         if config.profile(id)?.archived {
-            bail!("Key „{id}“ ist archiviert");
+            bail!("Key “{id}” is archived");
         }
     }
     config.default_profile = id.map(str::to_string);
     store::save(env, &config)?;
     match id {
-        Some(id) => ui::success(&format!("Standard-Key: {id}")),
-        None => ui::success("Kein Standard-Key mehr – außerhalb der Git-Ordner wählt ssh den Key selbst"),
+        Some(id) => ui::success(&format!("Default key: {id}")),
+        None => ui::success("No default key any more – outside the Git folders ssh chooses the key itself"),
     }
     // Like the app: the choice applies right away.
     let plan = apply::plan(env, &config)?;
@@ -131,23 +131,23 @@ pub fn archive(env: &Env, id: &str, yes: bool) -> Result<ExitCode> {
     let mut config: Config = store::load(env)?;
     let name = config.profile(id)?.name.clone();
     if !yes && !interactive() {
-        bail!("Ohne Terminal nur mit --yes – archivieren verschiebt den Key");
+        bail!("Without a terminal only with --yes – archiving moves the key");
     }
     if !yes
         && interactive()
         && !Confirm::with_theme(&theme())
-            .with_prompt(format!("Key „{name}“ archivieren? Der Key wandert nach ~/.ssh/archive/"))
+            .with_prompt(format!("Archive the key “{name}”? It moves to ~/.ssh/archive/"))
             .default(false)
             .interact()?
     {
         return Ok(ExitCode::SUCCESS);
     }
     let result = archive_mod::archive(env, &mut config, id)?;
-    ui::success(&format!("„{name}“ archiviert, Key liegt unter {}", result.key_path));
+    ui::success(&format!("“{name}” archived, the key is at {}", result.key_path));
     let plan = apply::plan(env, &config)?;
     confirm_and_apply(env, &plan, true)?;
     for url in &result.remove_key_urls {
-        ui::hint(&format!("Key beim Provider entfernen: {url}"));
+        ui::hint(&format!("Remove the key at the provider: {url}"));
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -156,32 +156,32 @@ pub fn uninstall(env: &Env, restore_backups: bool, purge: bool, yes: bool) -> Re
     let opts = uninstall_mod::UninstallOptions { restore_backups, purge };
     let preview = uninstall_mod::preview(env, opts)?;
     if preview.plan.is_empty() {
-        ui::success("Nichts zu entfernen – Keybund hat keine Spuren hinterlassen.");
+        ui::success("Nothing to remove – Keybund left no traces.");
         return Ok(ExitCode::SUCCESS);
     }
     print_plan(&preview.plan);
     if preview.backups_available && !restore_backups {
-        ui::hint("Mit --restore-backups kommen ~/.ssh/config und ~/.gitconfig wieder so, wie sie vor Keybund waren.");
+        ui::hint("--restore-backups brings ~/.ssh/config and ~/.gitconfig back as they were before Keybund.");
     }
     if !yes
         && interactive()
-        && !Confirm::with_theme(&theme()).with_prompt("Keybund entfernen?").default(false).interact()?
+        && !Confirm::with_theme(&theme()).with_prompt("Remove Keybund?").default(false).interact()?
     {
         return Ok(ExitCode::SUCCESS);
     }
     if !yes && !interactive() {
-        bail!("Ohne Terminal nur mit --yes");
+        bail!("Without a terminal only with --yes");
     }
     let report = uninstall_mod::uninstall(env, &preview.plan)?;
     ui::success(&format!(
-        "Keybund entfernt: {} Datei(en) geändert, {} gelöscht",
+        "Keybund removed: {} file(s) changed, {} deleted",
         report.written.len(),
         report.deleted.len()
     ));
-    ui::hint("Deine Keys in ~/.ssh sind unverändert.");
+    ui::hint("Your keys in ~/.ssh are unchanged.");
     if !purge {
         ui::hint(
-            "Deine Keys stehen weiter in ~/.config/keybund/profiles.toml – `keybund apply` richtet alles wieder ein.",
+            "Your entries are still in ~/.config/keybund/profiles.toml – `keybund apply` sets everything up again.",
         );
     }
     Ok(ExitCode::SUCCESS)

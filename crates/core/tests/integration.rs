@@ -512,8 +512,8 @@ fn git_ssh_command_in_the_shell_config_is_reported() {
 
     let r = which::which(&env, &config, "~/dev/kunde-a").unwrap();
     assert_eq!(r.key_path.as_deref(), Some("~/.ssh/old_key"));
-    assert_eq!(r.via.as_ref().map(|v| v.to_string()).as_deref(), Some("GIT_SSH_COMMAND"));
-    assert_eq!(r.source.as_deref(), Some("~/.config/fish/config.fish:2"));
+    assert_eq!(r.source.as_deref(), Some("GIT_SSH_COMMAND"));
+    assert_eq!(r.via.as_ref().map(|v| v.to_string()).as_deref(), Some("~/.config/fish/config.fish:2"));
     assert!(r.notes[0].to_string().starts_with("GIT_SSH_COMMAND ist gesetzt"));
 }
 

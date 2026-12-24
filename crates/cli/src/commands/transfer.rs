@@ -22,12 +22,12 @@ pub fn export(env: &Env, file: Option<&Path>, force: bool) -> Result<ExitCode> {
         return Ok(ExitCode::SUCCESS);
     };
     if file.exists() && !force {
-        bail!("{} gibt es schon – mit --force überschreiben", file.display());
+        bail!("{} exists already – overwrite it with --force", file.display());
     }
     transfer::export_to(env, file)?;
-    ui::success(&format!("Exportiert nach {}", file.display()));
-    ui::hint("SSH-Keys sind nicht dabei – die kopierst du getrennt aus ~/.ssh.");
-    ui::hint(&format!("Auf dem anderen Rechner: keybund import {}", file.display()));
+    ui::success(&format!("Exported to {}", file.display()));
+    ui::hint("SSH keys are not included – copy those separately from ~/.ssh.");
+    ui::hint(&format!("On the other computer: keybund import {}", file.display()));
     Ok(ExitCode::SUCCESS)
 }
 
@@ -38,9 +38,9 @@ pub fn import_file(env: &Env, file: &Path, all: bool, yes: bool, replace: bool) 
     ui::heading(&format!("In {}:", file.display()));
     for i in &items {
         let state = match i.state {
-            TransferState::New => style("neu").green(),
-            TransferState::Same => style("schon da").dim(),
-            TransferState::Different => style("hier anders").yellow(),
+            TransferState::New => style("new").green(),
+            TransferState::Same => style("already here").dim(),
+            TransferState::Different => style("different here").yellow(),
         };
         println!("  {} {} {state}", style(&i.profile.name).bold(), style(format!("({})", i.profile.id)).dim());
         ui::row("Key", &i.profile.key.path);
@@ -50,29 +50,29 @@ pub fn import_file(env: &Env, file: &Path, all: bool, yes: bool, replace: bool) 
     println!();
     let open: Vec<_> = items.iter().filter(|i| i.state != TransferState::Same).collect();
     if open.is_empty() {
-        ui::success("Alles schon da");
+        ui::success("Everything is here already");
         return Ok(ExitCode::SUCCESS);
     }
     let preset = |i: &transfer::TransferItem| i.state == TransferState::New || replace;
     let ids: Vec<String> = if all || yes || !interactive() {
         if !all && !yes {
-            ui::hint("Mit --all oder --yes importieren.");
+            ui::hint("Import with --all or --yes.");
             return Ok(ExitCode::SUCCESS);
         }
         for i in open.iter().filter(|i| !preset(i)) {
-            ui::warn(&format!("{} bleibt, wie es hier ist – mit --replace ersetzen", i.profile.name));
+            ui::warn(&format!("{} stays as it is here – replace it with --replace", i.profile.name));
         }
         open.iter().filter(|i| preset(i)).map(|i| i.profile.id.clone()).collect()
     } else {
         let labels: Vec<String> = open
             .iter()
             .map(|i| {
-                let note = if i.state == TransferState::Different { " – ersetzt den Eintrag hier" } else { "" };
+                let note = if i.state == TransferState::Different { " – replaces the entry here" } else { "" };
                 format!("{}{note}", i.profile.name)
             })
             .collect();
         let picked = MultiSelect::with_theme(&theme())
-            .with_prompt("Welche importieren? (Leertaste wählt, Enter bestätigt)")
+            .with_prompt("Which ones to import? (space selects, enter confirms)")
             .items(&labels)
             .defaults(&open.iter().map(|i| preset(i)).collect::<Vec<_>>())
             .interact()?;
@@ -82,12 +82,12 @@ pub fn import_file(env: &Env, file: &Path, all: bool, yes: bool, replace: bool) 
         return Ok(ExitCode::SUCCESS);
     }
     let done = transfer::import(env, file, &ids)?;
-    ui::success(&format!("{} Eintrag/Einträge importiert: {}", done.ids.len(), done.ids.join(", ")));
+    ui::success(&format!("{} entries imported: {}", done.ids.len(), done.ids.join(", ")));
     if !confirm_and_apply(env, &apply::plan(env, &store::load(env)?)?, yes)? {
-        ui::warn("Configs nicht geschrieben – später mit `keybund apply`.");
+        ui::warn("Configs not written – do it later with `keybund apply`.");
     }
     if !done.missing_keys.is_empty() {
-        ui::warn("Diese Key-Dateien fehlen noch – samt .pub vom anderen Rechner kopieren:");
+        ui::warn("These key files are still missing – copy them with their .pub from the other computer:");
         for path in &done.missing_keys {
             ui::hint(path);
         }

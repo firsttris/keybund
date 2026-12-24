@@ -82,7 +82,7 @@ are planned.
 
 English and German. It follows the system language (German for `de_*`, English for everything else)
 and can be switched under **Settings → Language**; error messages, doctor checks and connection tests
-follow too. The command line is in German for now. A new language is one more
+follow too. The command line is in English. A new language is one more
 `app/messages/<lang>.json` – see [Development](development.md#translations).
 
 ## How is Keybund licensed?

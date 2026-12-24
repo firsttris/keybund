@@ -20,7 +20,7 @@ pub fn copy(env: &Env, id: &str, print: bool) -> Result<ExitCode> {
         return Ok(ExitCode::SUCCESS);
     }
     system::copy_to_clipboard(&public)?;
-    ui::success(&format!("Pubkey von „{}“ kopiert", p.name));
+    ui::success(&format!("Public key of “{}” copied", p.name));
     Ok(ExitCode::SUCCESS)
 }
 
@@ -31,7 +31,7 @@ pub fn test(env: &Env, id: &str, host: Option<&str>) -> Result<ExitCode> {
 
 pub(super) fn run_probe(env: &Env, profile: &Profile, only: Option<&str>) -> Result<ExitCode> {
     if profile.hosts.is_empty() {
-        bail!("Key „{}“ hat keinen Host", profile.id);
+        bail!("Key “{}” has no host", profile.id);
     }
     let hosts: Vec<&HostEntry> = profile
         .hosts
@@ -41,7 +41,7 @@ pub(super) fn run_probe(env: &Env, profile: &Profile, only: Option<&str>) -> Res
         })
         .collect();
     if let (true, Some(name)) = (hosts.is_empty(), only) {
-        bail!("Key „{}“ hat keinen Host {name}", profile.id);
+        bail!("Key “{}” has no host {name}", profile.id);
     }
     let mut ok = true;
     let settings = store::load(env)?.settings;
@@ -61,9 +61,9 @@ pub(super) fn run_probe(env: &Env, profile: &Profile, only: Option<&str>) -> Res
             ok = false;
             ui::error(&format!("{}: {}", r.host, r.message));
             print_steps(&r.steps);
-            ui::hint(&format!("Befehl: {}", r.command));
+            ui::hint(&format!("Command: {}", r.command));
             if r.key_rejected {
-                ui::hint(&format!("Key eintragen: keybund install-key {} --host {}", profile.id, host.target_name()));
+                ui::hint(&format!("Add the key: keybund install-key {} --host {}", profile.id, host.target_name()));
             }
         }
     }
@@ -94,16 +94,16 @@ pub fn trust(env: &Env, id: &str, host: Option<&str>, yes: bool) -> Result<ExitC
         })
         .collect();
     if targets.is_empty() {
-        bail!("Key „{id}“ hat keinen Host {}", host.unwrap_or_default());
+        bail!("Key “{id}” has no host {}", host.unwrap_or_default());
     }
     for target in targets {
         if keybund_core::hostkeys::is_known(env, &config.settings, p, target) {
-            ui::success(&format!("{}: Host-Key ist bekannt", target.target_name()));
+            ui::success(&format!("{}: host key is known", target.target_name()));
             continue;
         }
         let check = keybund_core::hostkeys::check(env, &config.settings, p, target)?;
         if let keybund_core::hostkeys::HostKeyCheck::Unreachable { .. } = check {
-            bail!("{} ist nicht erreichbar – Host-Key nicht geprüft", target.target_name());
+            bail!("{} cannot be reached – host key not checked", target.target_name());
         }
         confirm_host_key(env, &config.settings, p, target, yes, check)?;
     }
@@ -127,8 +127,8 @@ pub fn install_key(env: &Env, id: &str, host: Option<&str>) -> Result<ExitCode> 
         .collect();
     if targets.is_empty() {
         match host {
-            Some(name) => bail!("Key „{id}“ hat keinen Host {name}"),
-            None => bail!("Key „{id}“ hat keinen Host"),
+            Some(name) => bail!("Key “{id}” has no host {name}"),
+            None => bail!("Key “{id}” has no host"),
         }
     }
     let mut ok = true;
@@ -138,10 +138,7 @@ pub fn install_key(env: &Env, id: &str, host: Option<&str>) -> Result<ExitCode> 
         } else {
             // keyinstall connects with StrictHostKeyChecking=yes: confirm first.
             host_key_ok(env, &config.settings, p, target, false)?;
-            ui::hint(&format!(
-                "Melde mich an {} an (Passwort oder ein bereits eingetragener Key) …",
-                target.target_name()
-            ));
+            ui::hint(&format!("Logging in to {} (password, or a key that is already there) …", target.target_name()));
             let r = keyinstall::install(env, p, target)?;
             if r.success {
                 ui::success(&r.message.to_string());
@@ -164,17 +161,17 @@ fn add_to_account(env: &Env, p: &Profile, host: &HostEntry) -> Result<bool> {
     let name = host.provider.display_name();
     let public = keygen::read_public(env, &p.key)?.line();
     let Some(url) = provider::add_key_url(host.provider, &host.hostname) else {
-        bail!("Für {} kenne ich keine Seite zum Eintragen", host.hostname);
+        bail!("No page to add a key is known for {}", host.hostname);
     };
     match system::copy_to_clipboard(&public) {
-        Ok(()) => ui::success("Pubkey in der Zwischenablage"),
+        Ok(()) => ui::success("The public key is in the clipboard"),
         Err(_) => println!("{public}"),
     }
-    println!("Bei {name} als neuen SSH-Key einfügen: {url}");
+    println!("Paste it at {name} as a new SSH key: {url}");
     if p.git.as_ref().is_some_and(|g| g.sign) {
-        ui::hint("Für signierte Commits dort zusätzlich als „Signing Key“ eintragen.");
+        ui::hint("For signed commits add it there a second time as a “Signing Key”.");
     }
     system::open_url(&url).ok();
-    ui::hint(&format!("Danach prüfen: keybund test {} --host {}", p.id, host.target_name()));
+    ui::hint(&format!("Then check: keybund test {} --host {}", p.id, host.target_name()));
     Ok(true)
 }

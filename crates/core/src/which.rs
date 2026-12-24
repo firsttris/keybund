@@ -159,12 +159,12 @@ fn which_folder(env: &Env, config: &Config, query: &str) -> Result<WhichResult> 
     if let Some(o) = overrides.iter().find(|o| o.name == "GIT_SSH_COMMAND") {
         result.key_path = identity_from_ssh_command(&o.value).map(|k| contract_str(env, &k));
         result.identities_only = Some(o.value.contains("IdentitiesOnly=yes"));
-        result.source = Some(o.origin.clone());
-        result.via = Some(msg!("common_text", text = "GIT_SSH_COMMAND"));
-        result.notes.insert(0, msg!("which_gitSshCommand", origin = &o.origin, value = &o.value));
+        result.source = Some("GIT_SSH_COMMAND".into());
+        result.via = Some(o.origin.clone());
+        result.notes.insert(0, msg!("which_gitSshCommand", value = &o.value).nested("origin", o.origin.clone()));
     }
     if let Some(o) = overrides.iter().find(|o| o.name == "GIT_CONFIG_GLOBAL") {
-        result.notes.insert(0, msg!("which_gitConfigGlobal", origin = &o.origin, value = &o.value));
+        result.notes.insert(0, msg!("which_gitConfigGlobal", value = &o.value).nested("origin", o.origin.clone()));
     }
 
     result.profile_id = result

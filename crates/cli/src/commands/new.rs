@@ -16,52 +16,52 @@ use crate::{system, ui};
 
 #[derive(Args)]
 pub struct NewArgs {
-    /// Anzeigename, z. B. „Kunde C“
+    /// Display name, e.g. "Client C"
     #[arg(long)]
     name: Option<String>,
-    /// Key-ID (Standard: aus dem Namen abgeleitet)
+    /// Key ID (default: derived from the name)
     #[arg(long)]
     id: Option<String>,
     #[arg(long)]
     color: Option<String>,
     #[arg(long, value_enum)]
     provider: Option<ProviderArg>,
-    /// Hostname, z. B. github.com oder gitlab.kunde.de
+    /// Hostname, e.g. github.com or gitlab.client.com
     #[arg(long)]
     host: Option<String>,
-    /// SSH-Alias für Server, z. B. meinserver
+    /// SSH alias for a server, e.g. myserver
     #[arg(long)]
     alias: Option<String>,
     #[arg(long)]
     user: Option<String>,
     #[arg(long)]
     port: Option<u16>,
-    /// Git-Ordner (wird angelegt, falls nötig)
+    /// Git folder (created if missing)
     #[arg(long)]
     folder: Vec<String>,
     #[arg(long)]
     git_name: Option<String>,
     #[arg(long)]
     git_email: Option<String>,
-    /// Commits mit dem SSH-Key signieren
+    /// Sign commits with the SSH key
     #[arg(long)]
     sign: bool,
-    /// Vorhandenen Key verwenden statt einen neuen zu erzeugen
+    /// Use an existing key instead of generating one
     #[arg(long)]
     key: Option<String>,
-    /// Kommentar für einen neuen Key
+    /// Comment of a new key
     #[arg(long)]
     comment: Option<String>,
-    /// Als Standard-Key setzen
+    /// Make it the default key
     #[arg(long)]
     default: bool,
-    /// Ohne Rückfragen anwenden
+    /// Apply without asking
     #[arg(long, short)]
     yes: bool,
-    /// Configs nicht schreiben
+    /// Do not write the configs
     #[arg(long)]
     no_apply: bool,
-    /// Provider-Seite nicht im Browser öffnen
+    /// Do not open the provider's page in the browser
     #[arg(long)]
     no_browser: bool,
 }
@@ -73,18 +73,18 @@ pub fn new(env: &Env, args: NewArgs) -> Result<ExitCode> {
     // 1. Name
     let name = match args.name.clone() {
         Some(n) => n,
-        None if tty => ask("Name des Keys", None)?,
+        None if tty => ask("Name of the key", None)?,
         None => require(None, "--name")?,
     };
     let id = args.id.clone().unwrap_or_else(|| store::slugify(&name));
     if !store::is_valid_id(&id) {
-        bail!("Ungültige Key-ID „{id}“ – mit --id angeben");
+        bail!("Invalid key ID “{id}” – pass one with --id");
     }
     if config.profiles.iter().any(|p| p.id == id) {
-        bail!("Einen Key „{id}“ gibt es schon");
+        bail!("There is already a key “{id}”");
     }
 
-    // 2. Provider und Host
+    // 2. Provider and host
     let provider: Provider = match args.provider {
         Some(p) => p.into(),
         None if tty => {
@@ -102,14 +102,14 @@ pub fn new(env: &Env, args: NewArgs) -> Result<ExitCode> {
     let alias = match (&args.alias, provider) {
         (Some(a), _) => Some(a.clone()),
         (None, Provider::Generic) if tty => {
-            Some(ask("SSH-Alias (z. B. meinserver)", Some(hostname.split('.').next().unwrap_or("server").into()))?)
+            Some(ask("SSH alias (e.g. myserver)", Some(hostname.split('.').next().unwrap_or("server").into()))?)
         }
         _ => None,
     };
     let user = match (&args.user, provider) {
         (Some(u), _) => Some(u.clone()),
         (None, Provider::Generic) if tty => {
-            let u = ask("Benutzer", Some(std::env::var("USER").unwrap_or_default()))?;
+            let u = ask("User", Some(std::env::var("USER").unwrap_or_default()))?;
             (!u.is_empty()).then_some(u)
         }
         _ => None,
@@ -123,31 +123,31 @@ pub fn new(env: &Env, args: NewArgs) -> Result<ExitCode> {
         provider,
     };
 
-    // 3. Projektordner
+    // 3. Git folder
     let mut folders = args.folder.clone();
     if folders.is_empty() && tty && provider.is_git_host() {
-        folders.push(ask("Git-Ordner", Some(config.settings.project_folder(&id)))?);
+        folders.push(ask("Git folder", Some(config.settings.project_folder(&id)))?);
     }
     let folders: Vec<String> = folders.iter().map(|f| store::normalize_folder(env, f)).collect();
 
-    // 4. Git-Identität: suggested from ~/.gitconfig; the same values mean
+    // 4. Git identity: suggested from ~/.gitconfig; the same values mean
     // "follow ~/.gitconfig", so nothing is stored for the key.
     let git = if provider.is_git_host() || args.git_email.is_some() || args.git_name.is_some() {
         let global = keybund_core::gitenv::global_identity(env);
         let git_name = match args.git_name.clone() {
             Some(n) => n,
-            None if tty => ask("Git-Name", global.name.clone())?,
+            None if tty => ask("Git name", global.name.clone())?,
             None => global.name.clone().unwrap_or_default(),
         };
         let git_email = match args.git_email.clone() {
             Some(e) => e,
-            None if tty => ask("Git-E-Mail", global.email.clone())?,
+            None if tty => ask("Git e-mail", global.email.clone())?,
             None => global.email.clone().unwrap_or_default(),
         };
         let sign = if args.sign || !tty {
             args.sign
         } else {
-            Confirm::with_theme(&theme()).with_prompt("Commits mit diesem Key signieren?").default(false).interact()?
+            Confirm::with_theme(&theme()).with_prompt("Sign commits with this key?").default(false).interact()?
         };
         let same = |v: &str, g: &Option<String>| v.trim() == g.as_deref().unwrap_or_default();
         if !sign && same(&git_name, &global.name) && same(&git_email, &global.email) {
@@ -189,8 +189,8 @@ pub fn new(env: &Env, args: NewArgs) -> Result<ExitCode> {
             let comment = args.comment.clone().unwrap_or_else(|| default_comment(&id));
             let passphrase = if tty {
                 Password::with_theme(&theme())
-                    .with_prompt("Passphrase (leer für keine)")
-                    .with_confirmation("Wiederholen", "Passphrasen stimmen nicht überein")
+                    .with_prompt("Passphrase (empty for none)")
+                    .with_confirmation("Repeat", "The passphrases do not match")
                     .allow_empty_password(true)
                     .interact()?
             } else {
@@ -200,7 +200,7 @@ pub fn new(env: &Env, args: NewArgs) -> Result<ExitCode> {
                 env,
                 &GenerateOptions { path: path.clone(), comment: comment.clone(), passphrase: Some(passphrase) },
             )?;
-            ui::success(&format!("Key erzeugt: {path}"));
+            ui::success(&format!("Key created: {path}"));
             ui::hint(info.fingerprint.as_deref().unwrap_or_default());
             KeyRef { path, comment: Some(comment) }
         }
@@ -208,7 +208,7 @@ pub fn new(env: &Env, args: NewArgs) -> Result<ExitCode> {
     // Folders only once the key is there: a refused key leaves nothing behind.
     for f in &folders {
         let path = env.expand(f);
-        std::fs::create_dir_all(&path).with_context(|| format!("Ordner {f} kann nicht angelegt werden"))?;
+        std::fs::create_dir_all(&path).with_context(|| format!("Cannot create the folder {f}"))?;
     }
 
     let profile = Profile {
@@ -227,39 +227,39 @@ pub fn new(env: &Env, args: NewArgs) -> Result<ExitCode> {
         config.default_profile = Some(id.clone());
     }
     store::save(env, &config)?;
-    ui::success(&format!("Key „{name}“ gespeichert"));
+    ui::success(&format!("Key “{name}” saved"));
 
-    // 6. Diff anzeigen und anwenden
+    // 6. Show the diff and apply it
     if !args.no_apply {
         let plan = apply::plan(env, &config)?;
         if !confirm_and_apply(env, &plan, args.yes)? {
-            ui::warn("Configs nicht geschrieben – später mit `keybund apply`.");
+            ui::warn("Configs not written – do it later with `keybund apply`.");
             return Ok(ExitCode::SUCCESS);
         }
     }
 
-    // 7. Pubkey in die Zwischenablage, Provider-Seite öffnen
+    // 7. Public key to the clipboard, open the provider's page
     let public = keygen::read_public(env, &profile.key)?.line();
     match system::copy_to_clipboard(&public) {
-        Ok(()) => ui::success("Pubkey liegt in der Zwischenablage"),
+        Ok(()) => ui::success("The public key is in the clipboard"),
         Err(_) => {
-            ui::warn("Zwischenablage nicht verfügbar, Pubkey:");
+            ui::warn("No clipboard available, the public key:");
             println!("{public}");
         }
     }
     if let Some(url) = provider::add_key_url(host.provider, &host.hostname) {
-        ui::hint(&format!("Key eintragen: {url}"));
+        ui::hint(&format!("Add the key: {url}"));
         if tty && !args.no_browser {
             let _ = system::open_url(&url);
         }
     } else if provider == Provider::Generic {
-        ui::hint(&format!("Key auf dem Server eintragen: keybund install-key {}", profile.id));
+        ui::hint(&format!("Add the key to the server: keybund install-key {}", profile.id));
     }
 
-    // 8. „Ich hab ihn eingetragen“ → Verbindungstest
+    // 8. The key is added → connection test
     if tty
         && Confirm::with_theme(&theme())
-            .with_prompt("Key eingetragen? Verbindung jetzt testen")
+            .with_prompt("Added the key? Test the connection now")
             .default(true)
             .interact()?
     {

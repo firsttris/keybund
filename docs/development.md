@@ -115,7 +115,8 @@ written) and `hostKeyError` (`host_key_check` fails with that error kind).
   unchanged page gives an identical picture. Every page is taken dark (`screenshot-*.png`) and light
   (`screenshot-*-light.png`), for the README's `<picture>` and the home page's two color schemes. The workflow **Update screenshots** (Actions → Run
   workflow) runs it in the official Playwright image and commits the pictures that changed.
-- The README, the documentation and the screenshots are in English; the app is English and German.
+- The README, the documentation and the screenshots are in English; the app is English and German, the
+  CLI English only.
 
 ## Translations
 

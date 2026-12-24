@@ -14,7 +14,8 @@ use std::time::{Duration, Instant, SystemTime};
 
 use serde::{Deserialize, Serialize};
 
-use crate::Env;
+use crate::i18n::Msg;
+use crate::{msg, Env};
 
 pub const WATCHED: [&str; 2] = ["GIT_SSH_COMMAND", "GIT_CONFIG_GLOBAL"];
 
@@ -23,8 +24,8 @@ pub const WATCHED: [&str; 2] = ["GIT_SSH_COMMAND", "GIT_CONFIG_GLOBAL"];
 pub struct EnvOverride {
     pub name: String,
     pub value: String,
-    /// Where it is set, e.g. `~/.config/fish/config.fish:12` or `Login-Shell`.
-    pub origin: String,
+    /// Where it is set, e.g. `~/.config/fish/config.fish:12` or “your login shell”.
+    pub origin: Msg,
 }
 
 /// Shell config files that commonly set environment variables.
@@ -91,7 +92,11 @@ pub fn scan_files(env: &Env) -> Vec<EnvOverride> {
         let Ok(text) = std::fs::read_to_string(&file) else { continue };
         for (i, line) in text.lines().enumerate() {
             if let Some((name, value)) = parse_assignment(line) {
-                out.push(EnvOverride { name, value, origin: format!("{}:{}", env.contract(&file), i + 1) });
+                out.push(EnvOverride {
+                    name,
+                    value,
+                    origin: msg!("common_text", text = format!("{}:{}", env.contract(&file), i + 1)),
+                });
             }
         }
     }
@@ -199,15 +204,14 @@ pub fn detect_with(env: &Env, process: &[(String, String)], shell: Option<&[(Str
     let files = scan_files(env);
     let mut out: Vec<EnvOverride> = Vec::new();
     for name in WATCHED {
-        let value = process
-            .iter()
-            .find(|(k, _)| k == name)
-            .map(|(_, v)| (v.clone(), "Umgebung von Keybund"))
-            .or_else(|| shell?.iter().find(|(k, _)| k == name).map(|(_, v)| (v.clone(), "Login-Shell")));
+        let value =
+            process.iter().find(|(k, _)| k == name).map(|(_, v)| (v.clone(), msg!("gitEnv_process"))).or_else(|| {
+                shell?.iter().find(|(k, _)| k == name).map(|(_, v)| (v.clone(), msg!("gitEnv_loginShell")))
+            });
         let in_file = files.iter().find(|f| f.name == name);
         let found = match (value, in_file) {
             (Some((value, _)), Some(f)) => Some(EnvOverride { name: name.into(), value, origin: f.origin.clone() }),
-            (Some((value, origin)), None) => Some(EnvOverride { name: name.into(), value, origin: origin.into() }),
+            (Some((value, origin)), None) => Some(EnvOverride { name: name.into(), value, origin }),
             // Only in a file the login shell did not confirm (or could not be
             // asked): still worth reporting, the file is the cause.
             (None, Some(f)) if shell.is_none() => Some(f.clone()),
@@ -329,7 +333,7 @@ mod tests {
         let shell = kv(&[("GIT_SSH_COMMAND", "ssh -i ~/.ssh/old"), ("PATH", "/usr/bin")]);
         let found = detect_with(&env, &[], Some(&shell));
         assert_eq!(found.len(), 1);
-        assert_eq!(found[0].origin, "~/.config/fish/conf.d/git.fish:2");
+        assert_eq!(found[0].origin.to_string(), "~/.config/fish/conf.d/git.fish:2");
         assert_eq!(found[0].value, "ssh -i ~/.ssh/old");
 
         // The login shell says it is not set (line inside an if, removed meanwhile ...): trust the shell.
@@ -342,7 +346,7 @@ mod tests {
     fn own_environment_and_harmless_global_config() {
         let env = Env::with_home("/home/t");
         let found = detect_with(&env, &kv(&[("GIT_SSH_COMMAND", "ssh -v")]), None);
-        assert_eq!(found[0].origin, "Umgebung von Keybund");
+        assert_eq!(found[0].origin.key, "gitEnv_process");
         assert!(detect_with(&env, &kv(&[("GIT_CONFIG_GLOBAL", "/home/t/.gitconfig")]), None).is_empty());
         assert_eq!(
             detect_with(&env, &kv(&[("GIT_CONFIG_GLOBAL", "/home/t/other")]), None)[0].name,

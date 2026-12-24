@@ -98,7 +98,7 @@ quoted where needed. Hostnames and URLs are passed to `ssh`, `ssh-keyscan` and `
 
 Keybund itself makes no network connections and has no telemetry. The only connections are the
 ones you trigger, made by OpenSSH and Git: a connection test, adding a key to a server
-(`ssh`), fetching host keys (`ssh-keyscan`) and cloning (`git`). “Key eintragen” for GitHub, GitLab
+(`ssh`), fetching host keys (`ssh-keyscan`) and cloning (`git`). “Add key” for GitHub, GitLab
 and Bitbucket opens a page in your browser – Keybund needs no token and no login there.
 
 ## Environment variables that switch Keybund off

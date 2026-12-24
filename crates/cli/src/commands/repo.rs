@@ -15,31 +15,31 @@ pub fn which(env: &Env, target: Option<&str>) -> Result<ExitCode> {
     let config = store::load(env)?;
     let r = which_mod::which(env, &config, target.unwrap_or(""))?;
     ui::heading(&r.query);
-    ui::row("Key", r.key_path.as_deref().unwrap_or("– (ssh wählt selbst)"));
+    ui::row("Key", r.key_path.as_deref().unwrap_or("– (ssh chooses itself)"));
     if let Some(fp) = &r.fingerprint {
         ui::row("Fingerprint", fp);
     }
     if let Some(id) = &r.profile_id {
         let name = config.profile(id).map(|p| p.name.clone()).unwrap_or_else(|_| id.clone());
-        ui::row("Key", &name);
+        ui::row("Name", &name);
     }
     if let Some(src) = &r.source {
         let via = r.via.as_ref().map(|v| format!(" · via {v}")).unwrap_or_default();
-        ui::row("Quelle", &format!("{src}{via}"));
+        ui::row("Source", &format!("{src}{via}"));
     }
     if let (Some(n), Some(e)) = (&r.git_name, &r.git_email) {
-        ui::row("Git-Identität", &format!("{n} <{e}>"));
+        ui::row("Git identity", &format!("{n} <{e}>"));
     }
     if let Some(h) = &r.hostname {
         let user = r.user.as_deref().map(|u| format!("{u}@")).unwrap_or_default();
         let port = r.port.map(|p| format!(":{p}")).unwrap_or_default();
-        ui::row("Ziel", &format!("{user}{h}{port}"));
+        ui::row("Target", &format!("{user}{h}{port}"));
     }
     if let Some(io) = r.identities_only {
-        ui::row("IdentitiesOnly", if io { "ja, nur dieser Key wird angeboten" } else { "nein" });
+        ui::row("IdentitiesOnly", if io { "yes, only this key is offered" } else { "no" });
     }
     if let Some(loaded) = r.agent_loaded {
-        ui::row("Agent", if loaded { "geladen" } else { "nicht geladen" });
+        ui::row("Agent", if loaded { "loaded" } else { "not loaded" });
     }
     for n in &r.notes {
         ui::hint(&n.to_string());
@@ -56,7 +56,7 @@ pub fn clone(env: &Env, url: &str, profile: Option<&str>, dest: Option<PathBuf>)
             let matches = clone_mod::matching_profiles(&config, &parsed);
             match matches.as_slice() {
                 [only] => only,
-                [] => bail!("Kein Key hat den Host {} – mit --key wählen", parsed.host),
+                [] => bail!("No key has the host {} – choose one with --key", parsed.host),
                 many if interactive() => {
                     let items: Vec<&str> = many.iter().map(|p| p.name.as_str()).collect();
                     let idx = Select::with_theme(&theme()).with_prompt("Key").items(&items).default(0).interact()?;
@@ -64,7 +64,7 @@ pub fn clone(env: &Env, url: &str, profile: Option<&str>, dest: Option<PathBuf>)
                 }
                 many => {
                     let ids: Vec<&str> = many.iter().map(|p| p.id.as_str()).collect();
-                    bail!("Mehrere Keys nutzen {}: {} – mit --key wählen", parsed.host, ids.join(", "))
+                    bail!("Several keys use {}: {} – choose one with --key", parsed.host, ids.join(", "))
                 }
             }
         }
@@ -73,8 +73,8 @@ pub fn clone(env: &Env, url: &str, profile: Option<&str>, dest: Option<PathBuf>)
         Some(d) => d,
         None => clone_mod::target_dir(env, profile, &parsed)?,
     };
-    ui::hint(&format!("Key „{}“ → {}", profile.name, env.contract(&target)));
+    ui::hint(&format!("Key “{}” → {}", profile.name, env.contract(&target)));
     let target = clone_mod::clone(env, profile, url, Some(target))?;
-    ui::success(&format!("Geklont nach {}", env.contract(&target)));
+    ui::success(&format!("Cloned into {}", env.contract(&target)));
     Ok(ExitCode::SUCCESS)
 }

@@ -79,7 +79,7 @@ fn two_customers_on_github_full_lifecycle() {
     );
 
     // 5. doctor finds the pre-existing global github.com entry.
-    sb.cmd().arg("doctor").assert().code(1).stdout(predicate::str::contains("Globaler Eintrag für github.com"));
+    sb.cmd().arg("doctor").assert().code(1).stdout(predicate::str::contains("Global entry for github.com"));
 
     // 6. Clone into the right profile (git's insteadOf redirects to a local remote).
     let remote = sb.dir.path().join("remote");
@@ -95,7 +95,7 @@ fn two_customers_on_github_full_lifecycle() {
         .args(["clone", "git@github.com:team/portal.git"])
         .assert()
         .failure()
-        .stderr(predicate::str::contains("Mehrere Keys nutzen github.com"));
+        .stderr(predicate::str::contains("Several keys use github.com"));
     sb.cmd().args(["clone", "git@github.com:team/portal.git", "--profile", "kunde-a"]).assert().success();
     let cloned = sb.path("dev/kunde-a/portal");
     assert!(cloned.join(".git").is_dir());
@@ -111,10 +111,10 @@ fn two_customers_on_github_full_lifecycle() {
     assert!(!sb.path(".config/keybund/git/kunde-b.gitconfig").exists());
     assert!(!sb.read(".config/keybund/git/index.gitconfig").contains("kunde-b"));
     sb.cmd().arg("list").assert().success().stdout(predicate::str::contains("Kunde B").not());
-    sb.cmd().args(["list", "--all"]).assert().success().stdout(predicate::str::contains("archiviert"));
+    sb.cmd().args(["list", "--all"]).assert().success().stdout(predicate::str::contains("archived"));
 
     // 8. Everything is in sync; a second apply changes nothing.
-    sb.cmd().args(["apply", "--dry-run"]).assert().success().stdout(predicate::str::contains("Configs sind aktuell"));
+    sb.cmd().args(["apply", "--dry-run"]).assert().success().stdout(predicate::str::contains("Configs are up to date"));
 }
 
 #[test]
@@ -133,14 +133,14 @@ fn doctor_fix_repairs_permissions_and_include() {
             .unwrap();
 
         sb.cmd().arg("doctor").assert().code(1).stdout(
-            predicate::str::contains("Include steht nicht ganz oben")
-                .and(predicate::str::contains("zu offenen Rechten")),
+            predicate::str::contains("The Include is not at the top")
+                .and(predicate::str::contains("too open permissions")),
         );
         // The sandbox has no ssh-agent, so doctor still reports that one hint.
         sb.cmd().args(["doctor", "--fix"]).assert().stdout(
-            predicate::str::contains("✓ Include steht ganz oben")
-                .and(predicate::str::contains("✓ Private Keys haben Rechte 600"))
-                .and(predicate::str::contains("✓ Configs sind aktuell")),
+            predicate::str::contains("✓ The Include is at the top")
+                .and(predicate::str::contains("✓ Private keys have permissions 600"))
+                .and(predicate::str::contains("✓ Configs are up to date")),
         );
         assert_eq!(fs::metadata(sb.path(".ssh/p_ed25519")).unwrap().permissions().mode() & 0o777, 0o600);
         assert!(sb.read(".ssh/config").starts_with("Include ~/.ssh/config.d/keybund.conf\n"));
@@ -228,19 +228,19 @@ fn a_server_from_first_contact_to_git_over_ssh() {
 
     // 4. The server does not know the new key yet: the test says so and points to install-key.
     sb.cmd().args(["test", "nas"]).assert().code(1).stdout(
-        predicate::str::contains("Server kennt diesen Key nicht").and(predicate::str::contains("install-key nas")),
+        predicate::str::contains("The server does not know this key").and(predicate::str::contains("install-key nas")),
     );
 
     // 5. install-key logs in with what already works and appends the key once.
-    sb.cmd().args(["install-key", "nas"]).assert().success().stdout(predicate::str::contains("eingetragen"));
+    sb.cmd().args(["install-key", "nas"]).assert().success().stdout(predicate::str::contains("Key added on"));
     let lines: Vec<String> = fs::read_to_string(&authorized).unwrap().lines().map(String::from).collect();
     assert_eq!(lines.len(), 2, "{lines:?}");
     assert_eq!(lines[1], nas_pub.trim());
-    sb.cmd().args(["install-key", "nas"]).assert().success().stdout(predicate::str::contains("schon eingetragen"));
+    sb.cmd().args(["install-key", "nas"]).assert().success().stdout(predicate::str::contains("was already on"));
     assert_eq!(fs::read_to_string(&authorized).unwrap().lines().count(), 2);
 
     // 6. Now the connection test proves this key logs in, and remembers it.
-    sb.cmd().args(["test", "nas"]).assert().success().stdout(predicate::str::contains("Anmeldung erfolgreich"));
+    sb.cmd().args(["test", "nas"]).assert().success().stdout(predicate::str::contains("Login successful"));
     let last = sb.read(".config/keybund/last-tests.json");
     assert!(last.contains("\"nas\"") && last.contains("\"success\": true"), "{last}");
     sb.cmd().arg("list").assert().success().stdout(predicate::str::contains("nas → 127.0.0.1"));
@@ -252,7 +252,11 @@ fn a_server_from_first_contact_to_git_over_ssh() {
 
     // 8. Access revoked on the server: the test fails again instead of pretending.
     fs::write(&authorized, sb.read(".ssh/id_ed25519.pub")).unwrap();
-    sb.cmd().args(["test", "nas"]).assert().code(1).stdout(predicate::str::contains("Server kennt diesen Key nicht"));
+    sb.cmd()
+        .args(["test", "nas"])
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains("The server does not know this key"));
     assert!(sb.read(".config/keybund/last-tests.json").contains("\"success\": false"));
 
     // 9. Folder rules on a real checkout tree.
@@ -314,5 +318,5 @@ fn parallel_runs_do_not_lose_profiles() {
         assert!(sb.path(&format!(".config/keybund/git/kunde-{n}.gitconfig")).exists(), "kunde-{n}");
         assert!(sb.path(&format!(".ssh/kunde-{n}_ed25519")).exists(), "key {n}");
     }
-    sb.cmd().args(["apply", "--dry-run"]).assert().success().stdout(predicate::str::contains("Configs sind aktuell"));
+    sb.cmd().args(["apply", "--dry-run"]).assert().success().stdout(predicate::str::contains("Configs are up to date"));
 }

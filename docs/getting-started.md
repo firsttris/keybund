@@ -109,11 +109,11 @@ $ cd ~/dev/client-c/app && keybund which
 ~/dev/client-c/app
   Key            ~/.ssh/client-c_ed25519
   Fingerprint    SHA256:2LX3eQAAjZ38jLPbuDwcWxLYGoRXCyA4EahseK644Yf
-  Key            Client C
-  Quelle         ~/.config/keybund/git/client-c.gitconfig · via includeIf "gitdir:~/dev/client-c/"
-  Git-Identität  Tristan <tristan@client-c.com>
-  IdentitiesOnly ja, nur dieser Key wird angeboten
-  Agent          geladen
+  Name           Client C
+  Source         ~/.config/keybund/git/client-c.gitconfig · via includeIf "gitdir:~/dev/client-c/"
+  Git identity   Tristan <tristan@client-c.com>
+  IdentitiesOnly yes, only this key is offered
+  Agent          loaded
 ```
 
 To clone a new repository into the right folder with the right key – even before `includeIf` can

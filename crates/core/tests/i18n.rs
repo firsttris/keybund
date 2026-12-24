@@ -89,7 +89,7 @@ fn uses() -> BTreeMap<String, BTreeSet<String>> {
                 .filter(|name| name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && !name.is_empty())
                 .collect();
             let after = &src[start + body.len()..];
-            if let Some(rest) = after.strip_prefix(".nested(\"") {
+            if let Some(rest) = after.trim_start().strip_prefix(".nested(\"") {
                 args.insert(rest.split('"').next().unwrap().to_string());
             }
             out.entry(key).or_default().extend(args);

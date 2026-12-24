@@ -177,8 +177,7 @@ fn install_prompting(
 /// nobody answers must not hang the app.
 fn wait_with_timeout(mut child: std::process::Child, timeout: Duration) -> Result<std::process::Output> {
     use std::io::Read;
-    let tool =
-        || Error::ToolFailed { tool: "ssh".into(), message: format!("keine Antwort nach {} s", timeout.as_secs()) };
+    let tool = || Error::ToolFailed { tool: "ssh".into(), message: format!("no answer after {} s", timeout.as_secs()) };
     let mut stdout = child.stdout.take();
     let mut stderr = child.stderr.take();
     let reader = std::thread::spawn(move || {

@@ -14,7 +14,7 @@ use clap::{Parser, Subcommand};
 #[command(
     name = "keybund",
     version,
-    about = "Der richtige SSH-Key, automatisch – erzeugt Standard-Configs für OpenSSH und Git"
+    about = "The right SSH key, automatically – writes plain configuration for OpenSSH and Git"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -23,140 +23,140 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Keys mit Fingerprint, Git-Ordnern und Hosts auflisten
+    /// List the keys with fingerprint, Git folders and hosts
     List {
-        /// Auch archivierte Keys zeigen
+        /// Show archived keys as well
         #[arg(long)]
         all: bool,
     },
-    /// Einen Key im Detail zeigen
+    /// Show one key in detail
     Show {
         #[arg(value_name = "KEY")]
         profile: String,
     },
-    /// Neuen Key anlegen (interaktiv, oder komplett über Optionen)
+    /// Create a key (asks in the terminal, or everything through options)
     New(Box<commands::NewArgs>),
-    /// Key ändern: Name, Farbe, Git-Ordner, Hosts, Git-Identität, Key-Datei
+    /// Change a key: name, color, Git folders, hosts, Git identity, key file
     Edit(Box<commands::EditArgs>),
-    /// Pubkey eines Keys in die Zwischenablage kopieren
+    /// Copy a key's public key to the clipboard
     Copy {
         #[arg(value_name = "KEY")]
         profile: String,
-        /// Pubkey nur ausgeben statt kopieren
+        /// Print the public key instead of copying it
         #[arg(long)]
         print: bool,
     },
-    /// Pubkey eintragen: auf Servern wie ssh-copy-id; bei GitHub, GitLab und
-    /// Bitbucket kopiert es den Pubkey und öffnet die Seite zum Einfügen.
+    /// Add the public key: on servers like ssh-copy-id; for GitHub, GitLab and
+    /// Bitbucket it copies the key and opens the page where you paste it.
     InstallKey {
         #[arg(value_name = "KEY")]
         profile: String,
-        /// Nur dieser Host (Alias oder Hostname/IP); ohne: alle Hosts des Keys
+        /// Only this host (alias or hostname/IP); default: all hosts of the key
         #[arg(long)]
         host: Option<String>,
     },
-    /// Host-Keys der Server eines Keys prüfen und bestätigen
+    /// Check and confirm the host keys of a key's servers
     Trust {
         #[arg(value_name = "KEY")]
         profile: String,
-        /// Nur dieser Host (Alias oder Hostname/IP)
+        /// Only this host (alias or hostname/IP)
         #[arg(long)]
         host: Option<String>,
-        /// Ohne Rückfrage übernehmen (nur wenn der Fingerprint anders geprüft wurde)
+        /// Accept without asking (only if you checked the fingerprint some other way)
         #[arg(long, short)]
         yes: bool,
     },
-    /// Verbindung testen (Exit-Code 0 bei Erfolg)
+    /// Test the connection (exit code 0 on success)
     Test {
         #[arg(value_name = "KEY")]
         profile: String,
-        /// Nur diesen Host (Alias oder Hostname/IP); ohne: alle Hosts des Keys
+        /// Only this host (alias or hostname/IP); default: all hosts of the key
         #[arg(long)]
         host: Option<String>,
     },
-    /// Welcher Key wird hier benutzt? Ohne Argument: aktuelles Verzeichnis
+    /// Which key is used here? Without an argument: the current directory
     Which { target: Option<String> },
-    /// Repo in den Git-Ordner des passenden Keys klonen
+    /// Clone a repository into the Git folder of the matching key
     Clone {
         url: String,
-        /// Key, der benutzt werden soll (Standard: der Key für den Host)
+        /// The key to use (default: the one for the host)
         #[arg(long, short, visible_alias = "key", value_name = "KEY")]
         profile: Option<String>,
-        /// Zielordner (Standard: <Git-Ordner>/<Reponame>)
+        /// Target folder (default: <Git folder>/<repository name>)
         #[arg(long)]
         dest: Option<PathBuf>,
     },
-    /// Config-Änderungen als Diff zeigen und schreiben
+    /// Show the changes to the configuration as a diff and write them
     Apply {
-        /// Nur den Diff zeigen
+        /// Only show the diff
         #[arg(long)]
         dry_run: bool,
-        /// Ohne Rückfrage schreiben
+        /// Write without asking
         #[arg(long, short)]
         yes: bool,
     },
-    /// Alle Checks ausführen (Exit-Code ≠ 0 bei Problemen)
+    /// Run all checks (exit code 1 if there are problems)
     Doctor {
-        /// Automatische Korrekturen anwenden
+        /// Apply the automatic fixes
         #[arg(long)]
         fix: bool,
     },
-    /// Vorhandene Keys in ~/.ssh auflisten
+    /// List the keys in ~/.ssh
     Keys,
-    /// Alle Einträge und Einstellungen in eine Datei für einen anderen Rechner schreiben (ohne SSH-Keys)
+    /// Write all entries and settings to a file for another computer (without SSH keys)
     Export {
-        /// Zieldatei; ohne: Ausgabe ins Terminal
-        #[arg(value_name = "DATEI")]
+        /// Target file; default: print to the terminal
+        #[arg(value_name = "FILE")]
         file: Option<PathBuf>,
-        /// Vorhandene Datei überschreiben
+        /// Overwrite an existing file
         #[arg(long, requires = "file")]
         force: bool,
     },
-    /// Bestehende ~/.ssh/config übernehmen – oder mit DATEI einen Export von einem anderen Rechner
+    /// Take over an existing ~/.ssh/config – or, with FILE, an export of another computer
     Import {
-        /// Datei aus `keybund export`
-        #[arg(value_name = "DATEI", conflicts_with = "keep_old")]
+        /// A file from `keybund export`
+        #[arg(value_name = "FILE", conflicts_with = "keep_old")]
         file: Option<PathBuf>,
-        /// Mit DATEI: Einträge ersetzen, die es hier mit anderen Werten schon gibt
+        /// With FILE: replace entries that exist here with other values
         #[arg(long, requires = "file")]
         replace: bool,
-        /// Alle Vorschläge ohne Auswahl übernehmen
+        /// Take all proposals without choosing
         #[arg(long)]
         all: bool,
-        /// Ohne Rückfragen schreiben, inkl. Entfernen der alten Einträge
+        /// Write without asking, including the removal of the old entries
         #[arg(long, short)]
         yes: bool,
-        /// Übernommene Einträge in ~/.ssh/config stehen lassen
+        /// Keep the entries that were taken over in ~/.ssh/config
         #[arg(long)]
         keep_old: bool,
     },
-    /// Alles entfernen, was Keybund geschrieben hat (Keys bleiben)
+    /// Remove everything Keybund wrote (your keys stay)
     Uninstall {
-        /// ~/.ssh/config und ~/.gitconfig aus den Backups von vor Keybund wiederherstellen
+        /// Restore ~/.ssh/config and ~/.gitconfig from the backups made before Keybund
         #[arg(long)]
         restore_backups: bool,
-        /// Auch profiles.toml löschen
+        /// Delete profiles.toml as well
         #[arg(long)]
         purge: bool,
         #[arg(long, short)]
         yes: bool,
     },
-    /// Standard-Key setzen (für Repos außerhalb aller Git-Ordner)
+    /// Set the default key (for repositories outside all Git folders)
     Default {
         #[arg(value_name = "KEY", required_unless_present = "unset")]
         profile: Option<String>,
-        /// Keinen Standard-Key mehr (ssh wählt außerhalb der Git-Ordner selbst)
+        /// No default key any more (outside the Git folders ssh chooses itself)
         #[arg(long, conflicts_with = "profile")]
         unset: bool,
     },
-    /// Einstellungen zeigen oder ändern, z. B. `keybund config projects-dir ~/work`
+    /// Show or change settings, e.g. `keybund config projects-dir ~/work`
     Config { key: Option<String>, value: Option<String> },
-    /// Anleitung für KI-Agenten (Skill) ausgeben oder installieren
+    /// Print or install the instructions for AI agents (skill)
     Skill {
         #[command(subcommand)]
         action: Option<SkillAction>,
     },
-    /// Key archivieren: nach ~/.ssh/archive verschieben, Configs entfernen
+    /// Archive a key: move it to ~/.ssh/archive, remove its configuration
     Archive {
         #[arg(value_name = "KEY")]
         profile: String,
@@ -167,15 +167,17 @@ enum Command {
 
 #[derive(Subcommand)]
 enum SkillAction {
-    /// Skill für Claude Code installieren oder nach einem Update erneuern
+    /// Install the skill for Claude Code, or renew it after an update
     Install {
-        /// Skill-Ordner eines anderen Agenten (Standard: ~/.claude/skills)
-        #[arg(long, value_name = "ORDNER")]
+        /// Skills folder of another agent (default: ~/.claude/skills)
+        #[arg(long, value_name = "DIR")]
         dir: Option<PathBuf>,
     },
 }
 
 fn main() -> ExitCode {
+    // The command line speaks English only, also in the messages of the core.
+    keybund_core::i18n::set_lang(keybund_core::i18n::Lang::En);
     let cli = Cli::parse();
     match run(cli) {
         Ok(code) => code,

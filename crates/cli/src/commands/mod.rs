@@ -48,7 +48,7 @@ fn ask(prompt: &str, default: Option<String>) -> Result<String> {
 }
 
 fn require<T>(value: Option<T>, flag: &str) -> Result<T> {
-    value.with_context(|| format!("{flag} fehlt (ohne Terminal müssen alle Angaben als Optionen kommen)"))
+    value.with_context(|| format!("{flag} is missing (without a terminal every answer has to be an option)"))
 }
 
 fn host_label(h: &HostEntry) -> String {
@@ -61,9 +61,9 @@ fn host_label(h: &HostEntry) -> String {
 fn print_plan(plan: &Plan) {
     for c in &plan.changes {
         let label = match c.kind {
-            ChangeKind::Create => "neu",
-            ChangeKind::Modify => "geändert",
-            ChangeKind::Delete => "gelöscht",
+            ChangeKind::Create => "new",
+            ChangeKind::Modify => "changed",
+            ChangeKind::Delete => "deleted",
         };
         ui::heading(&format!("{} · {label} (+{} −{})", c.path, c.added, c.removed));
         ui::diff(&c.diff);
@@ -75,18 +75,18 @@ fn print_plan(plan: &Plan) {
 /// user declined.
 fn confirm_and_apply(env: &Env, plan: &Plan, yes: bool) -> Result<bool> {
     if plan.is_empty() {
-        ui::success("Configs sind aktuell");
+        ui::success("Configs are up to date");
         return Ok(true);
     }
     print_plan(plan);
     // A script or a pipe cannot answer: the files are only written with --yes.
     if !yes && !interactive() {
-        ui::warn("Ohne Terminal nur mit --yes – Configs nicht geschrieben.");
+        ui::warn("Without a terminal only with --yes – configs not written.");
         return Ok(false);
     }
     if !yes
         && !Confirm::with_theme(&theme())
-            .with_prompt(format!("{} Datei(en) schreiben?", plan.changes.len()))
+            .with_prompt(format!("Write {} file(s)?", plan.changes.len()))
             .default(true)
             .interact()?
     {
@@ -97,9 +97,9 @@ fn confirm_and_apply(env: &Env, plan: &Plan, yes: bool) -> Result<bool> {
         ui::hint(&format!("Backup: {b}"));
     }
     ui::success(&format!(
-        "{} Datei(en) geschrieben{}",
+        "{} file(s) written{}",
         report.written.len(),
-        if report.deleted.is_empty() { String::new() } else { format!(", {} gelöscht", report.deleted.len()) }
+        if report.deleted.is_empty() { String::new() } else { format!(", {} deleted", report.deleted.len()) }
     ));
     Ok(true)
 }

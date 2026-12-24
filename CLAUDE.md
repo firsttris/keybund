@@ -56,7 +56,7 @@ zensical build --strict  # when docs/, overrides/ or mkdocs.yml changed
 - Never touch the real `~/.ssh` or `~/.gitconfig` in tests: every core function takes an `Env`, use
   `Env::with_home(tempdir)`.
 - Language: code, comments, docs, commits in English; the app's interface in English and German;
-  the CLI's messages are German for now. Answer the user in German.
+  the CLI in English only. Answer the user in German.
 
 ## Code style
 

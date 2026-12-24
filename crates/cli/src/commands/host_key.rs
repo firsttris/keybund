@@ -39,31 +39,31 @@ pub(super) fn confirm_host_key(
         // ssh reports the network problem itself.
         HostKeyCheck::Unreachable { .. } => Ok(()),
         HostKeyCheck::Pinned => {
-            ui::hint(&format!("Veröffentlichten Host-Key von {} in ~/.ssh/known_hosts eingetragen", host.hostname));
+            ui::hint(&format!("Added the published host key of {} to ~/.ssh/known_hosts", host.hostname));
             Ok(())
         }
         HostKeyCheck::Unknown { host: name, file, keys } => {
-            println!("Erste Verbindung zu {name}. Host-Key laut Server:");
+            println!("First connection to {name}. The server's host key:");
             for k in &keys {
                 println!("  {} {}", k.key_type, style(&k.fingerprint).bold());
             }
-            ui::hint("Vergleiche mit dem Server (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub) oder dem Hoster.");
+            ui::hint("Compare it on the server (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub) or with your hosting provider.");
             let confirmed = yes
                 || (interactive()
                     && Confirm::with_theme(&theme())
-                        .with_prompt("Stimmt der Fingerprint?")
+                        .with_prompt("Does the fingerprint match?")
                         .default(false)
                         .interact()?);
             if !confirmed {
                 bail!(
-                    "Host-Key von {name} ist nicht bestätigt. Prüfen und bestätigen mit: keybund trust {} --host {}",
+                    "The host key of {name} is not confirmed. Check and confirm it with: keybund trust {} --host {}",
                     profile.id,
                     host.target_name()
                 );
             }
             let fingerprints: Vec<String> = keys.iter().map(|k| k.fingerprint.clone()).collect();
             hostkeys::trust(env, settings, profile, host, &fingerprints)?;
-            ui::success(&format!("Host-Key von {name} in {file} gespeichert"));
+            ui::success(&format!("Host key of {name} saved in {file}"));
             Ok(())
         }
     }

@@ -10,7 +10,7 @@ generates the OpenSSH and Git configuration from it. Afterwards plain `ssh`, `gi
 pick the right key.
 
 `keybund --help` and `keybund <command> --help` list every option; look there instead of guessing.
-The output is in German. `<KEY>` in the help is a key's ID as shown by `keybund list`.
+`<KEY>` in the help is a key's ID as shown by `keybund list`.
 
 If `keybund` is not found, tell the user: the command line is a download of its own
 (<https://firsttris.github.io/keybund/installation.html#command-line>), the desktop app does not

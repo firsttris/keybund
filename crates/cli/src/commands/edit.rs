@@ -16,59 +16,59 @@ use crate::ui;
 #[derive(Args)]
 #[command(group(clap::ArgGroup::new("host_target").args(["add_host", "edit_host"])))]
 pub struct EditArgs {
-    /// Key-ID
+    /// Key ID
     #[arg(value_name = "KEY")]
     profile: String,
-    /// Neuer Anzeigename
+    /// New display name
     #[arg(long)]
     name: Option<String>,
     #[arg(long)]
     color: Option<String>,
-    /// Git-Ordner hinzufügen (wird angelegt, falls nötig)
-    #[arg(long, value_name = "ORDNER")]
+    /// Add a Git folder (created if missing)
+    #[arg(long, value_name = "DIR")]
     add_folder: Vec<String>,
-    /// Git-Ordner entfernen
-    #[arg(long, value_name = "ORDNER")]
+    /// Remove a Git folder
+    #[arg(long, value_name = "DIR")]
     remove_folder: Vec<String>,
     #[arg(long)]
     git_name: Option<String>,
     #[arg(long)]
     git_email: Option<String>,
-    /// Commits signieren
+    /// Sign commits
     #[arg(long, conflicts_with = "no_sign")]
     sign: bool,
-    /// Commits nicht signieren
+    /// Do not sign commits
     #[arg(long)]
     no_sign: bool,
-    /// Host hinzufügen, z. B. gitlab.kunde.de
+    /// Add a host, e.g. gitlab.client.com
     #[arg(long, value_name = "HOSTNAME")]
     add_host: Option<String>,
-    /// Host ändern (Alias oder Hostname); nicht Angegebenes bleibt
+    /// Change a host (alias or hostname); what is not given stays
     #[arg(long, value_name = "HOST")]
     edit_host: Option<String>,
-    /// Neuer Hostname oder neue IP (mit --edit-host)
+    /// New hostname or IP (with --edit-host)
     #[arg(long, requires = "edit_host", conflicts_with = "add_host")]
     hostname: Option<String>,
-    /// SSH-Alias des Hosts; mit --edit-host entfernt "" ihn
+    /// SSH alias of the host; with --edit-host "" removes it
     #[arg(long, requires = "host_target")]
     alias: Option<String>,
-    /// Benutzer; mit --edit-host entfernt "" ihn
+    /// User; with --edit-host "" removes it
     #[arg(long, requires = "host_target")]
     user: Option<String>,
     #[arg(long, requires = "host_target")]
     port: Option<u16>,
     #[arg(long, value_enum, requires = "host_target")]
     provider: Option<ProviderArg>,
-    /// Host entfernen (Alias oder Hostname)
+    /// Remove a host (alias or hostname)
     #[arg(long, value_name = "HOST")]
     remove_host: Vec<String>,
-    /// Anderen, vorhandenen Key verwenden
+    /// Use another existing key
     #[arg(long)]
     key: Option<String>,
-    /// Ohne Rückfrage schreiben
+    /// Write without asking
     #[arg(long, short)]
     yes: bool,
-    /// Nur profiles.toml ändern, Configs nicht schreiben
+    /// Only change profiles.toml, do not write the configs
     #[arg(long)]
     no_apply: bool,
 }
@@ -84,8 +84,8 @@ fn host_to_edit<'a>(p: &'a mut Profile, name: &str) -> Result<&'a mut HostEntry>
                 (0..p.hosts.len()).filter(|&i| p.hosts[i].hostname.eq_ignore_ascii_case(name)).collect();
             match same[..] {
                 [i] => i,
-                [] => bail!("Key „{}“ hat keinen Host {name}", p.id),
-                _ => bail!("{name} gibt es bei Key „{}“ mehrfach – bitte den Alias angeben", p.id),
+                [] => bail!("Key “{}” has no host {name}", p.id),
+                _ => bail!("Key “{}” has more than one {name} – please give the alias", p.id),
             }
         }
     };
@@ -103,13 +103,13 @@ pub fn edit(env: &Env, args: EditArgs) -> Result<ExitCode> {
         p.name = name.to_string();
     }
     if let Some(color) = &args.color {
-        changes.push(format!("Farbe: {color}"));
+        changes.push(format!("Color: {color}"));
         p.color = Some(color.clone());
     }
     for folder in &args.add_folder {
         let normalized = store::normalize_folder(env, folder);
         if !p.folders.contains(&normalized) {
-            changes.push(format!("+ Ordner {normalized}"));
+            changes.push(format!("+ Folder {normalized}"));
             p.folders.push(normalized);
         }
     }
@@ -118,9 +118,9 @@ pub fn edit(env: &Env, args: EditArgs) -> Result<ExitCode> {
         let count = p.folders.len();
         p.folders.retain(|f| f != &normalized && f != folder);
         if p.folders.len() == count {
-            bail!("Key „{}“ hat den Ordner {folder} nicht", p.id);
+            bail!("Key “{}” does not have the folder {folder}", p.id);
         }
-        changes.push(format!("− Ordner {normalized}"));
+        changes.push(format!("− Folder {normalized}"));
     }
     if args.git_name.is_some() || args.git_email.is_some() || args.sign || args.no_sign {
         let mut git = p.git.clone().unwrap_or_default();
@@ -140,16 +140,16 @@ pub fn edit(env: &Env, args: EditArgs) -> Result<ExitCode> {
         // needs the key's own e-mail (validated when saving).
         let shown = |v: &str, label: &str| {
             if v.trim().is_empty() {
-                format!("{label} aus ~/.gitconfig")
+                format!("{label} from ~/.gitconfig")
             } else {
                 v.to_string()
             }
         };
         changes.push(format!(
             "Git: {} <{}>{}",
-            shown(&git.name, "Name"),
-            shown(&git.email, "E-Mail"),
-            if git.sign { ", signiert" } else { "" }
+            shown(&git.name, "name"),
+            shown(&git.email, "e-mail"),
+            if git.sign { ", signed" } else { "" }
         ));
         let empty = git.name.trim().is_empty() && git.email.trim().is_empty() && !git.sign;
         p.git = if empty { None } else { Some(git) };
@@ -189,7 +189,7 @@ pub fn edit(env: &Env, args: EditArgs) -> Result<ExitCode> {
             !(h.alias.as_deref().is_some_and(|a| a.eq_ignore_ascii_case(name)) || h.hostname.eq_ignore_ascii_case(name))
         });
         if p.hosts.len() == count {
-            bail!("Key „{}“ hat keinen Host {name}", p.id);
+            bail!("Key “{}” has no host {name}", p.id);
         }
         changes.push(format!("− Host {name}"));
     }
@@ -204,11 +204,11 @@ pub fn edit(env: &Env, args: EditArgs) -> Result<ExitCode> {
         // Only the profile is shown here; its exit code is the edit's, success
         let _ = show(env, &args.profile)?;
         println!();
-        ui::hint("Nichts geändert – Optionen siehe `keybund edit --help`.");
+        ui::hint("Nothing changed – see `keybund edit --help` for the options.");
         return Ok(ExitCode::SUCCESS);
     }
     if *p == before {
-        ui::success("Keine Änderung");
+        ui::success("No change");
         return Ok(ExitCode::SUCCESS);
     }
     // Validated first, so a rejected folder leaves nothing behind; created
@@ -216,20 +216,20 @@ pub fn edit(env: &Env, args: EditArgs) -> Result<ExitCode> {
     store::validate_in(env, &config)?;
     for folder in &args.add_folder {
         let path = env.expand(folder.trim());
-        std::fs::create_dir_all(&path).with_context(|| format!("Ordner {folder} kann nicht angelegt werden"))?;
+        std::fs::create_dir_all(&path).with_context(|| format!("Cannot create the folder {folder}"))?;
     }
     store::save(env, &config)?;
     keybund_core::history::forget_changed_hosts(env, &before, config.profile(&args.profile)?)?;
     for c in &changes {
         ui::row("", c);
     }
-    ui::success(&format!("Key „{}“ gespeichert", args.profile));
+    ui::success(&format!("Key “{}” saved", args.profile));
     if args.no_apply {
         return Ok(ExitCode::SUCCESS);
     }
     let plan = apply::plan(env, &config)?;
     if !confirm_and_apply(env, &plan, args.yes)? {
-        ui::warn("Configs nicht geschrieben – später mit `keybund apply`.");
+        ui::warn("Configs not written – do it later with `keybund apply`.");
     }
     Ok(ExitCode::SUCCESS)
 }

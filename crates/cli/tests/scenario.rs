@@ -248,7 +248,7 @@ fn two_companies_on_github_a_private_account_and_two_servers() {
             .args(["test", id])
             .assert()
             .success()
-            .stdout(predicate::str::contains(format!("Verbunden als {account}")));
+            .stdout(predicate::str::contains(format!("Connected as {account}")));
         let seen = logins();
         assert!(!seen.is_empty() && seen.iter().all(|a| format!("@{a}") == account), "{id}: {seen:?}");
         assert!(in_agent(id), "{id} was not added to the agent");
@@ -327,7 +327,7 @@ fn two_companies_on_github_a_private_account_and_two_servers() {
             .args(["test", id])
             .assert()
             .success()
-            .stdout(predicate::str::contains("Anmeldung erfolgreich"));
+            .stdout(predicate::str::contains("Login successful"));
         others_only(id);
         assert_eq!(ok(run(&sb, &sock, "ssh", &sb.home, &[alias, "echo", alias])), alias);
     }

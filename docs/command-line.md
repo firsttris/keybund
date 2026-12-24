@@ -1,9 +1,8 @@
 # Command line
 
 `keybund` does everything the app does, from the terminal. It works on the same
-`~/.config/keybund/profiles.toml`, so you can switch between app and CLI at any time. Its messages
-are in German for now (the app speaks English and German); `keybund --help` and
-`keybund <command> --help` list every option.
+`~/.config/keybund/profiles.toml`, so you can switch between app and CLI at any time. It speaks
+English; `keybund --help` and `keybund <command> --help` list every option.
 
 ```text
 keybund list [--all]                       keys with fingerprint, Git folders and hosts
@@ -140,8 +139,8 @@ key at the provider. A key file that another active key still uses stays where i
 ### `keybund test <KEY> [--host H]`
 
 Tests the connection to each host of the key (or only `H`) with exactly this key
-(`IdentitiesOnly=yes`, no password login). Prints the result per host – “Verbunden als @user” on
-GitHub/GitLab/Bitbucket, “Anmeldung erfolgreich” on a server – and, on failure, the steps of the
+(`IdentitiesOnly=yes`, no password login). Prints the result per host – “Connected as @user” on
+GitHub/GitLab/Bitbucket, “Login successful” on a server – and, on failure, the steps of the
 connection, the command to try yourself and the next step (e.g. `keybund install-key …`). Each
 host's result is remembered (also with `--host`) and shown on its row in the app.
 
@@ -171,11 +170,11 @@ $ keybund which nas
 nas
   Key            ~/.ssh/nas_ed25519
   Fingerprint    SHA256:…
-  Key            NAS
-  Quelle         ~/.ssh/config.d/keybund.conf · via Host nas
-  Ziel           admin@192.168.1.20:22
-  IdentitiesOnly ja, nur dieser Key wird angeboten
-  Agent          geladen
+  Name           NAS
+  Source         ~/.ssh/config.d/keybund.conf · via Host nas
+  Target         admin@192.168.1.20:22
+  IdentitiesOnly yes, only this key is offered
+  Agent          loaded
 ```
 
 Without an argument it uses the current directory. Folders are resolved through `git config
