@@ -113,6 +113,7 @@
   "probe_passphraseCancelled": "Passphrase-Abfrage abgebrochen",
   "probe_loggedIn_noCommand": "Anmeldung erfolgreich – der Server führt aber keine Befehle aus (Exit-Status {code})",
   "probe_keyUnknown": "{provider} kennt diesen Key nicht",
+  "probe_jumpRefused": "Der Sprungserver {jump} hat die Anmeldung abgelehnt",
   "probe_keyUnknown_server": "Server kennt diesen Key nicht",
   "probe_hostNotFound": "Host {host} nicht gefunden",
   "probe_unreachable": "{host} ist nicht erreichbar",

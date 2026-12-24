@@ -275,7 +275,9 @@ pub fn evaluate(
     command: String,
     expected: Option<&str>,
 ) -> ProbeResult {
-    let accepted = accepted_key(output);
+    let reached = server_part(host, output);
+    let part = reached.unwrap_or(output);
+    let accepted = accepted_key(part);
     let mut result = interpret(host, &strip_debug(output), code, command);
     result.steps = steps(env, output);
     result.log = output.to_string();
@@ -283,8 +285,12 @@ pub fn evaluate(
     // so a failure after asking is about the passphrase, not the key. It asks
     // up to three times; one request and then nothing means the dialog was
     // cancelled; ssh says so when it has no terminal and no askpass at all.
-    let asks = output.matches("read_passphrase: requested to askpass").count();
-    let no_tty = output.contains("read_passphrase: can't open /dev/tty");
+    let asks = part.matches("read_passphrase: requested to askpass").count();
+    let no_tty = part.contains("read_passphrase: can't open /dev/tty");
+    if let (Some(jump), None, true) = (&host.proxy_jump, reached, result.key_rejected) {
+        result.message = msg!("probe_jumpRefused", jump = jump);
+        result.key_rejected = false;
+    }
     if !result.success && result.account.is_none() && (asks > 0 || no_tty) {
         result.message = if no_tty {
             msg!("probe_noPassphrasePrompt")
@@ -318,6 +324,22 @@ pub fn evaluate(
         }
     }
     result
+}
+
+/// What `ssh -v` printed about `host` itself. With a jump host the output starts with a whole
+/// connection to that one (ssh.c passes `-v` on to the ssh it starts for `ProxyJump`). `None` if the
+/// server was never reached.
+fn server_part<'a>(host: &HostEntry, output: &'a str) -> Option<&'a str> {
+    if host.proxy_jump.is_none() {
+        return Some(output);
+    }
+    // sshconnect2.c: "Authenticating to %s:%d as '%s'"
+    let start = output.rfind("Authenticating to ")?;
+    let rest = &output[start + "Authenticating to ".len()..];
+    let (address, _) = rest.split_once(" as ")?;
+    let (name, port) = address.rsplit_once(':')?;
+    let same = name.eq_ignore_ascii_case(&host.hostname) && host.port.is_none_or(|p| port == p.to_string());
+    same.then_some(rest)
 }
 
 /// The path from ssh's `path TYPE SHA256:… [explicit] [agent]` key

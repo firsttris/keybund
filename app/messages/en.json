@@ -113,6 +113,7 @@
   "probe_passphraseCancelled": "Passphrase prompt cancelled",
   "probe_loggedIn_noCommand": "Login successful – but the server runs no commands (exit status {code})",
   "probe_keyUnknown": "{provider} does not know this key",
+  "probe_jumpRefused": "The jump host {jump} refused the login",
   "probe_keyUnknown_server": "The server does not know this key",
   "probe_hostNotFound": "Host {host} not found",
   "probe_unreachable": "{host} cannot be reached",
