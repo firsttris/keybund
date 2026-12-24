@@ -6,6 +6,7 @@ import type { ProfileView } from "@/lib/bindings";
 import { activeKeys, usageParts } from "@/lib/categories";
 import { t } from "@/lib/i18n";
 import { useDoctor, useProfiles } from "@/lib/queries";
+import { SEARCH_ID, useShortcutLabel } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { ColorDot } from "./color-dot";
@@ -20,6 +21,8 @@ export function Sidebar() {
   const doctor = useDoctor();
   const [filter, setFilter] = useState("");
   const navigate = useNavigate();
+  const searchKey = useShortcutLabel("K");
+  const newKey = useShortcutLabel("N");
   const path = useRouterState({ select: (s) => s.location.pathname });
   const problems = doctor.data?.checks.filter((c) => c.status !== "ok").length ?? 0;
   const q = filter.trim().toLowerCase();
@@ -78,13 +81,18 @@ export function Sidebar() {
         </span>
       </Link>
 
-      <Link to="/new" className={cn(buttonVariants(), "no-underline")}>
+      <Link
+        to="/new"
+        className={cn(buttonVariants(), "no-underline")}
+        title={newKey}
+        aria-keyshortcuts="Control+N Meta+N"
+      >
         <Plus aria-hidden />
         {m.sidebar_newKey()}
       </Link>
 
       <div className="relative">
-        <label htmlFor="profile-search" className="sr-only">
+        <label htmlFor={SEARCH_ID} className="sr-only">
           {m.sidebar_search()}
         </label>
         <Search
@@ -92,9 +100,10 @@ export function Sidebar() {
           className="pointer-events-none absolute top-[11px] left-[11px] size-[15px] text-muted-foreground"
         />
         <Input
-          id="profile-search"
+          id={SEARCH_ID}
+          aria-keyshortcuts="Control+K Meta+K"
           placeholder={m.sidebar_searchPlaceholder()}
-          className="pl-[34px]"
+          className="peer px-[34px]"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           onKeyDown={(e) => {
@@ -102,6 +111,14 @@ export function Sidebar() {
             if (e.key === "Escape") setFilter("");
           }}
         />
+        {!filter && (
+          <kbd
+            aria-hidden
+            className="pointer-events-none absolute top-[11px] right-[11px] font-sans text-[11px] text-muted-foreground peer-focus:hidden"
+          >
+            {searchKey}
+          </kbd>
+        )}
       </div>
 
       <nav aria-label={m.sidebar_keys()} className="flex flex-col gap-0.5">

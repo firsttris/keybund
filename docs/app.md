@@ -15,6 +15,8 @@ restart. Error messages, doctor checks and connection tests follow the chosen la
   repository**, **Doctor** (with the number of open hints) and **Settings**.
 - **Search** – filters the keys as you type. Press <kbd>Enter</kbd> and it answers *which key applies
   here* for a folder (`~/dev/acme/app`) or a host (`nas`, `github.com`).
+- **Keyboard** – <kbd>Ctrl</kbd>+<kbd>K</kbd> goes to the search, <kbd>Ctrl</kbd>+<kbd>N</kbd> to **New
+  key** (<kbd>⌘</kbd> instead of <kbd>Ctrl</kbd> on macOS).
 - **Status line** – at the bottom of each page: **Configs up to date** with the time they were last
   written, or a yellow note if a generated file no longer matches – usually because it was edited or
   deleted by hand. **Review & rewrite** shows the diff and writes the files again.

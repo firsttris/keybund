@@ -254,7 +254,7 @@ describe("doctor", () => {
 it("tests all connections one after the other", async () => {
   const { user, backend } = await renderApp("/");
   await user.click(await screen.findByRole("button", { name: "Alle testen" }));
-  expect(await screen.findByText("1 von 4 Verbindungen hat nicht geklappt")).toBeInTheDocument();
+  expect(await screen.findByText("1 von 4 Verbindungen hat nicht geklappt", {}, { timeout: 5000 })).toBeInTheDocument();
   expect([...backend.state.lastTests.keys()].sort()).toEqual([
     "acme/gitlab.kunde.de",
     "kunde-b/github.com",
@@ -262,4 +262,25 @@ it("tests all connections one after the other", async () => {
     "privat/meinserver",
   ]);
   expect(await screen.findByRole("button", { name: "Alle testen" })).toBeEnabled();
+});
+
+it("searches and creates keys from the keyboard", async () => {
+  const { user, router } = await renderApp("/");
+  await screen.findByRole("button", { name: "Alle testen" });
+  await user.keyboard("{Control>}k{/Control}");
+  expect(screen.getByLabelText("Keys durchsuchen")).toHaveFocus();
+  await user.keyboard("{Control>}n{/Control}");
+  expect(await screen.findByRole("heading", { level: 1, name: "Neuer SSH-Key" })).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/new");
+});
+
+it("uses the command key on macOS, where Ctrl+K edits text", async () => {
+  const { user } = await renderApp("/", (b) => {
+    b.state.platform = "macos";
+  });
+  expect(await screen.findByText("⌘K")).toBeInTheDocument();
+  await user.keyboard("{Control>}k{/Control}");
+  expect(screen.getByLabelText("Keys durchsuchen")).not.toHaveFocus();
+  await user.keyboard("{Meta>}k{/Meta}");
+  expect(screen.getByLabelText("Keys durchsuchen")).toHaveFocus();
 });

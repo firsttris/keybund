@@ -1,7 +1,9 @@
 import { Outlet } from "@tanstack/react-router";
+import { useShortcuts } from "@/lib/shortcuts";
 import { Sidebar } from "./sidebar";
 
 export function AppShell() {
+  useShortcuts();
   return (
     <div className="flex min-h-full bg-background max-[699px]:flex-col">
       <Sidebar />
