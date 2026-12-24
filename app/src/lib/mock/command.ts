@@ -28,6 +28,11 @@ export function forgetChangedHosts(state: MockState, before: Profile, after: Pro
   }
 }
 
+/** `archive::follow_key`: archived entries find a key file they share where it moved to. */
+export function followKey(state: MockState, from: string, to: string) {
+  for (const p of state.profiles) if (p.archived && p.key.path === from) p.key = { ...p.key, path: to };
+}
+
 /** `provider::keys_url`: where the provider lists the keys of an account. */
 export function removeKeyUrls(p: Profile): string[] {
   return p.hosts.flatMap((h) =>

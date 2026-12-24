@@ -1,5 +1,5 @@
 import type { ArchiveResult, KeyRef, Profile } from "../bindings";
-import { type Commands, removeKeyUrls } from "./command";
+import { type Commands, followKey, removeKeyUrls } from "./command";
 import { applyConfigs } from "./render";
 import { MockError, type MockState, msg } from "./state";
 import { find, nextProfile } from "./views";
@@ -59,6 +59,7 @@ export const rotateCommands: Commands = {
       const key = state.keys.get(old);
       state.keys.delete(old);
       if (key) state.keys.set(path, key);
+      followKey(state, old, path);
     }
     forget(state, p.id);
     for (const [k, test] of [...state.lastTests])

@@ -12,7 +12,7 @@ import type {
   Settings,
 } from "../bindings";
 import { slugify } from "../utils";
-import { type Commands, type Context, forgetChangedHosts, openUrl, removeKeyUrls, sleep } from "./command";
+import { type Commands, type Context, followKey, forgetChangedHosts, openUrl, removeKeyUrls, sleep } from "./command";
 import { applyConfigs, includeIfBlocks, planFor, renderProfileGitconfig, sshHostBlocks } from "./render";
 import { proposals } from "./ssh-config";
 import { MockError, msg, profile } from "./state";
@@ -161,6 +161,7 @@ export const profilesCommands: Commands = {
       const key = state.keys.get(p.key.path);
       state.keys.delete(p.key.path);
       if (key) state.keys.set(newPath, key);
+      followKey(state, p.key.path, newPath);
       p.key = { ...p.key, path: newPath };
     }
     p.archived = true;
@@ -190,6 +191,7 @@ export const profilesCommands: Commands = {
     state.keys.delete(p.key.path);
     state.keys.set(path, key);
     state.profiles = profiles;
+    followKey(state, p.key.path, path);
     applyConfigs(state);
     return path;
   },

@@ -60,6 +60,8 @@ pub fn archive(env: &Env, config: &mut Config, id: &str) -> Result<ArchiveResult
     move_files(&moves)?;
     let was_default = config.default_profile.as_deref() == Some(id);
     let before = config.clone();
+    let old_path = profile.key.path.clone();
+    follow_key(env, config, &old_path, &key_path);
     let profile = config.profile_mut(id)?;
     profile.key.path = key_path.clone();
     profile.archived = true;
@@ -98,6 +100,7 @@ pub fn restore(env: &Env, config: &mut Config, id: &str) -> Result<String> {
         if dst.exists() || dst_pub.exists() {
             return Err(Error::KeyExists(env.contract(&dst)));
         }
+        follow_key(env, &mut after, &profile.key.path, &env.contract(&dst));
         after.profile_mut(id)?.key.path = env.contract(&dst);
         moves.push((with_pub(&src), dst_pub));
         moves.push((src, dst));
@@ -146,6 +149,15 @@ pub fn delete(env: &Env, config: &mut Config, id: &str) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Archived entries with the key file `from` find it at `to` once it has moved. (Active ones keep it
+/// from moving in the first place.)
+pub(crate) fn follow_key(env: &Env, config: &mut Config, from: &str, to: &str) {
+    let file = env.expand(from);
+    for p in config.profiles.iter_mut().filter(|p| p.archived && env.expand(&p.key.path) == file) {
+        p.key.path = to.to_string();
+    }
 }
 
 /// Keys lie directly in the archive. `starts_with` would also take `archive/../id_ed25519`, which can

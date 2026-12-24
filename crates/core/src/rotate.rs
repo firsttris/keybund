@@ -114,6 +114,9 @@ pub fn finish(env: &Env, config: &mut Config, id: &str) -> Result<ArchiveResult>
 
     let (key_path, moves) =
         if shared { (old.path.clone(), Vec::new()) } else { archive::moves_into_archive(env, &old)? };
+    if !shared {
+        archive::follow_key(env, &mut after, &old.path, &key_path);
+    }
     archive::move_files(&moves)?;
     if let Err(e) = store::save(env, &after) {
         archive::move_back(&moves);
