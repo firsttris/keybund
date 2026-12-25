@@ -173,7 +173,8 @@ Tauri app takes it from Cargo. A release starts only from a tag `vX.Y.Z`:
    The GitHub release, with generated notes and `SHA256SUMS`, appears once the Linux files are
    built; the macOS files follow, and `SHA256SUMS` then names them too. If GitHub had no macOS
    runner (the job is cancelled after 15 minutes without a step), `retry-macos.yml` starts that job
-   again, up to three times; after that **Re-run failed jobs** does. A version with `-` (`0.2.0-rc.1`) becomes a pre-release.
+   again, up to three times; after that **Re-run failed jobs** does. `release.yml` starts it itself, because
+   GitHub starts no `workflow_run` for a run that came from "Bump version". A version with `-` (`0.2.0-rc.1`) becomes a pre-release.
 
 ### Homebrew and AUR
 

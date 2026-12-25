@@ -263,3 +263,19 @@ jobs:
           path: packages/
           include-hidden-files: true
           if-no-files-found: error
+
+  retry-macos:
+    name: Retry macOS without a runner
+    # GitHub starts retry-macos.yml by itself, except for a run the bot started ("Bump version").
+    # github.actor stays the bot when a person starts the run again. always(): a job without a runner
+    # counts as cancelled; whether the whole run was cancelled by hand is checked over there.
+    needs: [release, build-macos]
+    if: ${{ always() && needs.build-macos.result == 'cancelled' && github.actor == 'github-actions[bot]' }}
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+        run: gh workflow run retry-macos.yml --repo "$GITHUB_REPOSITORY" --ref main -f run="$RUN"
