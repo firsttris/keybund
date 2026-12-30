@@ -7,6 +7,9 @@ the change before starting: `architecture.md` for the data flow from `profiles.t
 generated files, `modules.md` for where code lives, `generated-files.md` for what Keybund writes,
 `development.md` for recipes, the mock backend and translations, `testing.md` for the test layers.
 Links in the README and the docs point to the GitHub Pages site, not to `docs/*.md`.
+`website/` builds `docs/` into that site. Write as much as needed and as little as possible; start page
+and overview exist in English and German (`docs/de/`), changed in the same pull request.
+Every change to Markdown gets the `docs-review` skill (`.agents/skills/`).
 
 ## Reference implementations
 
@@ -37,7 +40,7 @@ Green before every push, then check CI:
 ```sh
 just lint            # cargo fmt --check, clippy -D warnings, Biome, tsc
 just test            # cargo test --workspace, Vitest with coverage, Playwright
-zensical build --strict  # when docs/, overrides/ or mkdocs.yml changed
+cd website && bun install --frozen-lockfile && bun run build && bun run typecheck && bun run check:dist  # docs/ or website/
 ```
 
 `just format` formats Rust and TypeScript. In the cloud container Playwright needs

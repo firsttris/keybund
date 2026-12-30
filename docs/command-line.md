@@ -1,3 +1,7 @@
+---
+description: "Every keybund command and option, with exit codes and scripting: manage SSH keys and their Git and server rules from the terminal."
+---
+
 # Command line
 
 `keybund` does everything the app does, from the terminal. It works on the same

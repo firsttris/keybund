@@ -8,6 +8,6 @@ node_modules/
 /app/test-results/
 /app/coverage/
 test-results/
-/.venv-docs/
-/site/
+/website/dist/
+/website/.astro/
 **/project.inlang/cache/

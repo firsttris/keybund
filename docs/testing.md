@@ -1,3 +1,7 @@
+---
+description: "The test layers of Keybund: snapshot, integration and command-line tests, a real sshd, the mock backend, Vitest and Playwright."
+---
+
 # Testing
 
 Keybund edits the files that decide how you log in to every server and Git host – mistakes there

@@ -1,3 +1,7 @@
+---
+description: "Install Keybund on Linux or macOS: AppImage, .deb, .dmg, the command-line binary or from source, the requirements and how to uninstall."
+---
+
 # Installation
 
 Keybund comes as a desktop app (AppImage or `.deb` for Linux, `.dmg` for macOS) and as a

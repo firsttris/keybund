@@ -1,3 +1,7 @@
+---
+description: "Every file Keybund writes, with examples: the SSH config, the Git includes, allowed signers, known hosts and backups."
+---
+
 # What Keybund writes
 
 Keybund does not run in the background and has no protocol of its own. It writes standard OpenSSH and

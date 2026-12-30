@@ -1,3 +1,7 @@
+---
+description: "Where the code of Keybund lives: every module of the core library, the command-line tool, the Tauri backend and the React frontend."
+---
+
 # Modules
 
 A map of the code: what each part does and how the parts fit together. For the big picture see
@@ -10,7 +14,7 @@ app/src-tauri/      keybund-app – the Tauri backend of the desktop app
 app/src/            the React frontend
 packaging/          desktop entry, Fedora toolbox setup
 scripts/            screenshots for README and documentation
-docs/               this documentation (Zensical)
+docs/               this documentation
 ```
 
 ## `keybund-core` (`crates/core`)

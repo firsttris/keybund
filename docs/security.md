@@ -1,3 +1,7 @@
+---
+description: "What Keybund does with private keys, passphrases, host keys, known_hosts and file permissions, and why it never reads a private key."
+---
+
 # Security and host keys
 
 Keybund manages the files that decide which key ssh and Git use, so it is built to never weaken

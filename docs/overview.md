@@ -1,3 +1,7 @@
+---
+description: "All pages of the Keybund documentation at a glance: installation, first steps, the app, command line, troubleshooting and how it works."
+---
+
 # Keybund documentation
 
 Keybund is an SSH key manager for Linux and macOS. You keep one SSH key per purpose – your private GitHub

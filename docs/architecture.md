@@ -1,3 +1,7 @@
+---
+description: "How Keybund is built: the data flow from profiles.toml to the SSH and Git files, the layers of the app and the design decisions behind them."
+---
+
 # Architecture
 
 Keybund is one Rust library with two faces: a command-line tool and a desktop app. All logic – parsing,

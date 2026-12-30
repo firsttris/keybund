@@ -1,3 +1,7 @@
+---
+description: "Every page of the Keybund desktop app: your keys and where each one is used, new keys, Which key?, doctor, clone, import and settings."
+---
+
 # The app
 
 The desktop app is the comfortable way to use Keybund: a sidebar with your keys, a page per key that

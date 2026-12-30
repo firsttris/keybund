@@ -1,3 +1,7 @@
+---
+description: "Set up, build, change and release Keybund: toolbox, just recipes, generated bindings, mock backend, translations and screenshots."
+---
+
 # Development
 
 Everything needed to build, change and release Keybund. The code map is in [Modules](modules.md),
@@ -100,16 +104,14 @@ written) and `hostKeyError` (`host_key_check` fails with that error kind).
 
 ## Documentation and screenshots
 
-- The documentation lives in `docs/` and is built with [Zensical](https://zensical.org/), the
-  successor of MkDocs Material, which reads `mkdocs.yml` as it is. `.github/workflows/docs.yml`
-  builds it in every pull request and publishes it to
-  [firsttris.github.io/keybund](https://firsttris.github.io/keybund/) on every push to `main` that
-  touches `docs/`, `overrides/`, `mkdocs.yml` or `requirements-docs.txt`.
-  `zensical build --strict` must pass (no broken links). Locally: `just docs`.
-- The home page (`docs/index.md`, styled by `docs/assets/stylesheets/startseite.css`) shows the
-  product in pictures; the former start page is `overview.md`. `overrides/main.html` adds the
-  preview for shared links (Open Graph, `social-preview.png`) to every page and structured data
-  (JSON-LD) to the home page.
+- The documentation lives in `docs/`; `website/` turns it into
+  [firsttris.github.io/keybund](https://firsttris.github.io/keybund/) with Astro Starlight
+  (`@speicherstadt/docs`). Locally: `just docs`.
+- `.github/workflows/docs.yml` builds and checks the site on pull requests and pushes to `main` that
+  touch `docs/`, `website/` or the workflow; only `main` publishes. In `website/`, `bun run build`,
+  `typecheck` and `check:dist` must pass (no broken links or anchors).
+- A new page needs a `description:` in its front matter and an entry in `website/src/nav.ts`. The
+  start page (`index.md`) and `overview.md` also exist in German (`docs/de/`); change both together.
 - The pictures in `docs/` are taken by `scripts/screenshots.sh` (build, `vite preview`,
   `app/scripts/screenshots.mjs` with Playwright) from the mock's demo data, with a fixed clock, so an
   unchanged page gives an identical picture. Every page is taken dark (`screenshot-*.png`) and light

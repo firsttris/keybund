@@ -1,3 +1,7 @@
+---
+description: "The first ten minutes with Keybund: create a key, add it to GitHub, give it a Git folder or a server, test it and take over your SSH config."
+---
+
 # First steps
 
 This page walks through the first ten minutes: one key for your client work on GitHub, one for a

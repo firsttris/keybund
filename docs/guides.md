@@ -1,3 +1,7 @@
+---
+description: "Step by step: two GitHub accounts on one computer, a Git e-mail per client, servers and NAS, signed commits and cloning with the right key."
+---
+
 # Common setups
 
 Step-by-step answers to the situations Keybund was built for. Each one shows what to click (or type)

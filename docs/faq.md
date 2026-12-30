@@ -1,3 +1,7 @@
+---
+description: "Short answers about Keybund: two GitHub accounts, a Git e-mail per folder, passphrases, the agent, IDEs, Flatpak, moving computers."
+---
+
 # FAQ
 
 ## How do I use two GitHub accounts on the same computer?

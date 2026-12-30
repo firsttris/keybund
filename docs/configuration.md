@@ -1,3 +1,7 @@
+---
+description: "profiles.toml field by field, the settings and the validation rules: the one file Keybund derives every SSH and Git config from."
+---
+
 # Configuration
 
 Everything Keybund knows is in one file: **`~/.config/keybund/profiles.toml`** (or

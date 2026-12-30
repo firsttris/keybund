@@ -1,3 +1,7 @@
+---
+description: "What each Keybund doctor check means, typical SSH and Git errors such as Permission denied (publickey), and how to fix them."
+---
+
 # Troubleshooting
 
 Start with the **doctor** – **Doctor** in the app, `keybund doctor` in the terminal. It checks
