@@ -25,6 +25,13 @@ export default defineConfig(
     nav,
     // Same anchors as before and as on GitHub (umlauts stay)
     anchors: "unicode",
+    // The overview only leads to the pages now
+    movedAnchors: {
+      overview: {
+        "how-keybund-works-in-one-minute": "generated-files#what-keybund-writes",
+        "who-it-is-for": "index#the-right-ssh-key-automatically",
+      },
+    },
     footer,
     // What the old site served from docs/; banner.png (README only) stays out
     files: ["screenshot-*.png", "social-preview.png", "assets/icon.svg"],
