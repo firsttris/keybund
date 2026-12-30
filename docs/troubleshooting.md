@@ -53,8 +53,8 @@ GitHub says `ERROR: Permission to org/repo.git denied to other-user`: it recogni
 
 - The repository is outside the key's folders, or your own `~/.ssh/config` offers another key: remove
   the **old** or **global entry** the doctor reports.
-- The repository has its own `core.sshCommand` (“which key?” notes it):
-  `git config --local --unset core.sshCommand`.
+- The repository has its own `core.sshCommand` (“which key?” notes it;
+  `git config --local core.sshCommand` shows it): `git config --local --unset core.sshCommand`.
 - The test shows “Logged in, but with … instead of this key”: the same key file is registered in two
   GitHub accounts, or the agent offers another key first (`IdentitiesOnly` in everything Keybund
   writes prevents that).

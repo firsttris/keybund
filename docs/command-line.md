@@ -174,8 +174,8 @@ For archived keys only:
 
 ### `keybund test <KEY> [--host H]` / `keybund test --all`
 
-Tests each host of the key (or only `H`, or `--all` keys) with exactly this key
-(`IdentitiesOnly=yes`, no password login). Success reads “Connected as @user” or “Login successful”;
+Tests each host of the key (with `--host` only `H`; with `--all` every host of every key), each with
+exactly its key (`IdentitiesOnly=yes`, no password login). Success reads “Connected as @user” or “Login successful”;
 failure shows the steps, the command to try and the next step (e.g. `keybund install-key …`). The app
 shows each host's last result.
 
@@ -242,8 +242,8 @@ changes, removes old entries a key now covers and sets the full-path include for
 ### `keybund import [--all] [--yes] [--keep-old]`
 
 Takes over `Host` blocks with their own `IdentityFile` from `~/.ssh/config`. Asks per proposal, or
-takes all with `--all` (blocks with a missing key file are skipped). Then offers to remove them, with a
-backup; `--keep-old` leaves them.
+takes all with `--all` (blocks with a missing key file are skipped). Then offers to remove the taken-over
+blocks, with a backup; `--keep-old` leaves them.
 
 ### `keybund export [FILE] [--force]`
 

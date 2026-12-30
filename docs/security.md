@@ -13,8 +13,8 @@ What Keybund does with your keys, what it never does, and why.
 - **Created by `ssh-keygen`** as Ed25519 (`ssh-keygen -t ed25519`), mode `600`.
 - **Passphrases stay off the command line.** An askpass helper in a private folder (mode `700`, removed
   right after) reads it from an environment variable of that one process, so `ps` never shows it.
-- **Nothing stores them.** With `AddKeysToAgent yes` you type it once per session and `ssh-agent` keeps
-  the unlocked key in memory; the doctor checks that an agent is reachable.
+- **Keybund stores none.** With `AddKeysToAgent yes` you type it once per session and `ssh-agent` keeps
+  the unlocked key in memory (on macOS `UseKeychain yes` also puts it into the Keychain); the doctor checks that an agent is reachable.
 - **Archiving moves, never deletes.** Archived keys go to `~/.ssh/archive/` (mode `700`) with their
   public key and known_hosts file; uninstalling never touches keys. Only **Delete for good** on an
   archived key deletes it, after a confirmation.

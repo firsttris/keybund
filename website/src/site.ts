@@ -29,6 +29,6 @@ export const structuredData = {
   en: application("en", DESCRIPTION),
   de: application(
     "de",
-    "SSH-Schlüsselverwaltung für Linux und macOS: ein SSH-Schlüssel je GitHub-, GitLab- oder Bitbucket-Konto, je Kunde und je Server, die richtige Git-Identität je Ordner. Schreibt reine OpenSSH- und Git-Konfiguration (Include, includeIf, core.sshCommand) – ohne Agent und Daemon. Desktop-App und Kommandozeile, in Rust geschrieben.",
+    "SSH-Key-Verwaltung für Linux und macOS: ein SSH-Key je GitHub-, GitLab- oder Bitbucket-Konto, je Kunde und je Server, die richtige Git-Identität je Ordner. Schreibt reine OpenSSH- und Git-Konfiguration (Include, includeIf, core.sshCommand) – ohne Agent und Daemon. Desktop-App und Kommandozeile, in Rust geschrieben.",
   ),
 };

@@ -2,7 +2,7 @@ import type { Footer } from "@speicherstadt/docs";
 import { RELEASE, REPO } from "./site.ts";
 
 export const footer: Footer = {
-  claim: { en: "The right SSH key, automatically.", de: "Automatisch der richtige SSH-Schlüssel." },
+  claim: { en: "The right SSH key, automatically.", de: "Automatisch der richtige SSH-Key." },
   columns: [
     {
       title: { en: "Project", de: "Projekt" },

@@ -159,8 +159,9 @@ this one command; then the folder rule takes over.
 ## Replacing an old or leaked key
 
 > [!WARNING]
-> If the key leaked, first remove the old key at the provider and its line in
-> `~/.ssh/authorized_keys` on your servers.
+> If the key leaked, remove it at the provider first. On a server, delete its line in
+> `~/.ssh/authorized_keys` only once the new key is there (or you have another way in): rotating logs
+> in with the old key.
 
 1. On the key's page choose **Replace key …** (or `keybund rotate client-a`). Keybund creates a new key
    and shows where it goes: it adds it to your servers with one click, and copies it and opens the

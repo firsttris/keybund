@@ -29,7 +29,7 @@ export const nav: Nav = [
     label: ["How it works", "So funktioniert es"],
     items: [
       ["generated-files", "What Keybund writes", "Was Keybund schreibt"],
-      ["security", "Security and host keys", "Sicherheit und Host-Schlüssel"],
+      ["security", "Security and host keys", "Sicherheit und Host-Keys"],
       ["architecture", "Architecture", "Architektur"],
       ["modules", "Modules", "Module"],
     ],
