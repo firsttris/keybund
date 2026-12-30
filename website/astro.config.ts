@@ -25,11 +25,22 @@ export default defineConfig(
     nav,
     // Same anchors as before and as on GitHub (umlauts stay)
     anchors: "unicode",
-    // The overview only leads to the pages now
+    // Sections that moved: the overview only leads to the pages now
     movedAnchors: {
       overview: {
         "how-keybund-works-in-one-minute": "generated-files#what-keybund-writes",
         "who-it-is-for": "index#the-right-ssh-key-automatically",
+      },
+      // The package makes one hyphen less than Zensical did where a heading has <KEY> in code
+      "command-line": {
+        "keybund-copy----print": "command-line#keybund-copy---print",
+        "keybund-default---keybund-default---unset": "command-line#keybund-default--keybund-default---unset",
+        "keybund-rotate----finish---yes----cancel": "command-line#keybund-rotate---finish---yes----cancel",
+        "keybund-restore---keybund-delete----yes": "command-line#keybund-restore--keybund-delete---yes",
+        "keybund-test----host-h--keybund-test---all": "command-line#keybund-test---host-h--keybund-test---all",
+        "keybund-install-key----host-h": "command-line#keybund-install-key---host-h",
+        "keybund-trust----host-h---yes": "command-line#keybund-trust---host-h---yes",
+        "keybund-clone----key-key---dest-dir": "command-line#keybund-clone---key-key---dest-dir",
       },
     },
     footer,
@@ -42,6 +53,8 @@ export default defineConfig(
       logo: { src: "../docs/assets/icon.svg" },
       head: preview.map(([key, name, content]) => ({ tag: "meta", attrs: { [key]: name, content } })),
       customCss: ["./src/styles/start.css"],
+      // The name GitHub and the old site's highlighter knew for ssh_config
+      expressiveCode: { shiki: { langAlias: { sshconfig: "ssh-config" } } },
     },
   }),
 );
