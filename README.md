@@ -16,7 +16,7 @@ has to keep running. Desktop app and CLI, written in Rust, open source.
 [![CI](https://github.com/firsttris/keybund/actions/workflows/ci.yml/badge.svg)](https://github.com/firsttris/keybund/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/firsttris/keybund?logo=github&label=release)](https://github.com/firsttris/keybund/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Fkeybund-0a0a0a?logo=zensical&logoColor=white)](https://firsttris.github.io/keybund/)
+[![Docs](https://img.shields.io/badge/docs-firsttris.github.io%2Fkeybund-0a0a0a?logo=astro&logoColor=white)](https://firsttris.github.io/keybund/)
 
 [Why?](#why-keybund) •
 [Features](#features) •
@@ -297,7 +297,8 @@ Setup on Debian and Ubuntu, the mock backend, bindings, screenshots and releases
 | `app/e2e` | Playwright tests against the mock backend |
 | `packaging` | Desktop entry, Fedora toolbox setup |
 | `scripts` | Screenshots for the README and the documentation |
-| `docs` | The documentation, built with Zensical |
+| `docs` | The documentation |
+| `website` | `docs/` as a website (Astro Starlight) |
 
 ## Contributing
 

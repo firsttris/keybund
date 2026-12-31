@@ -1,8 +1,12 @@
+---
+description: "Every keybund command and option, with exit codes and scripting: manage SSH keys and their Git and server rules from the terminal."
+---
+
 # Command line
 
-`keybund` does everything the app does, from the terminal. It works on the same
-`~/.config/keybund/profiles.toml`, so you can switch between app and CLI at any time. It speaks
-English; `keybund --help` and `keybund <command> --help` list every option.
+`keybund` does everything the app does, on the same `~/.config/keybund/profiles.toml`, so you can
+switch at any time. It speaks English; `keybund --help` and `keybund <command> --help` list every
+option.
 
 ```text
 keybund list [--all]                       keys with fingerprint, Git folders and hosts
@@ -33,8 +37,7 @@ keybund delete <KEY> [--yes]               delete an archived key for good
 keybund uninstall [--restore-backups] [--purge] [--yes]   remove everything Keybund wrote
 ```
 
-`<KEY>` is a key's ID (`client-c`), shown by `keybund list`. Hosts (`--host`) are given by alias or
-hostname/IP.
+`<KEY>` is a key's ID (`client-c`), shown by `keybund list`. `--host` takes an alias or hostname/IP.
 
 ## Exit codes and scripting
 
@@ -44,27 +47,34 @@ hostname/IP.
 | `1` | `test`, `install-key`, `trust`: at least one host failed; `doctor`: at least one problem |
 | `2` | error (invalid input, missing file, a refused write …), with a message on stderr |
 
-Commands that write show what will change and ask first. `--yes` (`-y`) skips the question. Without
-a terminal – in a script, a cron job, CI – a question cannot be asked: such a command then needs
-`--yes`, and `new` needs all of its answers as options. Without `--yes` the key and the profile are
-still created, only your own files stay untouched; `keybund apply --yes` finishes the job.
+Commands that write show the changes and ask first; `--yes` (`-y`) skips the question. Without a
+terminal (script, cron, CI):
+
+- add `--yes`, and give `new` all its answers as options;
+- without `--yes`, `new` still creates key and profile but leaves your own files alone; finish with
+  `keybund apply --yes`.
 
 ## Keys
 
 ### `keybund list`
 
-Lists the active keys with fingerprint, Git folders, hosts and whether one is the default. `--all`
-also shows archived keys.
+Active keys with fingerprint, Git folders, hosts and default marker. `--all` adds archived keys.
 
 ### `keybund show <KEY>`
 
-Everything about one key: file, fingerprint, age, comment, Git identity, signing, folders, hosts, the
-last connection test of each host and the public key line, ready to paste.
+File, fingerprint, age, comment, Git identity, signing, folders, hosts, each host's last connection
+test and the public key line.
 
 ### `keybund new`
 
-Creates a key. Without options it asks in the terminal: name, generate or take an existing key, a
-passphrase, provider and host, Git folder and identity. With options it runs without questions:
+Creates a key. Without options it asks for everything in the terminal; with options it runs without
+questions:
+
+```sh
+keybund new --name "Client C" --provider github --folder ~/dev/client-c \
+  --git-email tristan@client-c.com --yes
+keybund new --name NAS --key ~/.ssh/id_ed25519 --host 192.168.1.20 --alias nas --user admin --yes
+```
 
 | Option | |
 |---|---|
@@ -86,19 +96,19 @@ passphrase, provider and host, Git folder and identity. With options it runs wit
 | `--no-browser` | do not open the provider's page to add the key |
 | `--yes`, `-y` | no questions |
 
-```sh
-keybund new --name "Client C" --provider github --folder ~/dev/client-c \
-  --git-email tristan@client-c.com --yes
-keybund new --name NAS --key ~/.ssh/id_ed25519 --host 192.168.1.20 --alias nas --user admin --yes
-```
-
-A new key is generated with `ssh-keygen -t ed25519`. With a passphrase, it is handed to
-`ssh-keygen` through a private askpass helper, never on the command line (where other users could see
-it in the process list).
+A new key is generated with `ssh-keygen -t ed25519`; a passphrase never appears on a command line.
+Without a terminal or with `--yes`, `KEYBUND_PASSPHRASE` sets it (empty:
+none).
 
 ### `keybund edit <KEY>`
 
-Changes an existing key. Everything not given stays as it is.
+Changes a key; what you do not give stays.
+
+```sh
+keybund edit client-c --add-host gitlab.client-c.com --provider gitlab
+keybund edit privat --edit-host nas --hostname 192.168.1.21
+keybund edit privat --sign
+```
 
 | Option | |
 |---|---|
@@ -107,91 +117,89 @@ Changes an existing key. Everything not given stays as it is.
 | `--git-name`, `--git-email` | identity for commits |
 | `--sign`, `--no-sign` | commit signing on or off |
 | `--add-host HOST` with `--alias`, `--user`, `--port`, `--proxy-jump`, `--provider` | add a Git account or server |
-| `--edit-host HOST` with `--hostname`, `--alias`, `--user`, `--port`, `--proxy-jump`, `--provider` | change a host (alias or hostname); what is not given stays, `--alias ""`, `--user ""` and `--proxy-jump ""` remove the value |
+| `--edit-host HOST` with `--hostname`, `--alias`, `--user`, `--port`, `--proxy-jump`, `--provider` | change a host (alias or hostname); `--alias ""`, `--user ""` and `--proxy-jump ""` remove the value |
 | `--remove-host HOST` | remove a host (alias or hostname; repeatable) |
 | `--key PATH` | use another existing key file |
 | `--no-apply` | only change `profiles.toml` |
 | `--yes`, `-y` | write without asking |
 
-```sh
-keybund edit client-c --add-host gitlab.client-c.com --provider gitlab
-keybund edit privat --edit-host nas --hostname 192.168.1.21
-keybund edit privat --sign
-```
-
 ### `keybund copy <KEY> [--print]`
 
-Copies the public key to the clipboard (`wl-copy` on Wayland, `xclip` or `xsel` on X11). `--print`
-writes it to stdout instead – handy for `keybund copy nas --print | ssh admin@nas 'cat >> …'`.
+Copies the public key (`wl-copy` on Wayland, `xclip` or `xsel` on X11, `pbcopy` on macOS). `--print`
+writes it to stdout: `keybund copy nas --print | ssh admin@nas 'cat >> …'`.
 
 ### `keybund keys`
 
-Every key pair in `~/.ssh` with fingerprint, comment and age, and which Keybund key uses it.
+Every key pair in `~/.ssh` with fingerprint, comment, age and the Keybund key using it.
 
 ### `keybund default <KEY>` / `keybund default --unset`
 
-Sets the default key: Git uses it in every repository outside your Git folders. `--unset` removes it,
-so ssh chooses on its own there again. The doctor warns if a default key would override a
-`core.sshCommand` you set yourself in `~/.gitconfig`.
+Git uses the default key in every repository outside your Git folders; after `--unset` ssh chooses
+there itself. The doctor warns if a default key overrides your own `core.sshCommand` in
+`~/.gitconfig`.
 
 ### `keybund archive <KEY>`
 
-Moves the key pair to `~/.ssh/archive/`, removes the key's Git folders and `Host` blocks from the
-generated files, moves its known_hosts file along and prints the pages where you should remove the
-key at the provider. A key file that another active key still uses stays where it is.
+Moves the key pair to `~/.ssh/archive/` (a file another active key uses stays), removes its folders
+and `Host` blocks, moves its known_hosts file along and prints where to remove the key at the
+provider.
 
 ### `keybund passphrase <KEY>`
 
-Runs `ssh-keygen -p` on the key file, which asks for the old and the new passphrase on the terminal (empty:
-none). The key itself stays the same.
+Runs `ssh-keygen -p`, which asks for the old and new passphrase (empty: none). The key stays the same.
 
 ### `keybund rotate <KEY> [--finish [--yes] | --cancel]`
 
-Replaces a key without locking you out. The first run creates the new key (with a passphrase if you
-like; without a terminal `KEYBUND_PASSPHRASE`); every run tests it on all hosts of the key, adds it to
-servers that do not know it yet – the old key logs in – and prints the page for GitHub, GitLab and
-Bitbucket. Exit code 1 means it is still missing somewhere: add it and run the command again. The old key
-stays in use until `--finish`, which switches the configuration and moves the old key to
-`~/.ssh/archive/`; if the new key does not work everywhere yet, it asks first (`--yes` without a terminal).
-`--cancel` deletes the new key.
+Replaces a key without locking you out:
+
+1. `keybund rotate <KEY>` creates the new key (passphrase optional; without a terminal
+   `KEYBUND_PASSPHRASE`), tests it on all hosts, adds it to servers (the old key logs in) and prints
+   the page for GitHub, GitLab and Bitbucket. Exit code 1: still missing somewhere, add it and run the
+   command again.
+2. `--finish` switches over and moves the old key to `~/.ssh/archive/`. If the new key does not work
+   everywhere yet, it asks first (without a terminal: `--yes`).
+
+`--cancel` deletes the new key. Until `--finish` the old key stays in use.
 
 ### `keybund restore <KEY>` / `keybund delete <KEY> [--yes]`
 
-For archived keys only. `restore` moves the key files back into the folder for new keys and writes its
-configuration again, with every folder, account and server it had. It refuses if another key took one
-of the folders or aliases meanwhile. `delete` removes the entry and its files in `~/.ssh/archive/` for
-good; without a terminal it needs `--yes`.
+For archived keys only:
+
+- `restore` moves the files back to the folder for new keys and rewrites the configuration. It refuses
+  if another key took a folder or alias meanwhile.
+- `delete` removes the entry and its files in `~/.ssh/archive/` for good (without a terminal:
+  `--yes`).
 
 ## Connections
 
 ### `keybund test <KEY> [--host H]` / `keybund test --all`
 
-Tests the connection to each host of the key (only `H`, or with `--all` every host of every key) with exactly this key
-(`IdentitiesOnly=yes`, no password login). Prints the result per host – “Connected as @user” on
-GitHub/GitLab/Bitbucket, “Login successful” on a server – and, on failure, the steps of the
-connection, the command to try yourself and the next step (e.g. `keybund install-key …`). Each
-host's result is remembered (also with `--host`) and shown on its row in the app.
+Tests each host of the key (with `--host` only `H`; with `--all` every host of every key), each with
+exactly its key (`IdentitiesOnly=yes`, no password login). Success reads “Connected as @user” or “Login successful”;
+failure shows the steps, the command to try and the next step (e.g. `keybund install-key …`). The app
+shows each host's last result.
 
-A login that succeeds with a *different* key (one from your own `~/.ssh/config` or the agent) counts
-as a failure: Keybund reads from `ssh -v` which key the server accepted.
+A login with a *different* key (from your `~/.ssh/config` or the agent) counts as a failure.
 
 ### `keybund install-key <KEY> [--host H]`
 
-- **Server:** like `ssh-copy-id` – logs in the way that already works (another key, or the password,
-  asked in the terminal) and appends the public key to `~/.ssh/authorized_keys`, creating `~/.ssh`
-  with the right permissions if needed. A key that is already there is not added twice.
-- **GitHub, GitLab, Bitbucket:** copies the public key and opens the page where you paste it.
+- **Server:** like `ssh-copy-id`: logs in the way that already works (another key, or the password)
+  and appends the public key to `~/.ssh/authorized_keys`, creating `~/.ssh` if needed. No duplicates.
+- **GitHub, GitLab, Bitbucket:** copies the key and opens the page where you paste it.
 
 ### `keybund trust <KEY> [--host H] [--yes]`
 
-Fetches the host keys of the key's servers with `ssh-keyscan`, shows their fingerprints and, after
-you confirm, stores them in `~/.ssh/known_hosts.d/<key>` (or `~/.ssh/known_hosts`). `test` and
-`install-key` ask the same on first contact. `--yes` accepts without asking – only when you checked
-the fingerprint some other way.
+Fetches the servers' host keys (`ssh-keyscan`), shows the fingerprints and, after you confirm, stores
+them in `~/.ssh/known_hosts.d/<key>` (or `~/.ssh/known_hosts`). `test` and `install-key` ask the same
+on first contact.
+
+> [!WARNING]
+> `--yes` accepts without asking. Use it only if you checked the fingerprint some other way.
 
 ### `keybund which [PATH|HOST]`
 
-Answers “which key is used here?” by asking Git and ssh directly:
+Asks Git and ssh which key is used here (default: the current directory; folders via
+`git config --show-origin`, also in linked worktrees, hosts via `ssh -G`):
 
 ```text
 $ keybund which nas
@@ -205,61 +213,57 @@ nas
   Agent          loaded
 ```
 
-Without an argument it uses the current directory. Folders are resolved through `git config
---show-origin` (including linked worktrees), hosts through `ssh -G`.
-
 ### `keybund clone <URL> [--key KEY] [--dest DIR]`
 
-Clones with the key that has the URL's host – asking if several keys fit, or use `--key` – into
-`<Git folder>/<repository name>` (or `--dest`). The key is passed with
-`git -c core.sshCommand=… clone`, so it is not stored in the repository; from then on the folder rule
-applies.
+Clones with the key that has the URL's host (asks if several fit) into
+`<Git folder>/<repository name>` or `--dest`. The key is not stored in the repository
+(`git -c core.sshCommand=… clone`); the folder rule applies from then on.
 
 ### `keybund remotes [KEY] [--yes]`
 
-Lists repositories in the Git folders (of one key, or of all) whose remote reaches an account of the
-key over `https://` – no SSH key takes part there – and offers to switch them:
-`https://github.com/org/app.git` becomes `git@github.com:org/app.git`. This runs
-`git remote set-url` in those repositories; other hosts are left alone.
+Finds repositories in the Git folders whose remote reaches an account of the key over `https://`
+(no SSH key takes part) and offers to switch them with `git remote set-url`:
+`https://github.com/org/app.git` becomes `git@github.com:org/app.git`. Other hosts are left alone.
 
 ## Configuration files
 
 ### `keybund apply [--dry-run] [--yes]`
 
-Computes the generated files from `profiles.toml` and shows a diff of every change. `--dry-run` stops
-there; otherwise it asks and writes. `new`, `edit`, `default`, `import` and `archive` apply on their
-own; `apply` is for after editing `profiles.toml` by hand, after an update, or when a generated file
-was changed outside Keybund.
+Shows a diff of the generated files and writes them after you confirm; `--dry-run` only shows it.
+`new`, `edit`, `default`, `import` and `archive` apply by themselves. Run `apply` after editing
+`profiles.toml` by hand, after an update, or when a generated file was changed.
 
 ### `keybund doctor [--fix]`
 
-Runs every check (see [Troubleshooting](troubleshooting.md#doctor-checks)) and exits with `1` if
-something needs attention. `--fix` applies the safe fixes: permissions of `~/.ssh` and the keys,
-moving the include line to the top, writing pending changes, removing old entries that a key now
-covers, and the full-path include for Dolphin.
+Runs every [check](troubleshooting.md#doctor-checks); exit code `1` if something needs attention.
+`--fix` fixes permissions of `~/.ssh` and the keys, moves the include to the top, writes pending
+changes, removes old entries a key now covers and sets the full-path include for Dolphin.
 
 ### `keybund import [--all] [--yes] [--keep-old]`
 
-Takes over `Host` blocks with their own `IdentityFile` from `~/.ssh/config` as keys. Asks per
-proposal, or takes all with `--all` (a block whose key file no longer exists is skipped with a note). Afterwards it offers to remove the taken-over blocks (with a
-backup); `--keep-old` leaves them.
+Takes over `Host` blocks with their own `IdentityFile` from `~/.ssh/config`. Asks per proposal, or
+takes all with `--all` (blocks with a missing key file are skipped). Then offers to remove the taken-over
+blocks, with a backup; `--keep-old` leaves them.
 
 ### `keybund export [FILE] [--force]`
 
-Writes all entries and settings to `FILE` (or to stdout) for another computer. The file contains no
-SSH keys, but the names of your servers and accounts, so it is readable only by you.
+Writes all entries and settings to `FILE` or stdout. No SSH keys, but your server and account names,
+so only you can read the file.
 
 ### `keybund import FILE [--all] [--yes] [--replace]`
 
-Imports such a file, or a plain `profiles.toml`. Shows every entry and asks which ones to import;
-`--all` takes the new ones without that question, `--yes` also writes the configuration without
-asking. An entry that exists here with other values stays, unless you choose it or pass `--replace`.
-Key files that are still missing are listed at the end. See
+Imports such a file or a plain `profiles.toml`, asking per entry. `--all` takes the new ones, `--yes`
+writes without asking. An entry that differs here stays unless you choose it or pass `--replace`.
+Missing key files are listed at the end. See
 [Moving to another computer](guides.md#moving-to-another-computer).
 
 ### `keybund config [NAME] [VALUE]`
 
-Without arguments it shows all settings; with a name it shows one; with a value it changes it:
+Shows all settings, one, or changes it:
+
+```sh
+keybund config projects-dir ~/work
+```
 
 | Name | Default | |
 |---|---|---|
@@ -270,20 +274,16 @@ Without arguments it shows all settings; with a name it shows one; with a value 
 
 Booleans accept `true`/`false`, `on`/`off`, `1`/`0` (and the German `ja`/`nein`, `an`/`aus`).
 
-```sh
-keybund config projects-dir ~/work
-```
-
 ### `keybund skill` / `keybund skill install [--dir DIR]`
 
-Prints instructions for AI agents, or installs them as a skill for Claude Code in
-`~/.claude/skills/keybund/` (below `CLAUDE_CONFIG_DIR` if that is set). `--dir` names the skills folder of
-another agent. Run it again after updating Keybund; a file with other content is kept next to it as
-`SKILL.md.keybund-backup`. See [Letting an AI agent use Keybund](guides.md#letting-an-ai-agent-use-keybund).
+Prints instructions for AI agents, or installs them as a Claude Code skill in
+`~/.claude/skills/keybund/` (below `CLAUDE_CONFIG_DIR` if set); `--dir` names another agent's skills
+folder. Run it again after updating Keybund; a different existing file is kept as
+`SKILL.md.keybund-backup`.
+[Letting an AI agent use Keybund](guides.md#letting-an-ai-agent-use-keybund).
 
 ### `keybund uninstall [--restore-backups] [--purge] [--yes]`
 
-Shows and then removes everything Keybund wrote: its generated files and the include lines in
-`~/.ssh/config` and `~/.gitconfig`. `--restore-backups` instead restores those two files from the
-backups taken before Keybund's first change. `--purge` also deletes `profiles.toml`. Keys are never
-deleted.
+Shows, then removes everything Keybund wrote: generated files and the include lines in
+`~/.ssh/config` and `~/.gitconfig`. `--restore-backups` instead restores those two files from before
+Keybund. `--purge` also deletes `profiles.toml`. Keys are never deleted.
